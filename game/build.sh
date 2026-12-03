@@ -55,17 +55,35 @@ build_for() {  # name, then extra zig flags for the target; its programs are bui
 }
 
 start_tests() {
-  ( "$ZIG" test src/rules.zig --cache-dir build/cache > build/tests.out 2>&1; echo $? > build/tests.status ) &
+  (
+    if "$ZIG" test src/rules.zig --cache-dir build/cache > build/tests.out 2>&1; then
+      status=0
+    else
+      status=$?
+    fi
+    echo "$status" > build/tests.status
+    exit "$status"
+  ) &
   TESTS=$!
-  ( "$ZIG" test tools/ears.zig -lc --cache-dir build/cache > build/ears-tests.out 2>&1; echo $? > build/ears-tests.status ) &
+  (
+    if "$ZIG" test tools/ears.zig -lc --cache-dir build/cache > build/ears-tests.out 2>&1; then
+      status=0
+    else
+      status=$?
+    fi
+    echo "$status" > build/ears-tests.status
+    exit "$status"
+  ) &
   EARS_TESTS=$!
 }
 
 finish_tests() {
-  wait "$TESTS" "$EARS_TESTS"
+  local failed=0
+  wait "$TESTS" || failed=1
+  wait "$EARS_TESTS" || failed=1
   tail -1 build/tests.out
   tail -1 build/ears-tests.out | sed 's/^/   the ears: /'
-  [ "$(cat build/tests.status)" = 0 ] && [ "$(cat build/ears-tests.status)" = 0 ] || {
+  [ "$failed" -eq 0 ] && [ "$(cat build/tests.status)" = 0 ] && [ "$(cat build/ears-tests.status)" = 0 ] || {
     echo "the tests failed:"
     grep -E "FAIL|error" build/tests.out build/ears-tests.out | head -20
     exit 1
@@ -270,6 +288,7 @@ if [ -n "$met_live" ] && [ "$met_live" = "$met_back" ]; then
 else
   echo "   NOT the same: '$met_live' when played, '$met_back' when played back from the file"
   echo "fact take.file_replays_same 0" >> build/facts.txt
+  exit 1
 fi
 
 end_live=$(grep -o "^witness garden.w04 first=[0-9]*" build/same-take-x86_64.txt | tail -1 || true)
@@ -280,6 +299,7 @@ if [ -n "$end_live" ] && [ "$end_live" = "$end_back" ]; then
 else
   echo "   NOT the same: '$end_live' when played, '$end_back' when opened from the save and played on"
   echo "fact save.file_opens_same 0" >> build/facts.txt
+  exit 1
 fi
 grep -h "^fact save\." build/same-take-x86_64.txt >> build/facts.txt || true
 
@@ -288,9 +308,7 @@ KILLS=${KILLS:-10}
 if [ "${1:-}" = laptop ]; then
   echo "   (the full build kills it; the last full build's count is used)"
   if [ ! -f build/kill-facts.txt ]; then
-    echo "fact take.kills_survived 100" > build/kill-facts.txt
-    echo "fact take.kills_failed 0" >> build/kill-facts.txt
-    echo "fact take.kill_most_lost_steps 0" >> build/kill-facts.txt
+    echo "   (no measured full-build kill run; no kill count is claimed)"
   fi
 elif [ "$KILLS" -gt 0 ]; then
   tools/kill_test.sh "$KILLS" > build/kill-test.out 2> build/kill-facts.txt
@@ -300,9 +318,9 @@ else
 fi
 [ -f build/kill-facts.txt ] && cat build/kill-facts.txt >> build/facts.txt
 
-# The promise book's guard used to run here and stop the build when it refused something. It was
-# retired as a frame on 2026-11-25 (CLAUDE.md), so the build no longer runs it: nothing is a gate.
-# Only `promises.py --zig`, at the top, still writes the list the world's witness code reads.
+# The retired promise-book guard does not run. The required checks above are still gates: failed
+# tests, programs, take replay, or loaded-save replay stop the build. Kill facts come only from a
+# measured full-build run; the laptop shortcut never invents or refreshes them.
 if [ "${1:-}" = laptop ]; then echo "   ($((SECONDS - LAST)) s; $SECONDS s in all)"; exit 0; fi
 
 phase "handheld (aarch64, glibc 2.30 floor, Cortex-A35)"

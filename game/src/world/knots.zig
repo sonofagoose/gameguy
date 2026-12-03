@@ -86,6 +86,8 @@ pub const Knot = struct {
     pulsed: [2]u64 = .{ 0, 0 },
     /// A lunge: the step of the world's beat it began, so that it arrives on the knot's one.
     lunge_from: u64 = never_lunged,
+    /// Its arrival has landed once; a slow clock may hold the same integer for several frames.
+    lunge_landed: bool = false,
     /// Where its cycle starts, in steps of the world's beat: nought, until a clap sets it to then.
     phase_from: u64 = 0,
     /// It has heard Hum's call, and comes to where it came from.
@@ -150,12 +152,13 @@ pub fn fromPulse(clock: f64, cycle: f64, over: u8) f64 {
     return @min(into, period - into);
 }
 
-/// Whether a strand pulses on this step of the world's beat.
-pub fn pulsesAt(clock: u64, cycle: f64, over: u8) bool {
+/// The strand pulse in `(clock, clock + advance]`, if one falls there. Using the real advance
+/// keeps pulses intact above 72 BPM and while the clock is thickening.
+pub fn pulseAt(clock: f64, cycle: f64, over: u8, advance: f64) ?f64 {
     const period = cycle / @as(f64, @floatFromInt(over));
-    const a = @floor(@as(f64, @floatFromInt(clock)) / period);
-    const b = @floor(@as(f64, @floatFromInt(clock + 1)) / period);
-    return b > a;
+    if (period <= 0.0 or advance <= 0.0) return null;
+    const at = (@floor(clock / period) + 1.0) * period;
+    return if (at <= clock + advance) at else null;
 }
 
 /// What a strike at a moment of the beat takes from a knot: alone, with one strand, or a meeting.
@@ -169,6 +172,21 @@ pub fn drainAt(k: *const Knot, clock: f64, cycle: f64, window: f64) f32 {
         1 => drain_strand,
         else => drain_meeting,
     };
+}
+
+test "strand pulses survive every skipped integer clock at 108 BPM" {
+    const cycle: f64 = 200.0;
+    var threes: u32 = 0;
+    var fives: u32 = 0;
+    var pos: f64 = 0.0;
+    // 108 / 72 = 1.5: the integer sequence is 0, 1, 3, 4, 6, ... . Across two
+    // cycles each strand must still pulse exactly three/five times per cycle, once only.
+    while (pos < 400.0) : (pos += 1.5) {
+        if (pulseAt(pos, cycle, 3, 1.5) != null) threes += 1;
+        if (pulseAt(pos, cycle, 5, 1.5) != null) fives += 1;
+    }
+    try std.testing.expectEqual(@as(u32, 6), threes);
+    try std.testing.expectEqual(@as(u32, 10), fives);
 }
 
 test "a knot dances on Hum's one with home on its root, and stumbles anywhere else" {

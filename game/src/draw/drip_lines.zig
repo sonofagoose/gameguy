@@ -87,16 +87,16 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             const r1 = 0.21 * narrow1 * sxz;
 
             // Cozy resting side droop when asleep vs upright dynamic tilt when awake
-            const curl_x = if (is_asleep and s0 > 0.45) (s0 - 0.45) * 0.16 else 0.0;
-            const curl_z = if (is_asleep and s1 > 0.45) (s1 - 0.45) * 0.16 else 0.0;
+            const curl0 = if (is_asleep and s0 > 0.45) (s0 - 0.45) * 0.16 else 0.0;
+            const curl1 = if (is_asleep and s1 > 0.45) (s1 - 0.45) * 0.16 else 0.0;
 
             const y0 = base_y + 0.20 * s0 * tall0;
             const y1 = base_y + 0.20 * s1 * tall1;
 
-            const p0x = drip.x + (rx * (r0 * @cos(a0) + curl_x) + w.drip_state.tilt_x * s0 * 0.1);
-            const p0z = drip.z + (rz * (r0 * @cos(a0) + curl_z) + w.drip_state.tilt_z * s0 * 0.1);
-            const p1x = drip.x + (rx * (r1 * @cos(a1) + curl_x) + w.drip_state.tilt_x * s1 * 0.1);
-            const p1z = drip.z + (rz * (r1 * @cos(a1) + curl_z) + w.drip_state.tilt_z * s1 * 0.1);
+            const p0x = drip.x + (rx * (r0 * @cos(a0) + curl0) + w.drip_state.tilt_x * s0 * 0.1);
+            const p0z = drip.z + (rz * (r0 * @cos(a0) + curl0) + w.drip_state.tilt_z * s0 * 0.1);
+            const p1x = drip.x + (rx * (r1 * @cos(a1) + curl1) + w.drip_state.tilt_x * s1 * 0.1);
+            const p1z = drip.z + (rz * (r1 * @cos(a1) + curl1) + w.drip_state.tilt_z * s1 * 0.1);
 
             out[n] = .{
                 .a = .{ p0x, y0, p0z },

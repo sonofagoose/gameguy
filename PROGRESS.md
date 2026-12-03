@@ -2,7 +2,7 @@
 
 Where the build stands, so a new session can pick it up. Newest first.
 
-## Now (2026-11-27)
+## Now (2026-12-03)
 
 ### The direction
 
@@ -16,30 +16,49 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **How the engine is shaped:** `docs/engine.md`, written the same day at his asking ("audit and
   design the ultimate engine shape for this endeavor"). Leg 0 of the road builds it.
 - **Steps of the road that are in:**
-  - **Strict 16th pocket and dynamic tempo (2026-11-28)**:
-    implemented on top of the Phase 1 playtest pickup in commit `960d6e4`. R2 releases and swell
-    nudges now use `beatAt(hands.stamp)` to classify swung 16th slots, with downbeat, quarter,
-    eighth, and sixteenth tiers and tier-specific strength/ring. Inner Minor cadences use the pure
-    6/5 third; Outer Major cadences use 5/4. The live tempo has opening, fixed, dynamic, frozen
-    R2/R1, and asymmetric accelerando/ritardando states. **Verified:** unit tests and 3/3 ears
-    tests pass; full laptop gate completes. A focused save test proves pool-crossing state and
-    `garden.w04` survive save/load with identical hands. The large laptop cross-save check still
-    reports that a witness first-step differs; that witness is diagnostic history and is not part
-    of the world fingerprint. Handheld arm64 package rebuilt and pushed to purple unit 164.
-  - **Stale-save startup recovery (2026-11-28)**: commit `21458f6` changes mismatched-save startup
-    so `GameguyChords` continues from the clean evening scene instead of exiting. Fresh purple unit
-    164 log `gameguy-chords-20261128-001034.txt` shows `OtherBuild` for `tryout/stood.save`, then
-    starts the 24-cell chords scene and a new take.
-  - **Dynamic rhythm, intimate camera, and readable Drip (playtest pickup)** (2026-11-28):
-    continuing Morgan's playtest plan for the 24-cell build. In: live DYNAMIC/FIXED tempo in
-    `game/src/feel.zig` and `game/src/world/world.zig` (72 BPM before Drip meets Hum, 70-120 BPM
-    after meeting with a smooth calm-to-peak arc), exact 4/4 Drip beat-detail pulses,
-    non-overlapping tight 16th-note pocket windows, a closer TotK-like walking camera with live
-    zoom and shoulder controls, and a flatter twilight-sleep / brighter awake Drip silhouette.
-    **Verified:** unit tests and 3/3 ears tests pass; full `game/build.sh laptop` passes, with
-    73,052 scripted evening frames and 17 laptop-only late frames, 0 late cues, 0 refused cues,
-    and refreshed take/save round trips. Handheld re-measurement remains required for the final
-    same-take comparison.
+  - **Phase 2: 16th-Note Pocket, Dynamic Tempo, TotK Camera, Zero-Clip Wheel, Drip Contrast &
+    Stabilization** (2026-12-03):
+    completed Morgan's Phase 2 playtest upgrades cleanly on top of Phase 1 (`b20bd54`) and repaired
+    all regressions introduced during the interim `84d143a..685d86b` sequence. In: (1) **16th-note
+    R2 pocket & living tempo (`game/src/feel.zig`, `game/src/world/world.zig`, `knots.zig`,
+    `flyers.zig`, `bot/walker.zig`)** — sample-accurate `subHitAt()` / `heardSubAt()` with
+    `tempo_history` integration across swung `1-e-&-a` 16th slots (downbeat, quarter, eighth,
+    sixteenth tiers; silence in true gaps), pure `6/5` minor third & `9/5` seventh on Inner Minor
+    cadences and swell nudges, swung `barPhase()` / `beatOf()`, dynamic movement/energy tempo
+    (`70-120 BPM` with asymmetric accelerando/ritardando, `R2`/`R1`-wheel freeze lock, and live
+    `BENCH` `DYN`/`FIXED` + calm/peak A/B), skip-safe fractional-interval crossing detection across
+    downbeats/knots/looper/flyers/sprint-breath up to `120 BPM`, and full dynamic-rhythm fields
+    mixed into `World.fingerprint()`; (2) **TotK intimate walking camera & zero-clip 24-cell
+    wheel (`game/src/world/world.zig`, `game/src/draw/wheel_lines.zig`)** — closer `6.5 m` walking
+    distance (`fact asters.hum_px_walking 76.9 px`), fixed outward-scaling `cam_zoom` (`1.00x =
+    6.5 m`, `1.69x = 11.0 m`, untouched at full top-down), continuous `shoulderNow()` blend
+    (`0.42 m` default, shared between `clearance()` and `camera()`, zero 1-frame snap entering
+    top-down, wheel, lean, or pool views), shifted 3D `wheel_view` aim (`hum - 2.5 * forward`,
+    `wheel_back = 26 m`, `wheel_up = 48 m`, `wheel_fov = 58 deg`) and top-down `outer_scale = 0.76`
+    (with matching `drawLabel()` scaling) so all 24 cells (`C` through `F#`) fit with comfortable
+    margins in both 3D and locked overhead views; (3) **Unmistakable Drip contrast & clean UI
+    (`game/src/world/drip.zig`, `game/src/draw/drip_lines.zig`, `circle_hud.zig`,
+    `pause_menu.zig`)** — luminous tempo-tinted aqua teardrop + expanding crown beat-halo when
+    awake vs closed, flat dim twilight cap (`squash_y = 0.48`, fixed `curl0`/`curl1` segment
+    continuity) when asleep, swung 4/4 compass heartbeat + live BPM readout, and merged single-row
+    `STATUS` ring/tempo readout with zero footer overlap; (4) **Strict persistence & honest build
+    gates (`game/src/dark.zig`, `keep/save.zig`, `tools/same_take.zig`, `game/build.sh`)** —
+    only `Refused.OtherBuild` falls back cleanly to a fresh evening scene while missing and
+    checksum-corrupted saves fail non-zero, `same_take` wakes `Mood.drive` to match `dark.run`,
+    `build.sh` fails on test/replay/save mismatch and no longer fabricates laptop kill counts, and
+    `save.zig` verifies byte-identical `garden.w04` pool-crossing save/load. **Verified (laptop):**
+    222/222 `rules.zig` tests + 3/3 `ears.zig` tests pass; full `./game/build.sh` passes cleanly
+    (`--scene evening` 73,005 frames, `0.92 ms/frame`, `0` late/refused cues, `ears.rough_share
+    0.0230`, `beauty.py`, exact take/save replay match on `garden.asters` step `2940` and
+    `garden.w04` step `21736` with `390,232`-byte `stood.save`, 10/10 kill recovery, `aarch64` max
+    `GLIBC_2.28`); all 8 headless verification PNGs and all 3 CLI save-load edge cases verified.
+    **Verified & deployed on purple unit 164 (2026-12-03):** `same-take-aarch64 10`
+    (`game/results/same-take-aarch64.txt`) matched `same-take-x86_64.txt` **77/77 lines
+    bit-identical** (`minute 10: 98e9774ad5d547d1 / cd1d0593f5c5f3a2`; `evening end:
+    888fc1dc3d99bed0 / 600b76e2df8a98c3`). Live Mali-G31 KMSDRM replay loading refreshed
+    `tryout/stood.save`: **600 frames, `6.10 ms` avg work (`560` under `8 ms`, `Drip/sparks/bee:
+    0.04 ms`, `rings and Hum: 0.02 ms`), `0.25 ms` slowest sound buffer, real-time sound yes, `0`
+    refused cues**.
   - **Mix, Visual-Sonic Feel & Living Rhythm (Phase 1 playtest polish)** (2026-11-28):
     addressed all six playtest notes from Morgan's purple-unit session on the 24-cell Circle of
     Fifths build (`b8ca5ef`) while staying aligned with the canonical design docs for Phase 2

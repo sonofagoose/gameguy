@@ -1,43 +1,43 @@
-minute  1: world e990396e65081e73  sound 77d8ab0c91a6102d  loudest 0.947  calls 15  answers 79  cues 102  late 0  refused 0
-minute  2: world 8d7c371be9fed9e4  sound 494597edc40b8d1b  loudest 0.947  calls 32  answers 79  cues 129  late 0  refused 0
-minute  3: world 71fbf900fa8dc4e2  sound d90fe41a630e2eee  loudest 0.947  calls 46  answers 79  cues 155  late 0  refused 0
-minute  4: world ab7eb4e4828954f6  sound 4fd5c5d7bfadd268  loudest 0.947  calls 58  answers 79  cues 177  late 0  refused 0
-minute  5: world 8ddaef0cc3443919  sound 195a9d699cdb1a4a  loudest 0.952  calls 71  answers 79  cues 200  late 0  refused 0
-minute  6: world 049f946a51975490  sound 70fdf5f48d8f1a54  loudest 0.952  calls 85  answers 79  cues 223  late 0  refused 0
-minute  7: world a9a020d83ffc11fb  sound 8c30160b6e04764d  loudest 0.952  calls 100  answers 79  cues 247  late 0  refused 0
-minute  8: world c7647db0d80dc3cd  sound d34a533f185c9535  loudest 0.952  calls 114  answers 79  cues 269  late 0  refused 0
-minute  9: world 3c57cd2d4dd7c0d0  sound 0a221c7af3f29a5c  loudest 0.952  calls 131  answers 79  cues 294  late 0  refused 0
-minute 10: world 8c85dc7b6c919f91  sound cd1d0593f5c5f3a2  loudest 0.952  calls 149  answers 79  cues 322  late 0  refused 0
+minute  1: world a629d84c4c8353d3  sound 77d8ab0c91a6102d  loudest 0.947  calls 15  answers 79  cues 102  late 0  refused 0
+minute  2: world a5c9489729268e44  sound 494597edc40b8d1b  loudest 0.947  calls 32  answers 79  cues 129  late 0  refused 0
+minute  3: world fdae18efb8e7d5b2  sound d90fe41a630e2eee  loudest 0.947  calls 46  answers 79  cues 155  late 0  refused 0
+minute  4: world 9315280027381896  sound 4fd5c5d7bfadd268  loudest 0.947  calls 58  answers 79  cues 177  late 0  refused 0
+minute  5: world 01820b5c9f418149  sound 195a9d699cdb1a4a  loudest 0.952  calls 71  answers 79  cues 200  late 0  refused 0
+minute  6: world 37fafe824c5ad6d0  sound 70fdf5f48d8f1a54  loudest 0.952  calls 85  answers 79  cues 223  late 0  refused 0
+minute  7: world d6ba172ed4f8f4cb  sound 8c30160b6e04764d  loudest 0.952  calls 100  answers 79  cues 247  late 0  refused 0
+minute  8: world 4d31396ee0cfc78d  sound d34a533f185c9535  loudest 0.952  calls 114  answers 79  cues 269  late 0  refused 0
+minute  9: world aa535f48c7775280  sound 0a221c7af3f29a5c  loudest 0.952  calls 131  answers 79  cues 294  late 0  refused 0
+minute 10: world 98e9774ad5d547d1  sound cd1d0593f5c5f3a2  loudest 0.952  calls 149  answers 79  cues 322  late 0  refused 0
 witness evening.call first=53 held=251
 witness whole.law1 first=53 held=0
 witness whole.law6 first=53 held=0
-evening minute  1: world 117e78ce7cd23f77  sound 6cb68b39ede4d76d  loudest 0.897  calls 3  answers 813  cues 2377  late 0  refused 0
-evening minute  2: world 2025f801899dc84d  sound 0c0a57d750b08111  loudest 0.897  calls 3  answers 813  cues 4258  late 0  refused 0
-evening minute  3: world 3681f3545ffadade  sound 29b2b1fe18410714  loudest 0.897  calls 3  answers 813  cues 6074  late 0  refused 0
-evening minute  4: world 2cc078c61c655ac8  sound 89b51f4b30b2171c  loudest 0.897  calls 3  answers 813  cues 7890  late 0  refused 0
-evening minute  5: world 485b606b9c78e2a4  sound d6fa39bbe0af6da6  loudest 0.897  calls 3  answers 813  cues 9713  late 0  refused 0
-evening minute  6: world d6a4f3ebc454566a  sound fb7636d6570a55f2  loudest 0.897  calls 3  answers 813  cues 11684  late 0  refused 0
-evening minute  7: world f5c8e251ff8062c5  sound 9cb93f3a00aa9874  loudest 0.897  calls 4  answers 925  cues 14144  late 0  refused 0
-evening minute  8: world cc7f23b56684b384  sound c2ad6790121651f7  loudest 0.897  calls 4  answers 1025  cues 16187  late 0  refused 0
-evening minute  9: world a4588d66624e5aa5  sound d51bc8c12f63baae  loudest 0.897  calls 4  answers 1025  cues 17997  late 0  refused 0
-evening minute 10: world 13c03ec3d0d803b3  sound e7b849ac01d992fa  loudest 0.897  calls 4  answers 1025  cues 19805  late 0  refused 0
-evening minute 11: world e34652588de5e869  sound 8e331ef6e889805d  loudest 0.897  calls 4  answers 1025  cues 21613  late 0  refused 0
-evening minute 12: world 3590343b0b880925  sound 6b422af8bb90a7d1  loudest 0.897  calls 4  answers 1025  cues 23421  late 0  refused 0
-evening minute 13: world 11d9b54119d78233  sound 86bf4d073735881e  loudest 0.897  calls 4  answers 1025  cues 25226  late 0  refused 0
-evening minute 14: world 13eb9843c1617314  sound 93cb692ded19cdb1  loudest 0.897  calls 4  answers 1025  cues 27031  late 0  refused 0
-evening end, minute 15: world 13eb9843c1617314  sound 93cb692ded19cdb1  loudest 0.897  calls 4  answers 1025  cues 27031  late 0  refused 0
-witness evening.call first=368 held=43551
+evening minute  1: world ba066158afd6c551  sound ccbae00da06763bb  loudest 0.897  calls 3  answers 813  cues 2536  late 0  refused 0
+evening minute  2: world be5563f24f238a9c  sound 16ae97f80950e35f  loudest 0.897  calls 3  answers 813  cues 4434  late 0  refused 0
+evening minute  3: world e51604980199d45e  sound a5cf77da1fb97732  loudest 0.897  calls 3  answers 813  cues 6211  late 0  refused 0
+evening minute  4: world 2fbe853b2a9e1fb9  sound f7afbee5bbac8342  loudest 0.897  calls 3  answers 813  cues 8000  late 0  refused 0
+evening minute  5: world c154d459c00630ca  sound b10487de5bb166fd  loudest 0.897  calls 3  answers 813  cues 9802  late 0  refused 0
+evening minute  6: world 40e0d70f6e90626f  sound f6d87e4e971ab3d1  loudest 0.897  calls 3  answers 813  cues 11972  late 0  refused 0
+evening minute  7: world 4550ee39aff3a5e5  sound ec79856ec8e97a9e  loudest 0.897  calls 4  answers 1006  cues 14850  late 0  refused 0
+evening minute  8: world a44bf8c935b6a966  sound 221e175932800e21  loudest 0.897  calls 4  answers 1071  cues 16934  late 0  refused 0
+evening minute  9: world c7b4a4791da2a93c  sound 4f410fd1fba2548b  loudest 0.897  calls 4  answers 1071  cues 18709  late 0  refused 0
+evening minute 10: world 14a7d7c16dc73e7b  sound d0ef7cd30004b1f3  loudest 0.897  calls 4  answers 1071  cues 20484  late 0  refused 0
+evening minute 11: world 964b2ebc80234617  sound 3915bb660b2341d3  loudest 0.897  calls 4  answers 1071  cues 22259  late 0  refused 0
+evening minute 12: world b06272d8e2d8f143  sound 120fc5cc2a7fc9b4  loudest 0.897  calls 4  answers 1071  cues 24040  late 0  refused 0
+evening minute 13: world 43b6bf8571e8e853  sound d3bdb31709b9eb90  loudest 0.897  calls 4  answers 1071  cues 25822  late 0  refused 0
+evening minute 14: world 888fc1dc3d99bed0  sound 600b76e2df8a98c3  loudest 0.897  calls 4  answers 1071  cues 27601  late 0  refused 0
+evening end, minute 15: world 888fc1dc3d99bed0  sound 600b76e2df8a98c3  loudest 0.897  calls 4  answers 1071  cues 27601  late 0  refused 0
+witness evening.call first=368 held=43545
 witness evening.breathe first=1254 held=562
-witness garden.asters first=2966 held=918
-witness garden.w04 first=21737 held=0
+witness garden.asters first=2940 held=892
+witness garden.w04 first=21736 held=0
 witness sky.dawn first=18287 held=0
 witness sky.bee first=2130 held=0
 witness whole.law1 first=133 held=0
 witness whole.law6 first=133 held=0
-fact save.bytes 389936.000
+fact save.bytes 390232.000
 fact save.middle_same_end 1.000
-fact take.changes 1416.000
-fact take.bytes 17008.000
+fact take.changes 1445.000
+fact take.bytes 17356.000
 fact take.replays_same 1.000
 fact scale.one_to 100.000
 fact scale.hum_tall_m 1.000
@@ -58,9 +58,9 @@ fact ears.hold_cents -0.001
 fact ears.hold_beats 0.000
 fact ears.third_note_db_under_hum -31.758
 fact ears.third_note_db_over_quiet 23.807
-fact ears.pool_adds_db 7.761
-fact ears.pool_beats_hz 0.000
-fact ears.pool_near_note_db -48.226
+fact ears.pool_adds_db 7.021
+fact ears.pool_beats_hz 0.001
+fact ears.pool_near_note_db -46.405
 fact evening.stood_s 24.400
 fact asters.count 68.000
 fact asters.tallest_m 172.000
@@ -73,5 +73,5 @@ fact asters.great_climb_s 2.867
 fact asters.walk_s 41.367
 fact asters.top_out_of_frame 1.000
 fact asters.leaned_fov 13.000
-fact asters.leaned_bell_px 40.351
-fact asters.hum_px_walking 45.458
+fact asters.leaned_bell_px 40.356
+fact asters.hum_px_walking 76.929

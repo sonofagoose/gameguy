@@ -117,42 +117,61 @@ const take = @import("take.zig");
 const sound = @import("../sound/sound.zig");
 
 test "a save keeps the pool-crossing witness and crossing state" {
-   const a = std.testing.allocator;
-   const w = try a.create(World);
-   defer a.destroy(w);
-   const back = try a.create(World);
-   defer a.destroy(back);
-   const bytes = try a.alloc(u8, size);
-   defer a.free(bytes);
-   var cues: [world_mod.max_cues]sound.Cue = undefined;
+    const a = std.testing.allocator;
+    const w = try a.create(World);
+    defer a.destroy(w);
+    const back = try a.create(World);
+    defer a.destroy(back);
+    const bytes = try a.alloc(u8, size);
+    defer a.free(bytes);
+    var cues: [world_mod.max_cues]sound.Cue = undefined;
+    const hands = world_mod.Hands{ .lx = 78, .ly = 78, .buttons = world_mod.Hands.sing };
 
-   w.initEvening();
-   const r = w.pools[0].r;
-   w.hum_x = -(r + 1.0) * 0.7071;
-   w.hum_z = -(r + 1.0) * 0.7071;
+    w.initEvening();
+    const r = w.pools[0].r;
+    w.hum_x = -(r + 1.0) * 0.7071;
+    w.hum_z = -(r + 1.0) * 0.7071;
 
-   var entered = false;
-   var step: u64 = 0;
-   while (step < 60 * 50 and w.crossed == 0) : (step += 1) {
-       _ = w.stepOnce(.{ .lx = 78, .ly = 78, .buttons = world_mod.Hands.sing }, &cues);
-       if (!entered and w.on_pool != 0) {
-           entered = true;
-           _ = write(w, bytes);
-       }
-   }
-   try std.testing.expect(entered);
-   try std.testing.expect(!w.seen.get(.garden_w04).met);
+    var entered = false;
+    for (0..60 * 50) |_| {
+        _ = w.stepOnce(hands, &cues);
+        if (w.on_pool != 0) {
+            entered = true;
+            _ = write(w, bytes);
+            break;
+        }
+    }
+    try std.testing.expect(entered);
+    try std.testing.expect(!w.seen.get(.garden_w04).met);
 
-   try read(bytes, back);
-   try std.testing.expectEqual(w.on_pool, back.on_pool);
-   try std.testing.expectApproxEqAbs(w.hum_x, back.hum_x, 0.001);
-   try std.testing.expectApproxEqAbs(w.hum_z, back.hum_z, 0.001);
-
-   while (back.crossed == 0 and back.step < step + 60 * 50) {
-       _ = back.stepOnce(.{ .lx = 78, .ly = 78, .buttons = world_mod.Hands.sing }, &cues);
-   }
-   try std.testing.expectEqual(w.crossed, back.crossed);
-   try std.testing.expectEqual(w.seen.get(.garden_w04).met, back.seen.get(.garden_w04).met);
+    // Open the save at once, then give both worlds the same hands for the same number of steps.
+    // The save contract is the whole world, not merely a matching position at two different times.
+    try read(bytes, back);
+    try std.testing.expectEqual(w.step, back.step);
+    try std.testing.expectEqualSlices(u8, std.mem.asBytes(w), std.mem.asBytes(back));
+    for (0..60 * 50) |_| {
+        _ = w.stepOnce(hands, &cues);
+        _ = back.stepOnce(hands, &cues);
+        if (!std.mem.eql(u8, std.mem.asBytes(w), std.mem.asBytes(back))) {
+            std.debug.print("pool save diverged at step {d}/{d}: pos=({d:.6},{d:.6})/({d:.6},{d:.6}), crossed={d}/{d}, witness={d}/{d}\n", .{
+                w.step,
+                back.step,
+                w.hum_x,
+                w.hum_z,
+                back.hum_x,
+                back.hum_z,
+                w.crossed,
+                back.crossed,
+                w.seen.get(.garden_w04).first,
+                back.seen.get(.garden_w04).first,
+            });
+            try std.testing.expectEqualSlices(u8, std.mem.asBytes(w), std.mem.asBytes(back));
+        }
+        if (w.crossed != 0) break;
+    }
+    try std.testing.expect(w.crossed != 0);
+    try std.testing.expect(w.seen.get(.garden_w04).met);
+    try std.testing.expectEqual(w.seen.get(.garden_w04).first, back.seen.get(.garden_w04).first);
 }
 
 test "a save made in the middle of the evening and loaded again reaches the same end" {

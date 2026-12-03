@@ -158,6 +158,12 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
     const gold = [3]f32{ 1.0, 0.86, 0.42 };
     const white = [3]f32{ 1.0, 1.0, 1.0 };
     const d_day = world_mod.harmony.day(w);
+    // In full top-down (52 m / 45 deg -> 21.54 m half-height), scale smoothly to 0.76x (18.24 m)
+    // so all 24 cells and labels sit cleanly inside all four edges with zero camera tilt/bob.
+    const u = w.orbitNow();
+    const td_t = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+    const dial_fold = td_t * td_t * (3.0 - 2.0 * td_t);
+    const outer_scale: f32 = 1.0 - 0.24 * dial_fold;
 
     var k: i8 = -6;
     while (k <= 5) : (k += 1) {
@@ -186,35 +192,35 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
         // Radial dividing ray on counter-clockwise edge `a0`
         const edge_col = if (pointed) col8(white, 0.65) else if (sunlit) col8(tint, 0.52) else col8(tint, 0.22);
         if (n < out.len) {
-            out[n] = .{ .a = .{ cx + d0[0] * inner_r, y, cz + d0[1] * inner_r }, .b = .{ cx + d0[0] * outer_r, y, cz + d0[1] * outer_r }, .half_width = if (sunlit) 1.3 else 0.85, .body = 0.0, .col = edge_col };
+            out[n] = .{ .a = .{ cx + d0[0] * (inner_r * outer_scale), y, cz + d0[1] * (inner_r * outer_scale) }, .b = .{ cx + d0[0] * (outer_r * outer_scale), y, cz + d0[1] * (outer_r * outer_scale) }, .half_width = if (sunlit) 1.3 else 0.85, .body = 0.0, .col = edge_col };
             n += 1;
         }
 
-        // Mid dividing circle arc (`mid_r` separating Outer Major and Inner Minor)
+        // Mid dividing circle arc (`(mid_r * outer_scale)` separating Outer Major and Inner Minor)
         const mid_col = if (sel_inner or sel_outer) col8(white, 0.95) else if (cur_outer or cur_inner) col8(gold, 0.90) else if (sunlit) col8(tint, 0.55) else col8(tint, 0.22);
         if (n < out.len) {
-            out[n] = .{ .a = .{ cx + d0[0] * mid_r, y, cz + d0[1] * mid_r }, .b = .{ cx + d1[0] * mid_r, y, cz + d1[1] * mid_r }, .half_width = if (pointed or cur_outer or cur_inner) 2.2 else if (sunlit) 1.4 else 0.9, .body = 0.0, .col = mid_col };
+            out[n] = .{ .a = .{ cx + d0[0] * (mid_r * outer_scale), y, cz + d0[1] * (mid_r * outer_scale) }, .b = .{ cx + d1[0] * (mid_r * outer_scale), y, cz + d1[1] * (mid_r * outer_scale) }, .half_width = if (pointed or cur_outer or cur_inner) 2.2 else if (sunlit) 1.4 else 0.9, .body = 0.0, .col = mid_col };
             n += 1;
         }
 
-        // Outer Major perimeter arc (`outer_r`)
+        // Outer Major perimeter arc (`(outer_r * outer_scale)`)
         const outer_col = if (sel_outer) col8(white, 1.0) else if (cur_outer) col8(gold, 1.0) else if (sunlit) col8(tint, 0.72) else col8(tint, 0.30);
         if (n < out.len) {
-            out[n] = .{ .a = .{ cx + d0[0] * outer_r, y, cz + d0[1] * outer_r }, .b = .{ cx + d1[0] * outer_r, y, cz + d1[1] * outer_r }, .half_width = if (sel_outer) 3.0 else if (cur_outer) 2.5 else if (sunlit) 1.5 else 1.0, .body = 0.0, .col = outer_col };
+            out[n] = .{ .a = .{ cx + d0[0] * (outer_r * outer_scale), y, cz + d0[1] * (outer_r * outer_scale) }, .b = .{ cx + d1[0] * (outer_r * outer_scale), y, cz + d1[1] * (outer_r * outer_scale) }, .half_width = if (sel_outer) 3.0 else if (cur_outer) 2.5 else if (sunlit) 1.5 else 1.0, .body = 0.0, .col = outer_col };
             n += 1;
         }
 
-        // Inner Minor perimeter arc (`inner_r`)
+        // Inner Minor perimeter arc (`(inner_r * outer_scale)`)
         const inner_col = if (sel_inner) col8(white, 1.0) else if (cur_inner) col8(gold, 1.0) else if (sunlit) col8(minor_tint, 0.65) else col8(minor_tint, 0.26);
         if (n < out.len) {
-            out[n] = .{ .a = .{ cx + d0[0] * inner_r, y, cz + d0[1] * inner_r }, .b = .{ cx + d1[0] * inner_r, y, cz + d1[1] * inner_r }, .half_width = if (sel_inner) 2.8 else if (cur_inner) 2.3 else if (sunlit) 1.3 else 0.9, .body = 0.0, .col = inner_col };
+            out[n] = .{ .a = .{ cx + d0[0] * (inner_r * outer_scale), y, cz + d0[1] * (inner_r * outer_scale) }, .b = .{ cx + d1[0] * (inner_r * outer_scale), y, cz + d1[1] * (inner_r * outer_scale) }, .half_width = if (sel_inner) 2.8 else if (cur_inner) 2.3 else if (sunlit) 1.3 else 0.9, .body = 0.0, .col = inner_col };
             n += 1;
         }
 
         // Active cell side rails in gold so current chord stands out immediately
         if (cur_outer or cur_inner) {
-            const r_lo = if (cur_inner) inner_r else mid_r;
-            const r_hi = if (cur_inner) mid_r else outer_r;
+            const r_lo = if (cur_inner) (inner_r * outer_scale) else (mid_r * outer_scale);
+            const r_hi = if (cur_inner) (mid_r * outer_scale) else (outer_r * outer_scale);
             if (n + 2 <= out.len) {
                 out[n] = .{ .a = .{ cx + d0[0] * r_lo, y, cz + d0[1] * r_lo }, .b = .{ cx + d0[0] * r_hi, y, cz + d0[1] * r_hi }, .half_width = 2.2, .body = 0.0, .col = col8(gold, 0.95) };
                 out[n + 1] = .{ .a = .{ cx + d1[0] * r_lo, y, cz + d1[1] * r_lo }, .b = .{ cx + d1[0] * r_hi, y, cz + d1[1] * r_hi }, .half_width = 2.2, .body = 0.0, .col = col8(gold, 0.95) };
@@ -225,17 +231,17 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
         // Labels dead-center at exact clock hour `a_mid`
         const labels = keyLabels(k);
         const maj_col = if (sel_outer) col8(white, 1.0) else if (cur_outer) col8(gold, 1.0) else if (sunlit) col8(tint, 0.95) else col8(tint, 0.44);
-        drawLabel(cx, y, cz, d_mid, (mid_r + outer_r) * 0.5, labels.major, if (sel_outer) 1.65 else if (sunlit or cur_outer) 1.3 else 1.05, maj_col, out, &n);
+        drawLabel(cx, y, cz, d_mid, ((mid_r * outer_scale) + (outer_r * outer_scale)) * 0.5, labels.major, (if (sel_outer) @as(f32, 1.65) else if (sunlit or cur_outer) @as(f32, 1.3) else @as(f32, 1.05)) * outer_scale, maj_col, out, &n);
 
         const min_col = if (sel_inner) col8(white, 1.0) else if (cur_inner) col8(gold, 1.0) else if (sunlit) col8(minor_tint, 0.85) else col8(minor_tint, 0.36);
-        drawLabel(cx, y, cz, d_mid, (inner_r + mid_r) * 0.5, labels.minor, if (sel_inner) 1.25 else if (sunlit or cur_inner) 0.95 else 0.78, min_col, out, &n);
+        drawLabel(cx, y, cz, d_mid, ((inner_r * outer_scale) + (mid_r * outer_scale)) * 0.5, labels.minor, (if (sel_inner) @as(f32, 1.25) else if (sunlit or cur_inner) @as(f32, 0.95) else @as(f32, 0.78)) * outer_scale, min_col, out, &n);
 
         // Hovered cell cursor spoke (works for ALL 24 cells!)
         if (pointed) {
-            const cursor_r = if (w.wheel_minor) mid_r else outer_r;
+            const cursor_r = if (w.wheel_minor) (mid_r * outer_scale) else (outer_r * outer_scale);
             const c_col = if (w.wheel_minor) col8(minor_tint, 0.95) else col8(tint, 0.95);
             if (n < out.len) {
-                out[n] = .{ .a = .{ cx + d_mid[0] * inner_r, y, cz + d_mid[1] * inner_r }, .b = .{ cx + d_mid[0] * cursor_r, y, cz + d_mid[1] * cursor_r }, .half_width = 2.6, .body = 0.0, .col = c_col };
+                out[n] = .{ .a = .{ cx + d_mid[0] * (inner_r * outer_scale), y, cz + d_mid[1] * (inner_r * outer_scale) }, .b = .{ cx + d_mid[0] * cursor_r, y, cz + d_mid[1] * cursor_r }, .half_width = 2.6, .body = 0.0, .col = c_col };
                 n += 1;
             }
         }
@@ -259,7 +265,7 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
         for (kn.strands) |st| {
             if (n >= out.len or knot_threads >= most_threads) return n;
             const thread = if (grey) (if (pointed_at) [3]f32{ 1.0, 0.88, 0.45 } else [3]f32{ 0.72, 0.72, 0.78 }) else colour.ofNote(world_mod.garden_hz, st.hz);
-            out[n] = .{ .a = .{ kn.x, 1.5, kn.z }, .b = .{ cx + re[0] * (outer_r + 1.0), y, cz + re[1] * (outer_r + 1.0) }, .half_width = width, .body = 0.0, .col = col8(thread, lit) };
+            out[n] = .{ .a = .{ kn.x, 1.5, kn.z }, .b = .{ cx + re[0] * ((outer_r * outer_scale) + 1.0), y, cz + re[1] * ((outer_r * outer_scale) + 1.0) }, .half_width = width, .body = 0.0, .col = col8(thread, lit) };
             n += 1;
             knot_threads += 1;
         }

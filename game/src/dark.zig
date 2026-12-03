@@ -1212,20 +1212,23 @@ fn keepStart(dir: [*:0]const u8, name: []const u8) void {
     log("start {s} at step {d}: the world kept as {s}, {d} bytes; at rest {s}", .{ name, world.step, p, n, if (world.hum_vx * world.hum_vx + world.hum_vz * world.hum_vz < 0.01 and !world.airborne) "yes" else "no" });
 }
 
-/// Open the world from a save. False, with the reason in the log, if it can't be.
-fn openSave(path: [*:0]const u8) bool {
+const SaveOpen = enum { opened, failed, other_build };
+
+/// Open the world from a save, with the reason in the log if it can't be. An older layout is kept
+/// distinct so startup may recover from it without also excusing a missing or damaged save.
+fn openSave(path: [*:0]const u8) SaveOpen {
     const file = c.fopen(path, "rb") orelse {
         log("no save at {s}", .{std.mem.span(path)});
-        return false;
+        return .failed;
     };
     const n = c.fread(&save_bytes, 1, save_bytes.len, file);
     _ = c.fclose(file);
     save.read(save_bytes[0..n], &world) catch |why| {
         log("that save can't be opened ({s}): {s}", .{ @errorName(why), std.mem.span(path) });
-        return false;
+        return if (why == error.OtherBuild) .other_build else .failed;
     };
     log("opened from a save at step {d}: {s}", .{ world.step, std.mem.span(path) });
-    return true;
+    return .opened;
 }
 
 fn sceneOfTake(scene: Scene) take.Scene {
@@ -1499,9 +1502,9 @@ pub fn run(window: plat.Window, options: Options) bool {
         },
     }
     if (options.load) |path| {
-        // An older save is not a reason to stop the game: scene initialization has already
-        // established a clean world, and opening a layout-mismatched save simply leaves it there.
-        _ = openSave(path);
+        // Scene initialization has already established a clean world. Only an older layout may
+        // fall back to it; a missing, malformed, or damaged save remains a real load failure.
+        if (openSave(path) == .failed) return false;
     }
     feel.reset();
     prog_state = .{};
@@ -1701,6 +1704,82 @@ pub fn run(window: plat.Window, options: Options) bool {
             renderer.stand = 1.0;
             renderer.frame(&h_vp, &dump_loud);
             dumpNamed(dir, "verify-hum-sing", .{});
+        }
+
+        //    (d) TotK intimate walking camera + Drip awake crown-halo vs flat twilight sleep cap
+        world.warpTo(world_mod.land.wake[0], world_mod.land.wake[1], 0.0);
+        world.setDaylight(.full_day);
+        world.setChordDirect(0, false); // Home C
+        world.live_bpm = 92.0;
+        world.drip_shown = true;
+        world.drip_out = 0;
+        for (&world.rings) |*r| r.live = false;
+        {
+            const pk = aster_lines.pick(world.hum_x, world.hum_z, static_lines[0..26_000], static_occ[0..24_000], static_occ_tags[0..24_000]);
+            var pl = pk.lines;
+            var po = pk.occ;
+            const gn = [2]i32{ @as(i32, @intFromFloat(@floor(world.hum_x / 16.0))) - half_side, @as(i32, @intFromFloat(@floor(world.hum_z / 16.0))) - half_side };
+            var go1 = black_shapes.Tris{ .out = static_occ[po..], .tags = static_occ_tags[po..] };
+            pl += garden_lines.pick(world.hum_x, world.hum_z, gn, static_lines[pl..], &go1);
+            po += go1.n;
+            var go2 = black_shapes.Tris{ .out = static_occ[po..], .tags = static_occ_tags[po..] };
+            var dg = [2]i32{ 0, 0 };
+            const mf = pl;
+            const of = po;
+            pl += aster_lines.ground(world.hum_x, world.hum_z, static_lines[pl..], &go2, &dg);
+            po += go2.n;
+            lines.lift(static_lines[mf..pl], &world_mod.ground.heightAt);
+            lines.liftPoints(static_occ[of..po], &world_mod.ground.heightAt);
+            renderer.setLand(static_lines[0..pl], static_lines[0..0], static_occ[0..po], static_occ_tags[0..po]);
+        }
+        for (0..10) |_| _ = world.stepOnce(.{}, &dump_cues);
+        // Awake & ticking on beat 1 (crown beat halo expanded mid-pulse)
+        world.drip_state.mood = .awake;
+        world.drip_state.squash_y = 0.82;
+        world.drip_state.squash_xz = 1.0 / @sqrt(0.82);
+        world.drip_state.beat_pulse = 0.72;
+        world.drip_state.beat_accent = 1.0;
+        {
+            const wk_cam = world.camera();
+            const wk_vp = m.mul(m.perspective(wk_cam.fov, aspect, 0.4, 9000.0), m.lookAt(wk_cam.eye, wk_cam.at, wk_cam.up));
+            var wk_n = eveningLines(&world, moving[0..]);
+            wk_n += movingLines(&world, wk_cam.stand, wk_cam.eye, moving[wk_n..]);
+            lines.lift(moving[0..wk_n], &world_mod.ground.heightAt);
+            var wk_occ = black_shapes.Tris{ .out = &moving_occ };
+            const oval = hum_figure.Oval.of(&world, wk_cam.eye);
+            const rim = oval.outline();
+            black_shapes.facing(oval.middle(), &rim, &wk_occ);
+            lines.liftPoints(moving_occ[0..wk_occ.n], &world_mod.ground.heightAt);
+            renderer.setTop(0, 0);
+            renderer.setDynamic(moving[0..wk_n]);
+            renderer.setMovingOcc(wk_occ.slice());
+            renderer.stand = wk_cam.stand;
+            for (0..16) |_| renderer.frame(&wk_vp, &dump_loud);
+            dumpNamed(dir, "verify-totk-walk-awake", .{});
+        }
+        // Asleep & curled flat on Hum's head (dim twilight cap, zero halo)
+        world.drip_state.mood = .asleep;
+        world.drip_state.squash_y = 0.48;
+        world.drip_state.squash_xz = 1.0 / @sqrt(0.48);
+        world.drip_state.beat_pulse = 0.0;
+        world.drip_state.beat_accent = 0.0;
+        {
+            const wk_cam = world.camera();
+            const wk_vp = m.mul(m.perspective(wk_cam.fov, aspect, 0.4, 9000.0), m.lookAt(wk_cam.eye, wk_cam.at, wk_cam.up));
+            var wk_n = eveningLines(&world, moving[0..]);
+            wk_n += movingLines(&world, wk_cam.stand, wk_cam.eye, moving[wk_n..]);
+            lines.lift(moving[0..wk_n], &world_mod.ground.heightAt);
+            var wk_occ = black_shapes.Tris{ .out = &moving_occ };
+            const oval = hum_figure.Oval.of(&world, wk_cam.eye);
+            const rim = oval.outline();
+            black_shapes.facing(oval.middle(), &rim, &wk_occ);
+            lines.liftPoints(moving_occ[0..wk_occ.n], &world_mod.ground.heightAt);
+            renderer.setTop(0, 0);
+            renderer.setDynamic(moving[0..wk_n]);
+            renderer.setMovingOcc(wk_occ.slice());
+            renderer.stand = wk_cam.stand;
+            for (0..16) |_| renderer.frame(&wk_vp, &dump_loud);
+            dumpNamed(dir, "verify-totk-walk-asleep", .{});
         }
         return true;
     }

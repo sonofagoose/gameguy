@@ -162,6 +162,9 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
 
     // the first evening and the walk to the great aster, by a player that plays by rules
     world.initEvening();
+    // Match dark.run's real initial world. Comparing against a different mood layout made the
+    // game-runtime replay checks diverge even when save/load and the take were exact.
+    world.awake |= @as(u8, 1) << @intFromEnum(world_mod.Mood.drive);
     snd.init();
     var bot = rules.walker.Walker{};
     var walk = Take{};
@@ -201,6 +204,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     if (rules.take.Player.open(walk_bytes[0..size])) |opened| {
         var player = opened;
         world.initEvening();
+        world.awake |= @as(u8, 1) << @intFromEnum(world_mod.Mood.drive);
         snd.init();
         var back = Take{};
         var at: u64 = 0;

@@ -480,28 +480,33 @@ pub const SubResult = struct {
     accuracy: f32 = 0.0,
 };
 
-/// Returns the beat index `k` whose `tickStep(k)` has been reached or crossed on this step
-/// (skip-safe when live BPM > 72 advances `clock` by 2 in a frame, and bit-exact at 72 BPM).
-fn crossedTick(clock: u64, tempo: f32, last_at: u64) ?u64 {
-    const span: u64 = @max(@as(u64, 1), @as(u64, @intFromFloat(@ceil(tempo))));
-    const k = clock / tick_every;
+/// Returns the beat index whose tick falls in this frame's actual `[now, now + tempo]` interval.
+/// Looking ahead lets its cue carry the true within-frame sample; `last_at` prevents a tick at the
+/// left edge being told twice.
+fn crossedTick(clock: u64, part: f32, tempo: f32, last_at: u64) ?u64 {
+    if (tempo <= 0.0) return null;
+    const pos = @as(f64, @floatFromInt(clock)) + part;
+    const until = pos + tempo;
+    var k: u64 = @intFromFloat(@floor(pos / @as(f64, @floatFromInt(tick_every))));
+    while (@as(f64, @floatFromInt(tickStep(k))) < pos) k += 1;
     const at = tickStep(k);
-    if (clock >= at and clock - at < span and last_at != at) return k;
-    if (k > 0) {
-        const prev = tickStep(k - 1);
-        if (clock >= prev and clock - prev < span and last_at != prev) return k - 1;
-    }
-    return null;
+    if (@as(f64, @floatFromInt(at)) > until or last_at == at) return null;
+    return k;
 }
 
-/// Returns the downbeat index `k` (`k % 4 == 0`) whose `tickStep(k)` has been reached or crossed
-/// on this step.
-fn crossedDownbeat(clock: u64, tempo: f32, last_at: u64) ?u64 {
-    const span: u64 = @max(@as(u64, 1), @as(u64, @intFromFloat(@ceil(tempo))));
-    const k = (clock / (4 * tick_every)) * 4;
-    const at = tickStep(k);
-    if (clock >= at and clock - at < span and last_at != at) return k;
-    return null;
+/// The downbeat in this frame's interval, if there is one.
+fn crossedDownbeat(clock: u64, part: f32, tempo: f32, last_at: u64) ?u64 {
+    const k = crossedTick(clock, part, tempo, last_at) orelse return null;
+    return if (k % 4 == 0) k else null;
+}
+
+/// Whether the preceding advance crossed a multiple of `every` whole clock steps.
+pub fn crossedEvery(clock: u64, part: f32, advance: f32, every: u64) bool {
+    if (every == 0) return false;
+    const current = @as(f64, @floatFromInt(clock)) + part;
+    const previous = current - advance;
+    const period = @as(f64, @floatFromInt(every));
+    return @floor(current / period) > @floor(previous / period);
 }
 
 /// How many steps from `step` to the nearest tick, before or after.
@@ -1152,6 +1157,12 @@ pub const World = struct {
     sound_stretch: f32 = 1.0,
     clock: u64 = 0,
     clock_part: f32 = 0.0,
+    /// The advance that produced this clock position, for crossed-state rules after a tempo change.
+    clock_tempo: f32 = 1.0,
+    /// Real frame advances, so a heard tick can be mapped back through a tempo transition.
+    tempo_history: [64]f32 = @splat(1.0),
+    /// A musical cue's exact sample within this step; null is the step's ordinary start.
+    event_at: ?u64 = null,
     ticked_at: u64 = never,
     /// Smooth visual-sonic envelopes so Hum's body breathes, blooms, and resonates with its sound.
     hum_swell_vis: f32 = 1.0,
@@ -1525,7 +1536,7 @@ pub const World = struct {
     /// it takes a cue, which always has its light. The light is put on the thing here and now;
     /// the sound is sent on its way and reaches Hum's ears when it has travelled there.
     pub fn tell(self: *World, from: Source, what: cues_mod.Cue) void {
-        const now_sample = self.step * samples_per_step;
+        const now_sample = self.event_at orelse self.step * samples_per_step;
         self.told += 1;
         switch (from) {
             .hum => {
@@ -1672,18 +1683,19 @@ pub const World = struct {
         } else if (!self.singing and !self.wheel_open and self.step >= self.hold_until) {
             const speed = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
             var energy: f32 = 0.0;
+            const sprint_top = @max(13.0, feel.now.sprint_speed);
             if (speed <= 3.0) {
                 energy = speed * (0.08 / 3.0);
             } else if (speed <= 12.0) {
                 energy = 0.08 + (speed - 3.0) * (0.36 / 9.0);
-            } else if (speed <= 20.0) {
-                energy = 0.44 + (speed - 12.0) * (0.44 / 8.0);
+            } else if (speed <= sprint_top) {
+                energy = 0.44 + (speed - 12.0) * (0.56 / (sprint_top - 12.0));
             } else {
-                energy = @min(1.0, 0.88 + (speed - 20.0) * (0.12 / 4.0));
+                energy = 1.0;
             }
-            if (self.airborne) energy = @min(1.0, energy + 0.20);
-            if (self.burst_left > 0) energy = @max(energy, 0.95);
-            if (self.threatened()) energy = @max(energy, 0.52);
+            // Sprinting, leaving the ground, launching and combat each reach the chosen peak;
+            // the previous curve could not reach it at the actual 20 m/s sprint limit.
+            if (self.airborne or self.burst_left > 0 or self.threatened()) energy = 1.0;
             if (speed > 1.5) energy = @min(1.0, energy + 0.08 * self.hum_chord_vis);
 
             const calm = std.math.clamp(feel.now.bpm_calm, 50.0, 120.0);
@@ -1980,7 +1992,7 @@ pub const World = struct {
             self.wheelStep(hands);
             // the first time the knots come close, time thickens by itself for a bar, so there is
             // a moment to see them and their pulses before anything is asked
-            const meeting = self.step < self.first_meet_until;
+            const meeting = self.clock < self.first_meet_until;
             const base_pace = self.stepTempo();
             const stretch: f32 = if (self.wheel_open or meeting) thick else if (self.step < self.pocket_until) knots.pocket else 1.0;
             self.tempo = stretch * base_pace;
@@ -2113,8 +2125,14 @@ pub const World = struct {
                 // let go on any beat: beat 1 rings fullest, beats 2-4 land a crisp immediate
                 // cadence; where home stands against where the swell began decides the cadence
                 if (self.locked_at != never) {
-                    const sub = self.subHitAt(self.beatAt(hands.stamp).pos);
-                    if (sub.hit != .none) self.landCadenceSub(sub);
+                    const sub = self.heardSubAt(hands.stamp);
+                    if (sub.hit != .none) {
+                        // Carry the hand's sample into the cadence instead of snapping its sound
+                        // back to the frame boundary.
+                        self.event_at = self.own_at;
+                        self.landCadenceSub(sub);
+                        self.event_at = null;
+                    }
                 }
                 // let go: Hum's hum ends on the sample it was let go
                 self.own_now = sound.own_hands;
@@ -2138,7 +2156,7 @@ pub const World = struct {
         self.breathStep();
         if (self.drip != no_thing) self.dripStep();
         if (self.rung_first != no_thing) self.skyStep();
-        if (self.clock_part + self.tempo >= 1.0) {
+        if (crossedEvery(self.clock, self.clock_part, self.clock_tempo, 1)) {
             self.bee.step(self);
             if (self.bee.thing != no_thing) {
                 const me = &self.things[self.bee.thing];
@@ -2149,7 +2167,7 @@ pub const World = struct {
         self.guideStep();
         if (self.knot_count > 0) self.knotStep();
         if (self.in_garden and self.hose_thing != no_thing) self.hoseStep();
-        if (self.clock_part + self.tempo >= 1.0) self.looperStep();
+        self.looperStep();
         self.dawn = self.dayAt(self.hum_x, self.hum_z);
         if (self.singing) self.hum_light = @max(self.hum_light, 0.8);
         self.hum_light *= 0.94;
@@ -2300,6 +2318,8 @@ pub const World = struct {
             if (self.arrivals[i].from != no_thing) self.heard(self.arrivals[i].from, self.arrivals[i].answer);
         }
 
+        self.clock_tempo = self.tempo;
+        self.tempo_history[self.step % self.tempo_history.len] = self.tempo;
         self.clock_part += self.tempo;
         while (self.clock_part >= 1.0) {
             self.clock_part -= 1.0;
@@ -2331,7 +2351,7 @@ pub const World = struct {
         if (!self.isAwake(k)) return false;
         const was = self.home_k;
         self.home_k = k;
-        self.home_hz = wedgeHz(self.day_hz, k);
+        self.home_hz = harmony.cellHz(self.day_hz, self.homeCell());
         // home moving is told, whichever hand moved it: Hum sings the new note, and its light
         if (k != was) self.tell(.hum, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork_octave, .hz = self.home_hz, .strength = 0.16, .ring = 0.6 }, .glow));
         return true;
@@ -2560,19 +2580,27 @@ pub const World = struct {
     /// Find the nearest of the 16 swung 16th-note slots in the current bar. The bracket is based
     /// on Drip's actual tick span, including the alternate 4-step swing, not an assumed grid.
     pub fn subHitAt(self: *const World, pos: f64) SubResult {
-        const k64: i64 = @intFromFloat(@floor(pos));
+        if (pos < 0.0) return .{};
+        const k64: i64 = @intFromFloat(@floor(pos / @as(f64, @floatFromInt(tick_every))));
         if (k64 < 0) return .{};
-        const k: u64 = @intCast(k64);
+        var k: u64 = @intCast(k64);
+        while (@as(f64, @floatFromInt(tickStep(k + 1))) <= pos) : (k += 1) {}
+        while (@as(f64, @floatFromInt(tickStep(k))) > pos) {
+            if (k == 0) return .{};
+            k -= 1;
+        }
         const t0 = @as(f64, @floatFromInt(tickStep(k)));
         const t1 = @as(f64, @floatFromInt(tickStep(k + 1)));
         const span = t1 - t0;
         if (span <= 0.0) return .{};
-        const u = std.math.clamp((pos - t0) / span * 4.0, 0.0, 4.0);
+        const u = (pos - t0) / span * 4.0;
         const q64: i64 = @intFromFloat(@round(u));
-        const q: u8 = @intCast(if (q64 >= 4) @as(i64, 3) else q64);
-        const err = @abs(u - @as(f64, @floatFromInt(if (q64 >= 4) @as(i64, 3) else q64)));
+        const next_beat = q64 >= 4;
+        const q: u8 = if (next_beat) 0 else @intCast(q64);
+        const beat_index = k + @intFromBool(next_beat);
+        const err = @abs(u - @as(f64, @floatFromInt(if (next_beat) @as(i64, 4) else q64)));
         const hit: SubHit = if (q == 0)
-            (if (k % 4 == 0) SubHit.downbeat else SubHit.quarter)
+            (if (beat_index % 4 == 0) SubHit.downbeat else SubHit.quarter)
         else if (q == 2)
             SubHit.eighth
         else
@@ -2584,9 +2612,11 @@ pub const World = struct {
             .sixteenth => 0.28,
             .none => 0.0,
         };
+        // The tight 16th pocket widens by 15% on Gentle, not the older actions' 50%:
+        // any more would erase the deliberate silent gaps between neighbouring subdivisions.
         const gentle_win = win * (if (self.fierce) @as(f64, 1.0) else 1.15);
         if (err > gentle_win) return .{};
-        const slot = @as(u8, @intCast((k % 4) * 4 + q));
+        const slot = @as(u8, @intCast((beat_index % 4) * 4 + q));
         const accuracy: f32 = @floatCast(std.math.clamp(1.0 - err / gentle_win, 0.0, 1.0));
         return .{ .hit = hit, .slot = slot, .accuracy = accuracy };
     }
@@ -2596,11 +2626,26 @@ pub const World = struct {
         return self.beatHit(step) == .downbeat;
     }
 
-    /// Position in the current 4-beat bar in `[0.0, 1.0)` for continuous visual-sonic breathing.
+    fn tickSample(self: *const World, k: u64) u64 {
+        const pos = @as(f64, @floatFromInt(self.clock)) + self.clock_part;
+        const into = if (self.tempo > 0.0)
+            std.math.clamp((@as(f64, @floatFromInt(tickStep(k))) - pos) / self.tempo, 0.0, 1.0)
+        else
+            0.0;
+        return self.step * samples_per_step + @as(u64, @intFromFloat(@round(into * @as(f64, @floatFromInt(samples_per_step)))));
+    }
+
+    /// Position in the current swung 4-beat bar in `[0.0, 1.0)`. The visible pulse uses the
+    /// same `tickStep` brackets as Drip's sound: a fixed 50-step phase would put beats 2 and 4
+    /// four steps early.
     pub fn barPhase(self: *const World) f32 {
-        const bar: f32 = @floatFromInt(4 * tick_every);
-        const pos: f32 = @as(f32, @floatFromInt(self.clock % (4 * tick_every))) + self.clock_part;
-        return @mod(pos / bar, 1.0);
+        var k = self.clock / tick_every;
+        if (k > 0 and self.clock < tickStep(k)) k -= 1;
+        if (self.clock >= tickStep(k + 1)) k += 1;
+        const t0 = tickStep(k);
+        const span: f32 = @floatFromInt(tickStep(k + 1) - t0);
+        const within: f32 = @as(f32, @floatFromInt(self.clock - t0)) + self.clock_part;
+        return (@as(f32, @floatFromInt(k % 4)) + within / span) / 4.0;
     }
 
     /// How much bigger than itself Hum is drawn: eases smoothly as Hum sings and grows each bar
@@ -2617,16 +2662,19 @@ pub const World = struct {
     /// While R2 is held after the lock: a bar grown at each downbeat, and a tap of L1/L2 (or nudge
     /// of the right stick) near any beat walks home a wedge flatward or sharpward, if that mood is awake.
     fn swellStep(self: *World, hands: Hands, pressed: u16) void {
-        if (crossedDownbeat(self.clock, self.tempo, self.downbeat_beat)) |k| {
+        if (crossedDownbeat(self.clock, self.clock_part, self.tempo, self.downbeat_beat)) |k| {
+            self.event_at = self.tickSample(k);
+            defer self.event_at = null;
             self.downbeat_beat = tickStep(k);
             self.downbeat_at = self.step;
             if (self.swell_bars < swell_most) {
                 self.swell_bars += 1;
                 // Continuous feedback while R2 is held (GameguyPage standard):
                 // Entering chord voices each bar: root, fifth, third, seventh, ninth
-                const chord_ratios = [_]f32{ 1.0, 1.5, 1.25, 1.75, 2.25 };
-                if (self.swell_bars <= chord_ratios.len) {
-                    const r = chord_ratios[self.swell_bars - 1];
+                const major_ratios = [_]f32{ 1.0, 1.5, 5.0 / 4.0, 7.0 / 4.0, 9.0 / 4.0 };
+                const minor_ratios = [_]f32{ 1.0, 1.5, 6.0 / 5.0, 9.0 / 5.0, 9.0 / 4.0 };
+                if (self.swell_bars <= major_ratios.len) {
+                    const r = if (self.home_minor) minor_ratios[self.swell_bars - 1] else major_ratios[self.swell_bars - 1];
                     const at = Place{ .x = self.hum_x, .y = 1.0 + 0.15 * @as(f32, @floatFromInt(self.swell_bars)), .z = self.hum_z };
                     self.tell(.{ .at = at }, cues_mod.Cue.of(.{
                         .kind = .strike,
@@ -2664,7 +2712,7 @@ pub const World = struct {
         }
         if (self.nudge_out and @abs(rx) < nudge_back) self.nudge_out = false;
         if (step_dir != 0) {
-            if (self.subHitAt(self.beatAt(hands.stamp).pos).hit != .none) {
+            if (self.heardSubAt(hands.stamp).hit != .none) {
                 self.swell_steered = true;
                 const from = self.home_k;
                 const to: i8 = self.home_k + step_dir;
@@ -2696,9 +2744,12 @@ pub const World = struct {
     }
 
     fn landCadenceWith(self: *World, on_one: bool) void {
+        var beat_index = self.clock / tick_every;
+        if (beat_index > 0 and self.clock < tickStep(beat_index)) beat_index -= 1;
+        if (self.clock >= tickStep(beat_index + 1)) beat_index += 1;
         self.landCadenceSub(.{
             .hit = if (on_one) SubHit.downbeat else SubHit.quarter,
-            .slot = @intCast(@mod(self.clock / tick_every, 16)),
+            .slot = @intCast((beat_index % 4) * 4),
             .accuracy = 1.0,
         });
     }
@@ -2715,11 +2766,12 @@ pub const World = struct {
         self.hum_chord_vis = 1.0;
         self.last_cadence_sub = sub.hit;
         self.last_cadence_slot = sub.slot;
+        const bars: f32 = @floatFromInt(self.swell_bars);
         const base_fullness: f32 = switch (sub.hit) {
-            .downbeat => 0.58,
-            .quarter => 0.48,
-            .eighth => 0.40,
-            .sixteenth => 0.34,
+            .downbeat => 0.58 + 0.06 * bars,
+            .quarter => 0.48 + 0.05 * bars,
+            .eighth => 0.40 + 0.04 * bars,
+            .sixteenth => 0.34 + 0.03 * bars,
             .none => 0.0,
         };
         const ring: f32 = switch (sub.hit) {
@@ -2895,6 +2947,42 @@ pub const World = struct {
         next_beat: u64,
     };
 
+    /// Drip's tick reaches Hum one output lead plus the physical travel time after its clock event.
+    fn heardTickDelay(self: *const World) u64 {
+        var delay: u64 = lead;
+        if (self.drip != no_thing) {
+            const d = self.things[self.drip];
+            const dx = d.x - self.hum_x;
+            const dz = d.z - self.hum_z;
+            const up = d.y + self.groundAt(d.x, d.z) - self.hum_ground;
+            delay += @intFromFloat(@sqrt(dx * dx + dz * dz + up * up) / sound_speed * sound.rate);
+        }
+        return delay;
+    }
+
+    /// Classify a hand moment against the tick Hum actually hears, not the earlier internal tick.
+    pub fn heardSubAt(self: *const World, stamp: u16) SubResult {
+        const at = self.beatAt(stamp);
+        // Integrate the real frame rates over the audible delay. Multiplying the whole delay by
+        // the current tempo is wrong when the wheel or pocket changed tempo as the sound travelled.
+        var remaining = @as(f64, @floatFromInt(self.heardTickDelay()));
+        var offset: f64 = 0.0;
+        const hand_stamp = @as(f64, @floatFromInt(@min(stamp, samples_per_step - 1)));
+        const here = @min(hand_stamp, remaining);
+        offset += self.tempo * here / @as(f64, @floatFromInt(samples_per_step));
+        remaining -= here;
+        var ago: u64 = 1;
+        while (remaining > 0.0 and ago <= self.tempo_history.len) : (ago += 1) {
+            const rate = if (ago <= self.step) self.tempo_history[(self.step - ago) % self.tempo_history.len] else 1.0;
+            const cover = @min(remaining, @as(f64, @floatFromInt(samples_per_step)));
+            offset += rate * cover / @as(f64, @floatFromInt(samples_per_step));
+            remaining -= cover;
+        }
+        // Before the opening's first recorded frames, its tempo is the fixed 72 BPM (rate one).
+        if (remaining > 0.0) offset += remaining / @as(f64, @floatFromInt(samples_per_step));
+        return self.subHitAt(at.pos - offset);
+    }
+
     /// Where a moment stamped this many samples into the step falls in the world's beat. Whole
     /// steps of the beat are counted as whole numbers, so a beat is found by a whole remainder and
     /// never a float one (spec/engine.md).
@@ -2910,13 +2998,16 @@ pub const World = struct {
             frac -= 1.0;
             whole += 1;
         }
-        const into = whole % tick_every;
-        const after: f64 = @as(f64, @floatFromInt(into)) + frac;
-        const before: f64 = @as(f64, @floatFromInt(tick_every)) - after;
+        const pos = @as(f64, @floatFromInt(whole)) + frac;
+        var k = whole / tick_every;
+        while (k > 0 and @as(f64, @floatFromInt(tickStep(k))) > pos) k -= 1;
+        while (@as(f64, @floatFromInt(tickStep(k + 1))) <= pos) k += 1;
+        const this_tick = @as(f64, @floatFromInt(tickStep(k)));
+        const next_tick = @as(f64, @floatFromInt(tickStep(k + 1)));
         return .{
-            .pos = @as(f64, @floatFromInt(whole)) + frac,
-            .from_beat = @min(after, before),
-            .next_beat = whole - into + tick_every,
+            .pos = pos,
+            .from_beat = @min(pos - this_tick, next_tick - pos),
+            .next_beat = tickStep(k + 1),
         };
     }
 
@@ -3013,30 +3104,42 @@ pub const World = struct {
     /// they fell in the bar, as ghost strikes from beside Hum, a part as hard (SPEC.md 10).
     fn looperStep(self: *World) void {
         const bar: u64 = 4 * tick_every;
-        const into: u16 = @intCast(self.clock % bar);
-        if (into == 0 and self.clock != self.looped_at) {
-            self.looped_at = self.clock;
-            if (self.bar_pocketed and self.bar_strike_n > 0) {
-                if (self.layer_n == knots.layers_most) self.dropLayer(0); // the oldest goes
-                self.layers[self.layer_n] = self.bar_strikes;
-                self.layer_strikes[self.layer_n] = self.bar_strike_n;
-                self.layer_level[self.layer_n] = 1.0;
-                self.layer_n += 1;
-            } else if (!self.bar_pocketed) {
-                // a bar out of the pocket: every layer lands softer, and the faintest go
-                var i: usize = 0;
-                while (i < self.layer_n) {
-                    self.layer_level[i] *= knots.layer_fades;
-                    if (self.layer_level[i] < knots.layer_least) self.dropLayer(i) else i += 1;
+        // Process every whole clock step in the upcoming interval, including through a pocket or
+        // wheel tempo change. Each ghost keeps its own exact sample and combat phase.
+        const current = @as(f64, @floatFromInt(self.clock)) + self.clock_part;
+        var n: i64 = @intFromFloat(@floor(current) + 1.0);
+        const last: i64 = @intFromFloat(@floor(current + self.tempo));
+        while (n <= last) : (n += 1) {
+            if (n < 0) continue;
+            const at_clock: u64 = @intCast(n);
+            const into: u16 = @intCast(at_clock % bar);
+            if (into == 0 and at_clock != self.looped_at) {
+                self.looped_at = at_clock;
+                if (self.bar_pocketed and self.bar_strike_n > 0) {
+                    if (self.layer_n == knots.layers_most) self.dropLayer(0); // the oldest goes
+                    self.layers[self.layer_n] = self.bar_strikes;
+                    self.layer_strikes[self.layer_n] = self.bar_strike_n;
+                    self.layer_level[self.layer_n] = 1.0;
+                    self.layer_n += 1;
+                } else if (!self.bar_pocketed) {
+                    // a bar out of the pocket: every layer lands softer, and the faintest go
+                    var i: usize = 0;
+                    while (i < self.layer_n) {
+                        self.layer_level[i] *= knots.layer_fades;
+                        if (self.layer_level[i] < knots.layer_least) self.dropLayer(i) else i += 1;
+                    }
                 }
+                self.bar_strike_n = 0;
+                self.bar_pocketed = false;
             }
-            self.bar_strike_n = 0;
-            self.bar_pocketed = false;
-        }
-        for (self.layers[0..self.layer_n], 0..) |layer, li| {
-            for (layer[0..self.layer_strikes[li]]) |at| {
-                if (at != into) continue;
-                self.ghostStrike(li);
+            for (self.layers[0..self.layer_n], 0..) |layer, li| {
+                for (layer[0..self.layer_strikes[li]]) |at| {
+                    if (at != into) continue;
+                    const into_frame = (@as(f64, @floatFromInt(at_clock)) - current) / self.tempo;
+                    self.event_at = self.step * samples_per_step + @as(u64, @intFromFloat(@round(into_frame * @as(f64, @floatFromInt(samples_per_step)))));
+                    self.ghostStrike(li, at_clock);
+                    self.event_at = null;
+                }
             }
         }
     }
@@ -3053,9 +3156,9 @@ pub const World = struct {
 
     /// A strike from the afterimage: from beside Hum, at home's note, softer, draining every knot
     /// in reach by a part of what a strike would, and as much less as the layer has faded.
-    fn ghostStrike(self: *World, layer: usize) void {
+    fn ghostStrike(self: *World, layer: usize, at_clock: u64) void {
         self.ghost_strikes += 1;
-        self.ghost_at = self.clock;
+        self.ghost_at = at_clock;
         const side = @as(f32, @floatFromInt(layer + 1)) * 1.3;
         const at = Place{ .x = self.hum_x + @cos(self.look_yaw) * side, .y = 0.6, .z = self.hum_z + @sin(self.look_yaw) * side };
         const level = self.layer_level[layer];
@@ -3067,7 +3170,7 @@ pub const World = struct {
             const dz = kn.z - self.hum_z;
             if (dx * dx + dz * dz > knots.strike_reach * knots.strike_reach) continue;
             const cycle = knots.cycleSteps(bar, self.home_hz, kn.root_hz);
-            kn.colour = @max(0.0, kn.colour - level * knots.ghost_part * knots.drainAt(kn, @floatFromInt(self.clock - kn.phase_from), cycle, self.widen(knots.meet_window)));
+            kn.colour = @max(0.0, kn.colour - level * knots.ghost_part * knots.drainAt(kn, @floatFromInt(at_clock - kn.phase_from), cycle, self.widen(knots.meet_window)));
         }
     }
 
@@ -3183,7 +3286,6 @@ pub const World = struct {
         // while the world is a page the knots lie still: nothing comes at Hum before it can answer
         if (self.stand < 1.0) return;
         const bar: f64 = @floatFromInt(4 * tick_every);
-        const beat_moves = self.clock_part + self.tempo >= 1.0;
         for (self.knots[0..self.knot_count], 0..) |*kn, ki| {
             if (kn.home) continue;
             // the turn's phrase is over: it comes home
@@ -3221,7 +3323,7 @@ pub const World = struct {
             // the first time one is near: a bar of thick time, and Drip on the one, to see them by
             if (!self.knots_met and far < knots.come_near) {
                 self.knots_met = true;
-                self.first_meet_until = self.step + 4 * tick_every * 4;
+                self.first_meet_until = self.clock + 4 * tick_every;
                 self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork_octave, .hz = self.dripHz() * 2.0, .strength = 0.3, .ring = 0.8 }, .glow));
             }
             if (far > knots.come_near and kn.heard) {
@@ -3256,17 +3358,30 @@ pub const World = struct {
             const cycle_now = knots.cycleSteps(@floatFromInt(4 * tick_every), self.home_hz, kn.root_hz);
             if (kn.lunge_from == knots.never_lunged and kn.colour > 0.0 and !kin and self.clock >= kn.calm_until and far < knots.keeps_off + 2.0) {
                 const ahead = self.clock - kn.phase_from + knots.lunge_steps / 2;
-                if (knots.nextOne(ahead, cycle_now) == ahead) kn.lunge_from = self.clock;
+                const ahead_f: f64 = @floatFromInt(ahead);
+                const before_f = ahead_f - self.clock_tempo;
+                // A lunge is scheduled half a lunge before its knot's next one. At a live tempo
+                // above 72 the exact clock step may be skipped, so test the crossed interval.
+                if (@floor(ahead_f / cycle_now) > @floor(before_f / cycle_now)) {
+                    kn.lunge_from = self.clock;
+                    kn.lunge_landed = false;
+                }
             }
             if (kn.lunge_from != knots.never_lunged) {
                 const into = self.clock - kn.lunge_from;
                 if (into >= knots.lunge_steps) {
                     kn.lunge_from = knots.never_lunged;
+                    kn.lunge_landed = false;
                 } else {
                     const reach = knots.lunge_reach * @sin(std.math.pi * @as(f32, @floatFromInt(into)) / @as(f32, @floatFromInt(knots.lunge_steps)));
                     kn.x += (self.hum_x - kn.x) * reach * 0.25;
                     kn.z += (self.hum_z - kn.z) * reach * 0.25;
-                    if (into == knots.lunge_steps / 2 and beat_moves) self.lungeLands(kn);
+                    const halfway = knots.lunge_steps / 2;
+                    const arrived = into >= halfway and @as(f32, @floatFromInt(into)) - self.clock_tempo < @as(f32, @floatFromInt(halfway));
+                    if (arrived and !kn.lunge_landed) {
+                        kn.lunge_landed = true;
+                        self.lungeLands(kn);
+                    }
                 }
             }
             const kn_ground = self.groundAt(kn.x, kn.z);
@@ -3275,15 +3390,20 @@ pub const World = struct {
                 self.things[th].z = kn.z;
                 self.things[th].ground = kn_ground;
             }
-            if (!beat_moves) continue;
             // kin dances on Hum's one, a bar to its cycle, and each pulse lands on a creature still
-            // coloured near it
+            // coloured near it. Pulses use the whole fractional advance, not an exact integer tick.
             const cycle = if (kin) bar else knots.cycleSteps(bar, self.home_hz, kn.root_hz);
+            const beat_pos = @as(f64, @floatFromInt(self.clock - kn.phase_from)) + self.clock_part;
             for (kn.strands, 0..) |st, s| {
-                if (!knots.pulsesAt(self.clock - kn.phase_from, cycle, st.over)) continue;
+                const pulse_at = knots.pulseAt(beat_pos, cycle, st.over, self.tempo) orelse continue;
                 kn.pulsed[s] = self.clock;
                 const hz = if (kin) self.home_hz * (if (s == 0) @as(f32, 2.0) else 2.5) else st.hz;
-                if (far < 80.0) self.tell(.{ .thing = kn.thing[s] }, cues_mod.Cue.of(.{ .kind = .strike, .family = .string, .hz = hz, .strength = 0.08 + 0.17 * (if (kin) 1.0 else kn.colour), .ring = 0.3 }, .glow));
+                if (far < 80.0) {
+                    const into = (pulse_at - beat_pos) / self.tempo;
+                    self.event_at = self.step * samples_per_step + @as(u64, @intFromFloat(@round(into * @as(f64, @floatFromInt(samples_per_step)))));
+                    self.tell(.{ .thing = kn.thing[s] }, cues_mod.Cue.of(.{ .kind = .strike, .family = .string, .hz = hz, .strength = 0.08 + 0.17 * (if (kin) 1.0 else kn.colour), .ring = 0.3 }, .glow));
+                    self.event_at = null;
+                }
                 if (kin) {
                     for (self.knots[0..self.knot_count], 0..) |*other, oi| {
                         if (oi == ki or other.home or other.colour <= 0.0 or other.fate == .turn) continue;
@@ -3427,14 +3547,7 @@ pub const World = struct {
     /// How far a sample is from the nearest of Drip's ticks as Hum hears it, in samples: after it
     /// above nought, before it below.
     pub fn afterHeardTick(self: *const World, sample: u64) i64 {
-        var delay: u64 = lead;
-        if (self.drip != no_thing) {
-            const d = self.things[self.drip];
-            const dx = d.x - self.hum_x;
-            const dz = d.z - self.hum_z;
-            const up = d.y + self.groundAt(d.x, d.z) - self.hum_ground;
-            delay += @intFromFloat(@sqrt(dx * dx + dz * dz + up * up) / sound_speed * sound.rate);
-        }
+        const delay = self.heardTickDelay();
         const step = if (sample > delay) (sample - delay) / samples_per_step else 0;
         const k = step / tick_every;
         var best: i64 = std.math.maxInt(i64);
@@ -3448,14 +3561,7 @@ pub const World = struct {
     }
 
     pub fn fromHeardTick(self: *const World, sample: u64) u64 {
-        var delay: u64 = lead;
-        if (self.drip != no_thing) {
-            const d = self.things[self.drip];
-            const dx = d.x - self.hum_x;
-            const dz = d.z - self.hum_z;
-            const up = d.y + self.groundAt(d.x, d.z) - self.hum_ground;
-            delay += @intFromFloat(@sqrt(dx * dx + dz * dz + up * up) / sound_speed * sound.rate);
-        }
+        const delay = self.heardTickDelay();
         const step = if (sample > delay) (sample - delay) / samples_per_step else 0;
         const k = step / tick_every;
         var best: u64 = never;
@@ -3688,7 +3794,7 @@ pub const World = struct {
             spending = true;
             // a body that runs breathes: on every half beat of Drip's tick, a soft breath an octave
             // over home, plain, and Hum's lines flare with it
-            if (self.clock % (tick_every / 2) == 0) {
+            if (crossedEvery(self.clock, self.clock_part, self.clock_tempo, tick_every / 2)) {
                 self.tell(.hum, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = self.home_hz * 2.0, .strength = 0.05, .ring = 0.18 }, .glow));
             }
             self.spend(sprint_costs / bar_steps);
@@ -4009,7 +4115,9 @@ pub const World = struct {
         // knots' root softly, so where home wants to go is heard before the wheel is opened; and
         // once a knot is grey, before any cadence, it sings home's amen side, where to let go
         if (self.threatened() and (self.wheel_opens == 0 or self.cadences == 0)) {
-            if (crossedDownbeat(self.clock, self.tempo, self.hint_at)) |kb| {
+            if (crossedDownbeat(self.clock, self.clock_part, self.tempo, self.hint_at)) |kb| {
+                self.event_at = self.tickSample(kb);
+                defer self.event_at = null;
                 self.hint_at = tickStep(kb);
                 var grey = false;
                 for (self.knots[0..self.knot_count]) |kn| {
@@ -4022,7 +4130,9 @@ pub const World = struct {
         // on each bar's one, while nothing threatens, Drip leads toward the next
         const to = self.leadTo() orelse return;
         if (self.threatened() or self.singing or self.wheel_open) return;
-        if (crossedDownbeat(self.clock, self.tempo, self.lead_at)) |k| {
+        if (crossedDownbeat(self.clock, self.clock_part, self.tempo, self.lead_at)) |k| {
+            self.event_at = self.tickSample(k);
+            defer self.event_at = null;
             self.lead_at = tickStep(k);
             self.lead_x = to[0];
             self.lead_z = to[1];
@@ -4074,7 +4184,9 @@ pub const World = struct {
         }
         // its tick: musical 4/4 groove (1 > 3 > ghost 2/4), thinning out when the player is busy
         // stepping chords, and sleeping cleanly on Hum's head during peaceful exploration
-        if (crossedTick(self.clock, self.tempo, self.ticked_at)) |k| {
+        if (crossedTick(self.clock, self.clock_part, self.tempo, self.ticked_at)) |k| {
+            self.event_at = self.tickSample(k);
+            defer self.event_at = null;
             self.ticked_at = tickStep(k);
             const beat_in_bar = k % 4;
             const is_one = (beat_in_bar == 0);
@@ -4419,9 +4531,12 @@ pub const World = struct {
         const wv = self.water_view * self.water_view * (3.0 - 2.0 * self.water_view);
         const d = orbitAt(u, 2) + wv * water_further;
         const run = self.view_run;
+        const t_z = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+        const fold_z = t_z * t_z * (3.0 - 2.0 * t_z);
         const zoom = std.math.clamp(feel.now.cam_zoom, 0.65, 1.80);
-        var back = (d * @cos(phi) + run * run_back) / zoom;
-        var up = (d * @sin(phi) + run * run_up) / zoom;
+        const dist_scale = 1.0 + (zoom - 1.0) * (1.0 - fold_z);
+        var back = (d * @cos(phi) + run * run_back) * dist_scale;
+        var up = (d * @sin(phi) + run * run_up) * dist_scale;
         back += self.lean * (lean_back - back);
         up += self.lean * ((lean_up - hum_mid) - up);
         return .{ .back = back, .up = up, .pitch = orbitAt(u, 4) - phi, .fov = orbitAt(u, 3) + run * run_wider };
@@ -4520,6 +4635,17 @@ pub const World = struct {
 
     const EyeClear = struct { lift: f32, pull: f32, solid_blocked: bool };
 
+    /// The right-shoulder offset shares one smooth blend rule between collision and rendering,
+    /// fading continuously to zero for top-down, wheel, aster-lean, and pool views (no 1-frame snap).
+    fn shoulderNow(self: *const World) f32 {
+        const u = self.orbitNow();
+        const t = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+        const dial_fold = t * t * (3.0 - 2.0 * t);
+        const stand_s = self.stand * self.stand * (3.0 - 2.0 * self.stand);
+        const blend = (1.0 - dial_fold) * (1.0 - self.wheel_view) * (1.0 - self.lean) * (1.0 - self.pool_view) * stand_s;
+        return std.math.clamp(feel.now.cam_shoulder, 0.0, 1.0) * blend;
+    }
+
     /// How far the eye must rise over the ground and solids between it and Hum, and how far in
     /// it must come (docs/engine.md, "The eye").
     fn clearance(self: *const World) EyeClear {
@@ -4529,12 +4655,15 @@ pub const World = struct {
         const tx = self.hum_x;
         const ty = self.view_base + hum_mid;
         const tz = self.hum_z;
+        const shoulder = self.shoulderNow();
+        const side_x = -fz * shoulder;
+        const side_z = fx * shoulder;
 
         var solid_pull: f32 = 1.0;
         var solid_lift: f32 = 0.0;
         var solid_blocked = false;
         if (self.in_garden and self.stand > 0.0 and self.orbitNow() < 0.85 and o.back > 0.5) {
-            const desired = [3]f32{ tx - fx * o.back, ty + o.up, tz - fz * o.back };
+            const desired = [3]f32{ tx - fx * o.back + side_x, ty + o.up, tz - fz * o.back + side_z };
             var near: footing.Near = undefined;
             footing.gatherForEye(self, tx, tz, desired[0], desired[2], &near);
             const min_pull = pull_parts[pull_parts.len - 1];
@@ -4547,9 +4676,9 @@ pub const World = struct {
         var best = EyeClear{ .lift = solid_lift, .pull = solid_pull, .solid_blocked = solid_blocked };
         for (pull_parts) |cand| {
             const p = @min(cand, solid_pull);
-            const bx = -fx * o.back * p;
+            const bx = (-fx * o.back + side_x) * p;
             const by = o.up * p;
-            const bz = -fz * o.back * p;
+            const bz = (-fz * o.back + side_z) * p;
             const ex = tx + bx;
             const ez = tz + bz;
             const over: f32 = if (self.in_garden and ground.wet(ex, ez)) eye_over_water else eye_over_ground;
@@ -4560,7 +4689,7 @@ pub const World = struct {
             }
             best = .{ .lift = lift, .pull = p, .solid_blocked = solid_blocked };
             if (lift <= solid_lift + 1e-4) break;
-            const rise = std.math.atan2(by + lift, o.back * p);
+            const rise = std.math.atan2(by + lift, @sqrt(o.back * o.back + shoulder * shoulder) * p);
             if (rise <= @max(lift_most_rise, std.math.atan2(by, o.back * p))) break;
             if (p <= pull_parts[pull_parts.len - 1]) break;
         }
@@ -4622,22 +4751,24 @@ pub const World = struct {
             const t = (u - 0.5) / 0.5;
             break :blk t * t * (3.0 - 2.0 * t);
         };
-        if (dial_fold < 0.01 and self.wheel_view <= 0.001) {
-            const shoulder = std.math.clamp(feel.now.cam_shoulder, 0.0, 1.0);
-            const shoulder_k = std.math.clamp(self.stand, 0.0, 1.0);
-            eye[0] -= fz * shoulder * shoulder_k;
-            eye[2] += fx * shoulder * shoulder_k;
+        // Collision pulls the whole offset vector toward Hum, shoulder included; smooth blend in
+        // `shoulderNow()` avoids any 1-frame pop entering top-down, wheel, lean, or pool views.
+        const shoulder = self.shoulderNow() * self.eye_pull;
+        if (shoulder > 0.0) {
+            eye[0] -= fz * shoulder;
+            eye[2] += fx * shoulder;
         }
         if (self.wheel_view > 0.0) {
-            // the wheel open: the view rises behind Hum and looks down on it, over any other view,
-            // the wheel spread on the ground round it. When already dialed to full top-down
-            // (`dial_fold == 1.0`), hold the overhead camera angle rock-solid without tilting.
+            // the wheel open: the view rises behind Hum and looks slightly toward the near half
+            // (`hum - 2.5 * forward`) so F# at 6 o'clock and C at 12 o'clock both sit comfortably
+            // inside the frame. When already at full top-down (`dial_fold == 1.0`), hold overhead
+            // angle rock-solid with zero tilt.
             const k = self.wheel_view * self.wheel_view * (3.0 - 2.0 * self.wheel_view) * (1.0 - dial_fold);
             if (k > 0.0) {
                 const high = [3]f32{ self.hum_x - fx * wheel_back, wheel_up, self.hum_z - fz * wheel_back };
-                const hx = self.hum_x - high[0];
+                const hx = (self.hum_x - fx * 2.5) - high[0];
                 const hy = -high[1];
-                const hz = self.hum_z - high[2];
+                const hz = (self.hum_z - fz * 2.5) - high[2];
                 const hl = @sqrt(hx * hx + hy * hy + hz * hz);
                 const dl = @sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
                 const down = [3]f32{ hx / hl, hy / hl, hz / hl };
@@ -4807,6 +4938,13 @@ pub const World = struct {
         mixIn(&h, @as(u32, @bitCast(self.react.wound)));
         for (self.react.awake) |a| mixIn(&h, @as(u32, @bitCast(a)));
         mixIn(&h, @truncate(self.clock));
+        // Dynamic rhythm is future-affecting state, not presentation. Two equal endpoints are not
+        // the same take if their next clock step or tempo would differ.
+        mixIn(&h, @as(u32, @bitCast(self.clock_part)));
+        mixIn(&h, @as(u32, @bitCast(self.clock_tempo)));
+        for (self.tempo_history) |rate| mixIn(&h, @as(u32, @bitCast(rate)));
+        mixIn(&h, @as(u32, @bitCast(self.tempo)));
+        mixIn(&h, @as(u32, @bitCast(self.live_bpm)));
         if (self.bee.thing != no_thing) {
             mixIn(&h, @as(u32, @bitCast(self.things[self.bee.thing].x)));
             mixIn(&h, @as(u32, @bitCast(self.things[self.bee.thing].z)));
@@ -5574,6 +5712,9 @@ test "R1 held opens the wheel; the right stick points at a wedge; letting go put
 test "the swell: a nudge on a downbeat walks home one wedge, and the let-go on the one lands the cadence" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     var cues: [max_cues]sound.Cue = undefined;
     // just before a downbeat: tick 8 is the first of a bar
@@ -5581,19 +5722,20 @@ test "the swell: a nudge on a downbeat walks home one wedge, and the let-go on t
     // hold R2: the swell begins at home, sunny home
     while (w.step < tickStep(8) - 20) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     try std.testing.expect(w.singing);
-    // a nudge off the beat does nothing
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110 }, &cues);
+    // a nudge in a real heard gap does nothing
+    const off_stamp = heardStampForTest(w, 7, 2.5, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110, .stamp = off_stamp }, &cues);
     _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
-    // on the downbeat, a nudge left walks home to wonder, and the swell has grown a bar
-    while (w.step < tickStep(8)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110 }, &cues);
+    // on the heard downbeat, a nudge left walks home to wonder, and the swell has grown a bar
+    const on_stamp = heardStampForTest(w, 8, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110, .stamp = on_stamp }, &cues);
     try std.testing.expectEqual(@as(i8, -1), w.home_k);
     try std.testing.expectEqual(@as(u8, 1), w.swell_bars);
-    // held on to the next bar's downbeat, let go on the one: home went down a fifth, the full close
-    while (w.step < tickStep(12)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
+    // held on to the next bar's heard downbeat, let go on the one: the full close
     const answers = w.answers;
-    _ = w.stepOnce(.{}, &cues);
+    const land_stamp = heardStampForTest(w, 12, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = land_stamp }, &cues);
     try std.testing.expectEqual(Cadence.full_close, w.cadence);
     // and the land answers the new home: its ring climbs to the crowns, ninety metres up and more
     var step: u32 = 0;
@@ -5602,17 +5744,20 @@ test "the swell: a nudge on a downbeat walks home one wedge, and the let-go on t
     // a swell from wonder walked back up a fifth and let go on the one is the amen
     const bar = (w.step / tick_every / 4 + 1) * 4;
     while (w.step < tickStep(bar) - 10) _ = w.stepOnce(.{}, &cues);
-    while (w.step < tickStep(bar)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = 110 }, &cues);
+    const amen_nudge = heardStampForTest(w, bar, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = 110, .stamp = amen_nudge }, &cues);
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
-    while (w.step < tickStep(bar + 4)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{}, &cues);
+    const amen_stamp = heardStampForTest(w, bar + 4, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = amen_stamp }, &cues);
     try std.testing.expectEqual(Cadence.amen, w.cadence);
 }
 
 test "R1 held thickens time: the beat runs at a quarter, and lets go when the wheel closes" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     var cues: [max_cues]sound.Cue = undefined;
     while (w.step < 100) _ = w.stepOnce(.{}, &cues);
@@ -5637,6 +5782,9 @@ test "R1 held thickens time: the beat runs at a quarter, and lets go when the wh
 test "a knot struck on the one with home on its root greys, and a cadence beside its root brings it home" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     var cues: [max_cues]sound.Cue = undefined;
     // stand near the first knots: they come and keep a circle round Hum
@@ -5703,6 +5851,9 @@ test "struck with home elsewhere, a knot drains slower: the dance's one is not H
 test "a knot lunges to arrive on its one; a dodge on that beat opens the pocket, and a lunge not dodged knocks Hum back" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     var cues: [max_cues]sound.Cue = undefined;
     w.hum_x = w.knots[0].x;
@@ -5748,19 +5899,28 @@ test "each bar in the pocket keeps its strikes as an afterimage that lands again
     w.hum_z = w.knots[0].z - 40.0;
     _ = w.moveHome(-1);
     var step: u32 = 0;
-    while (step < 60 * 25) : (step += 1) _ = w.stepOnce(.{}, &cues);
+    // Begin when the first lunge is scheduled, before its arrival. At 120 BPM, waiting a fixed
+    // 25 s would miss it; merely entering threat range is too early for this pocket scenario.
+    while (step < 60 * 25 and w.knots[0].lunge_from == knots.never_lunged) : (step += 1) _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect(w.knots[0].lunge_from != knots.never_lunged);
     // two bars: dodge each lunge on its beat, strike on each downbeat
     var bars: u32 = 0;
+    var last_struck_bar: u64 = never;
     while (bars < 3) {
         var lunge_due = false;
         for (w.knots[0..w.knot_count]) |kn| {
-            if (kn.lunge_from != knots.never_lunged and w.clock + 2 == kn.lunge_from + knots.lunge_steps / 2) lunge_due = true;
+            if (kn.lunge_from == knots.never_lunged) continue;
+            const arrival = kn.lunge_from + knots.lunge_steps / 2;
+            const anticipate = w.clock + 2;
+            if (anticipate + 2 >= arrival and anticipate <= arrival + 2) lunge_due = true;
         }
         var hands = Hands{};
         if (lunge_due) hands.buttons |= Hands.dodge;
-        if (w.clock % (4 * tick_every) == 0 and w.clock > 0) {
+        const bar_index = w.clock / (4 * tick_every);
+        if (w.clock % (4 * tick_every) <= 2 and w.clock > 0 and last_struck_bar != bar_index) {
             hands.buttons |= Hands.strike;
             bars += 1;
+            last_struck_bar = bar_index;
         }
         _ = w.stepOnce(hands, &cues);
     }
@@ -6208,9 +6368,9 @@ test "on Gentle a swell held a bar unsteered leans home beside the grey knot on 
     // after a bar, home has drifted to sunny home, one to the right of the knots' root
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
     try std.testing.expectEqual(@as(u32, 1), w.leans_for_you);
-    // let go on the next downbeat: the amen, and they settle and sleep
-    while (w.clock < tickStep(bar + 8)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{}, &cues);
+    // let go on the next heard downbeat: the amen, and they settle and sleep
+    const gentle_stamp = heardStampForTest(w, bar + 8, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = gentle_stamp }, &cues);
     try std.testing.expectEqual(Cadence.amen, w.cadence);
     try std.testing.expectEqual(@as(u32, 3), w.knots_home);
     for (w.knots[0..w.knot_count]) |kn| try std.testing.expectEqual(knots.Fate.amen, kn.fate);
@@ -6228,11 +6388,11 @@ test "on Gentle a swell held a bar unsteered leans home beside the grey knot on 
     for (f.knots[0..f.knot_count]) |*kn| kn.colour = 0.0;
     const fbar = (f.clock / tick_every / 4 + 1) * 4;
     while (f.clock < tickStep(fbar) - 10) _ = f.stepOnce(.{}, &cues);
-    while (f.clock < tickStep(fbar + 4) + 2) _ = f.stepOnce(.{ .buttons = Hands.sing }, &cues);
+    const fierce_nudge = heardStampForTest(f, fbar + 4, 0.0, .{ .buttons = Hands.sing }, &cues);
     try std.testing.expectEqual(@as(i8, -1), f.home_k);
-    _ = f.stepOnce(.{ .buttons = Hands.sing, .rx = 110 }, &cues);
-    while (f.clock < tickStep(fbar + 8)) _ = f.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = f.stepOnce(.{}, &cues);
+    _ = f.stepOnce(.{ .buttons = Hands.sing, .rx = 110, .stamp = fierce_nudge }, &cues);
+    const fierce_stamp = heardStampForTest(f, fbar + 8, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = f.stepOnce(.{ .stamp = fierce_stamp }, &cues);
     try std.testing.expectEqual(@as(u32, 0), f.knots_home);
     try std.testing.expect(f.doors[0] >= 3);
 }
@@ -6332,6 +6492,21 @@ test "an aster's stalk is solid: Hum goes round it, and a brush at a run rings i
     step = 0;
     while (step < 240) : (step += 1) _ = w.stepOnce(.{ .ly = -20 }, &cues);
     try std.testing.expectEqual(@as(u32, 0), w.bumps);
+}
+
+/// Advance real steps until a heard subdivision is in this frame and return its exact hand stamp.
+fn heardStampForTest(w: *World, beat: u64, subdivision: f64, hands: Hands, cues: *[max_cues]sound.Cue) u16 {
+    const t0 = @as(f64, @floatFromInt(tickStep(beat)));
+    const span = @as(f64, @floatFromInt(tickStep(beat + 1) - tickStep(beat)));
+    const delay = @as(f64, @floatFromInt(w.heardTickDelay())) / @as(f64, @floatFromInt(samples_per_step)) * w.tempo;
+    const target = t0 + span * subdivision / 4.0 + delay;
+    var guard: u32 = 0;
+    while (w.beatAt(0).pos + w.tempo < target) : (guard += 1) {
+        std.debug.assert(guard < 20_000);
+        _ = w.stepOnce(hands, cues);
+    }
+    const into = (target - w.beatAt(0).pos) / w.tempo;
+    return @intFromFloat(std.math.clamp(@round(into * @as(f64, @floatFromInt(samples_per_step))), 0.0, @as(f64, @floatFromInt(samples_per_step - 1))));
 }
 
 /// The Garden stood up after the lock, beside nothing, for the breath's tests.
@@ -7405,8 +7580,13 @@ test "the eye stays clear of the great aster stalk and the hose (step 0.7)" {
     w.eye_lift = 0.0;
     w.eye_pull = 1.0;
     for (0..30) |_| w.look(.{}, 0);
-    try std.testing.expect(w.eye_pull < 0.55);
+    // The old pull ratio belonged to the 11 m camera. The closer default still has to pull in,
+    // but its absolute distance and clearance below are the meaningful bounds now.
+    try std.testing.expect(w.eye_pull < 1.0);
     const cam_aster = w.camera();
+    const aster_eye_dx = cam_aster.eye[0] - w.hum_x;
+    const aster_eye_dz = cam_aster.eye[2] - w.hum_z;
+    try std.testing.expect(@sqrt(aster_eye_dx * aster_eye_dx + aster_eye_dz * aster_eye_dz) < cam_back);
     var near_aster: footing.Near = undefined;
     footing.gatherForEye(w, w.hum_x, w.hum_z, cam_aster.eye[0], cam_aster.eye[2], &near_aster);
     for (near_aster.slice()) |s| {
@@ -7605,6 +7785,9 @@ test "elevated R1 ring hits mid-stalk things at ring elevation before ground thi
 test "holding R1 in full top-down view opens wheel without tilting or bobbing the camera" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     w.warpTo(40.0, -40.0, 0.4);
     w.orbit = 1.0;
@@ -7629,12 +7812,15 @@ test "holding R1 in full top-down view opens wheel without tilting or bobbing th
 test "R2 release lands a cadence on any beat (fullest on beat 1) and none off-beat" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 72.0;
     w.initAsters();
     var cues: [max_cues]sound.Cue = undefined;
-    // Hold R2 and release on beat 2 (tick 5: 5 % 4 == 1, NOT a downbeat)
+    // Hold R2 and release on heard beat 2 (tick 5: not a downbeat)
     while (w.clock < tickStep(5) - 18) _ = w.stepOnce(.{}, &cues);
-    while (w.clock < tickStep(5)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{}, &cues);
+    const beat2_stamp = heardStampForTest(w, 5, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = beat2_stamp }, &cues);
     try std.testing.expectEqual(@as(u32, 1), w.cadences);
     var beat2_strength: f32 = 0.0;
     for (w.rings) |r| {
@@ -7642,10 +7828,10 @@ test "R2 release lands a cadence on any beat (fullest on beat 1) and none off-be
     }
     try std.testing.expect(beat2_strength > 0.35);
 
-    // Hold R2 and release on beat 1 (tick 8: downbeat) -> fuller cadence
+    // Hold R2 and release on heard beat 1 (tick 8: downbeat) -> fuller cadence
     while (w.clock < tickStep(8) - 18) _ = w.stepOnce(.{}, &cues);
-    while (w.clock < tickStep(8)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{}, &cues);
+    const beat1_stamp = heardStampForTest(w, 8, 0.0, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = beat1_stamp }, &cues);
     try std.testing.expectEqual(@as(u32, 2), w.cadences);
     var beat1_strength: f32 = 0.0;
     for (w.rings) |r| {
@@ -7653,10 +7839,10 @@ test "R2 release lands a cadence on any beat (fullest on beat 1) and none off-be
     }
     try std.testing.expect(beat1_strength > beat2_strength);
 
-    // Hold R2 and release mid-beat -> no cadence
+    // Hold R2 and release in a true heard mid-gap -> no cadence
     while (w.clock < tickStep(10) - 24) _ = w.stepOnce(.{}, &cues);
-    for (0..4) |_| _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{}, &cues);
+    const gap_stamp = heardStampForTest(w, 10, 1.5, .{ .buttons = Hands.sing }, &cues);
+    _ = w.stepOnce(.{ .stamp = gap_stamp }, &cues);
     try std.testing.expectEqual(@as(u32, 2), w.cadences);
 }
 
@@ -7700,25 +7886,360 @@ test "16th R2 pocket, minor triads, dynamic tempo, and sacred tempo guards" {
     feel.now.tempo_dynamic = 1.0;
     feel.now.bpm_calm = 70.0;
     feel.now.bpm_peak = 120.0;
+    w.live_bpm = 70.0;
     w.hum_vx = 20.0;
     w.hum_vz = 0.0;
-    for (0..240) |_| _ = w.stepOnce(.{}, &cues);
+    for (0..60) |_| _ = w.stepTempo();
+    const accelerando = w.live_bpm - 70.0;
+    w.hum_vx = 0.0;
+    for (0..60) |_| _ = w.stepTempo();
+    const ritardando = accelerando + 70.0 - w.live_bpm;
+    try std.testing.expect(accelerando > ritardando * 2.0);
+
+    w.hum_vx = 12.0;
+    w.live_bpm = 70.0;
+    for (0..1200) |_| _ = w.stepTempo();
+    try std.testing.expect(w.live_bpm > 91.0 and w.live_bpm < 92.0);
+    // Sprint, jump and combat independently reach the peak; none may rely on another energy
+    // source to get there.
+    w.hum_vx = 20.0;
+    w.airborne = false;
+    w.live_bpm = 70.0;
+    for (0..900) |_| _ = w.stepTempo();
     try std.testing.expect(w.live_bpm > 119.0);
+
+    w.hum_vx = 0.0;
+    w.airborne = true;
+    w.live_bpm = 70.0;
+    for (0..900) |_| _ = w.stepTempo();
+    try std.testing.expect(w.live_bpm > 119.0);
+
+    w.airborne = false;
+    w.knot_count = 1;
+    w.knots[0].home = false;
+    w.knots[0].x = w.hum_x;
+    w.knots[0].z = w.hum_z;
+    w.live_bpm = 70.0;
+    for (0..900) |_| _ = w.stepTempo();
+    try std.testing.expect(w.live_bpm > 119.0);
+    w.knot_count = 0;
 
     w.singing = true;
     const frozen = w.live_bpm;
     w.hum_vx = 0.0;
-    for (0..60) |_| _ = w.stepOnce(.{}, &cues);
+    for (0..60) |_| _ = w.stepTempo();
     try std.testing.expectApproxEqAbs(frozen, w.live_bpm, 0.0001);
 
     w.singing = false;
-    w.hold_until = w.step;
+    w.wheel_open = true;
+    w.hum_vx = 20.0;
+    for (0..60) |_| _ = w.stepTempo();
+    try std.testing.expectApproxEqAbs(frozen, w.live_bpm, 0.0001);
+
     w.wheel_open = false;
     feel.now.tempo_dynamic = 0.0;
     feel.now.bpm = 90.0;
     w.live_bpm = 120.0;
-    for (0..60) |_| _ = w.stepOnce(.{}, &cues);
+    for (0..60) |_| _ = w.stepTempo();
     try std.testing.expectApproxEqAbs(90.0, w.live_bpm, 0.0001);
+}
+
+test "108 BPM keeps looper bars and ghost slots that integer-clock checks would skip" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 108.0;
+    w.initAsters();
+    w.knot_count = 0;
+    w.clock = 198;
+    w.clock_part = 0.0;
+    w.bar_pocketed = true;
+    w.bar_strikes[0] = 2;
+    w.bar_strike_n = 1;
+    var cues: [max_cues]sound.Cue = undefined;
+
+    // 198 -> 199.5 -> 201 -> 202.5 -> 204 crosses bar 200 and ghost slot 202,
+    // even though the old exact-residue code could see neither 200 nor 202 at the right call.
+    for (0..4) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expectEqual(@as(u64, 200), w.looped_at);
+    try std.testing.expectEqual(@as(u8, 1), w.layer_n);
+    try std.testing.expect(w.ghost_strikes >= 1);
+    try std.testing.expectApproxEqAbs(w.tempo, w.clock_tempo, 0.0001);
+}
+
+test "a lunge crossed before a pocket tempo change still lands" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 90.0;
+    w.initAsters();
+    w.knot_count = 1;
+    w.knots[0].home = false;
+    w.knots[0].x = w.hum_x;
+    w.knots[0].z = w.hum_z;
+    w.knots[0].lunge_from = 0;
+    w.clock = 11;
+    w.clock_part = 0.75;
+    w.clock_tempo = 1.25;
+    var cues: [max_cues]sound.Cue = undefined;
+
+    _ = w.stepOnce(.{}, &cues); // 11.75 -> 13 at 90 BPM, crossing halfway at 12
+    try std.testing.expectEqual(@as(u32, 0), w.knocked);
+    w.pocket_until = w.step + 100; // now thickens to 0.5 before the arrival is processed
+    _ = w.stepOnce(.{}, &cues);
+    try std.testing.expectEqual(@as(u32, 1), w.knocked);
+}
+
+test "a slow-clock lunge lands once, not once per frame on the same integer" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    w.initAsters();
+    w.knot_count = 1;
+    w.knots[0].home = false;
+    w.knots[0].x = w.hum_x;
+    w.knots[0].z = w.hum_z;
+    w.knots[0].lunge_from = 0;
+    w.clock = 12;
+    w.clock_part = 0.0;
+    w.clock_tempo = 0.25;
+    w.tempo = 0.25;
+    for (0..4) |_| w.knotStep();
+    try std.testing.expectEqual(@as(u32, 1), w.knocked);
+}
+
+test "a ghost keeps its recorded slot's sample and combat phase" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    w.initAsters();
+    w.step = 100;
+    w.clock = 212;
+    w.clock_part = 0.0;
+    w.tempo = 1.5;
+    w.layer_n = 1;
+    w.layers[0][0] = 13; // clock 213, where both strand windows have closed
+    w.layer_strikes[0] = 1;
+    w.layer_level[0] = 1.0;
+    w.knot_count = 1;
+    w.knots[0].home = false;
+    w.knots[0].x = w.hum_x;
+    w.knots[0].z = w.hum_z;
+    w.knots[0].root_hz = w.home_hz;
+    w.knots[0].colour = 1.0;
+
+    const step_at = w.step;
+    w.looperStep();
+    try std.testing.expectEqual(@as(u64, 213), w.ghost_at);
+    // At 212 both strands meet (0.34); at the recorded 213 both are outside (0.08).
+    try std.testing.expectApproxEqAbs(@as(f32, 0.96), w.knots[0].colour, 0.0001);
+
+    const gx = w.hum_x + @cos(w.look_yaw) * 1.3;
+    const gz = w.hum_z + @sin(w.look_yaw) * 1.3;
+    const up = 0.6 + w.groundAt(gx, gz) - w.hum_ground;
+    const far = @sqrt(1.3 * 1.3 + up * up);
+    const expected = step_at * samples_per_step + 533 + lead + meaning_mod.delaySamples(far);
+    var found = false;
+    for (w.arrivals) |arrival| {
+        if (arrival.live and arrival.cue.at == expected) found = true;
+    }
+    try std.testing.expect(found);
+}
+
+test "heard timing integrates tempo changes during Drip's travel delay" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    w.initAsters();
+    w.fierce = true;
+    w.things[w.drip].x = w.hum_x;
+    w.things[w.drip].z = w.hum_z;
+    w.things[w.drip].y = 1.25 + w.hum_y;
+    w.things[w.drip].ground = w.hum_ground;
+    w.step = 100;
+    w.clock = 19;
+    w.clock_part = 0.0555556;
+    w.tempo = 0.5;
+    w.tempo_history = @splat(160.0 / 72.0);
+
+    const at = w.beatAt(600);
+    const old_delay = @as(f64, @floatFromInt(w.heardTickDelay())) / @as(f64, @floatFromInt(samples_per_step)) * w.tempo;
+    try std.testing.expectEqual(SubHit.none, w.subHitAt(at.pos - old_delay).hit);
+    try std.testing.expectEqual(SubHit.sixteenth, w.heardSubAt(600).hit);
+}
+
+test "a tick crossed within a 90 BPM frame carries its exact sample" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.now.tempo_dynamic = 0.0;
+    feel.now.bpm = 90.0;
+    w.initAsters();
+    w.step = 100;
+    w.clock = 99;
+    w.clock_part = 0.75;
+    w.ticked_at = tickStep(1);
+    w.things[w.drip].x = w.hum_x;
+    w.things[w.drip].z = w.hum_z;
+    w.things[w.drip].y = 1.25 + w.hum_y;
+    w.things[w.drip].ground = w.hum_ground;
+    var cues: [max_cues]sound.Cue = undefined;
+    const step_at = w.step;
+    const expected = step_at * samples_per_step + 160 + w.heardTickDelay();
+
+    var found = false;
+    // Its exact event is 160 samples into this frame; lead plus travel puts its emission in the
+    // following frame's horizon. It must still carry the original 160-sample timestamp.
+    for (0..2) |_| {
+        const n = w.stepOnce(.{}, &cues);
+        for (cues[0..n]) |cue| {
+            if (cue.family == .fork and cue.at == expected) found = true;
+        }
+    }
+    try std.testing.expectEqual(tickStep(2), w.ticked_at);
+    try std.testing.expect(found);
+}
+
+test "minor R2 nudges and per-bar voices use the inner cell's root, third and seventh" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    w.initAsters();
+    w.awake = 0xff;
+    w.home_minor = true;
+    try std.testing.expect(w.moveHome(1));
+    try std.testing.expectApproxEqAbs(harmony.cellHz(w.day_hz, w.homeCell()), w.home_hz, 0.0001);
+
+    w.singing = true;
+    w.locked_at = 0;
+    w.hold_until = 0;
+    w.clock = 0;
+    w.clock_part = 0.0;
+    w.tempo = 1.0;
+    w.swell_bars = 2;
+    w.swellStep(.{}, 0);
+    var third = false;
+    for (w.arrivals) |arrival| {
+        if (arrival.live and @abs(arrival.cue.hz - w.home_hz * 6.0 / 5.0) < 0.001) third = true;
+    }
+    try std.testing.expect(third);
+
+    w.clock = tickStep(4);
+    w.swell_bars = 3;
+    w.swellStep(.{}, 0);
+    var seventh = false;
+    for (w.arrivals) |arrival| {
+        if (arrival.live and @abs(arrival.cue.hz - w.home_hz * 9.0 / 5.0) < 0.001) seventh = true;
+    }
+    try std.testing.expect(seventh);
+}
+
+test "swung visual beats, cadence slots, and swell-grown fullness stay aligned" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    w.initAsters();
+
+    for (0..5) |beat| {
+        w.clock = tickStep(beat);
+        w.clock_part = 0.0;
+        try std.testing.expectApproxEqAbs(@as(f32, @floatFromInt(beat % 4)) / 4.0, w.barPhase(), 0.0001);
+    }
+    // Step 50 is not beat two: Drip's swung second beat is step 54.
+    w.clock = 50;
+    try std.testing.expectApproxEqAbs((50.0 / 54.0) / 4.0, w.barPhase(), 0.0001);
+
+    w.clock = tickStep(5);
+    w.landCadenceWith(false);
+    try std.testing.expectEqual(@as(u8, 4), w.last_cadence_slot);
+
+    w.swell_bars = 0;
+    w.landCadenceSub(.{ .hit = .downbeat, .slot = 0, .accuracy = 1.0 });
+    var short: f32 = 0.0;
+    for (w.rings) |ring| {
+        if (ring.live and ring.own) short = @max(short, ring.strength);
+    }
+    w.swell_bars = 4;
+    w.landCadenceSub(.{ .hit = .downbeat, .slot = 0, .accuracy = 1.0 });
+    var grown: f32 = 0.0;
+    for (w.rings) |ring| {
+        if (ring.live and ring.own) grown = @max(grown, ring.strength);
+    }
+    try std.testing.expect(grown > short);
+}
+
+fn pocketTestRelease(w: *World, beat: u64, subdivision: f64, cues: *[max_cues]sound.Cue) void {
+    w.tempo = feel.now.bpm / 72.0;
+    w.live_bpm = feel.now.bpm;
+    w.tempo_history = @splat(w.tempo);
+    const t0 = @as(f64, @floatFromInt(tickStep(beat)));
+    const span = @as(f64, @floatFromInt(tickStep(beat + 1) - tickStep(beat)));
+    // A player keeping time by ear releases after Drip's lead and travel delay.
+    const heard_delay = @as(f64, @floatFromInt(w.heardTickDelay())) / @as(f64, @floatFromInt(samples_per_step)) * w.tempo;
+    const target = t0 + span * subdivision / 4.0 + heard_delay;
+    var whole = @floor(target);
+    var stamp = @round((target - whole) * @as(f64, @floatFromInt(samples_per_step)));
+    if (stamp >= samples_per_step) {
+        whole += 1;
+        stamp = 0.0;
+    }
+    w.clock = @intFromFloat(whole);
+    w.clock_part = 0.0;
+    w.clock_tempo = 0.0; // this is a clock fixture, not a request to replay the skipped history
+    w.singing = true;
+    w.drip_humming = false;
+    w.locked_at = 1;
+    w.was = Hands.sing;
+    _ = w.stepOnce(.{ .stamp = @intFromFloat(stamp) }, cues);
+}
+
+test "stamped R2 releases follow heard swung sixteenths and stay silent in the gaps" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    w.initAsters();
+    w.view = .place;
+    w.stand = 1.0;
+    w.drip_met = true;
+    w.first_meet_until = 0;
+    feel.now.tempo_dynamic = 0.0;
+    var cues: [max_cues]sound.Cue = undefined;
+
+    for ([_]f32{ 72.0, 120.0 }) |bpm| {
+        feel.now.bpm = bpm;
+        // Every one of 1-e-&-a in all four beats, including swung beats and the next bar's one.
+        for (0..16) |slot| {
+            const before = w.cadences;
+            const beat: u64 = 4 + slot / 4;
+            const subdivision: f64 = @floatFromInt(slot % 4);
+            pocketTestRelease(w, beat, subdivision, &cues);
+            const expected: SubHit = if (slot == 0)
+                .downbeat
+            else if (slot % 4 == 0)
+                .quarter
+            else if (slot % 4 == 2)
+                .eighth
+            else
+                .sixteenth;
+            try std.testing.expectEqual(before + 1, w.cadences);
+            try std.testing.expectEqual(expected, w.last_cadence_sub);
+            try std.testing.expectEqual(@as(u8, @intCast(slot)), w.last_cadence_slot);
+        }
+
+        // Every true mid-gap is silent, including the gap across the bar line. Checking the count
+        // prevents a stale `last_cadence_sub` from making a missed release look like a hit.
+        for (0..16) |slot| {
+            const before = w.cadences;
+            const beat: u64 = 4 + slot / 4;
+            const subdivision: f64 = @as(f64, @floatFromInt(slot % 4)) + 0.5;
+            pocketTestRelease(w, beat, subdivision, &cues);
+            try std.testing.expectEqual(before, w.cadences);
+        }
+
+        // Just before a bar line rounds to the next bar's one, not to the previous beat's "a".
+        const before = w.cadences;
+        pocketTestRelease(w, 7, 3.8, &cues);
+        try std.testing.expectEqual(before + 1, w.cadences);
+        try std.testing.expectEqual(SubHit.downbeat, w.last_cadence_sub);
+        try std.testing.expectEqual(@as(u8, 0), w.last_cadence_slot);
+    }
 }
 
 test "Drip sleeps while riding on Hum's head and never skips beats at 90 BPM" {
@@ -7776,4 +8297,99 @@ test "Hum visual-sonic envelopes ease on R2 singing, bloom on R1 call, and pulse
     try std.testing.expect(w.humSwell() > 1.01 and w.humSwell() < 1.10);
     for (0..35) |_| _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     try std.testing.expect(w.humSwell() > 1.18);
+}
+
+/// Exact normalized 4:3 NDC projection for camera framing checks (handles tilted look axes).
+fn projectTest4x3(cam: Camera, p: [3]f32) [2]f32 {
+    var f = [3]f32{ cam.at[0] - cam.eye[0], cam.at[1] - cam.eye[1], cam.at[2] - cam.eye[2] };
+    const fl = @sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    for (&f) |*v| v.* /= fl;
+    var r = [3]f32{ f[1] * cam.up[2] - f[2] * cam.up[1], f[2] * cam.up[0] - f[0] * cam.up[2], f[0] * cam.up[1] - f[1] * cam.up[0] };
+    const rl = @sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
+    for (&r) |*v| v.* /= rl;
+    const u = [3]f32{ r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0] };
+    const v = [3]f32{ p[0] - cam.eye[0], p[1] - cam.eye[1], p[2] - cam.eye[2] };
+    const z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+    const x = v[0] * r[0] + v[1] * r[1] + v[2] * r[2];
+    const y = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+    const t = @tan(cam.fov * 0.5 * std.math.pi / 180.0);
+    return .{ x / z / (t * 4.0 / 3.0), y / z / t };
+}
+
+test "cam_zoom scales distance outward, shoulder blends smoothly, and 24-cell wheel fits 3D and top-down frames" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    afterTheLock(w);
+    var cues: [max_cues]sound.Cue = undefined;
+    for (0..30) |_| _ = w.stepOnce(.{}, &cues);
+
+    // 1. cam_zoom multiplies distance in 3D (1.69x pulls out to ~11.0 m) and leaves top-down untouched
+    feel.now.cam_zoom = 1.0;
+    const base_walk = w.orbitView();
+    feel.now.cam_zoom = 1.69;
+    const wide_walk = w.orbitView();
+    try std.testing.expectApproxEqAbs(cam_back * 1.69, wide_walk.back, 0.05);
+    try std.testing.expect(wide_walk.back > base_walk.back + 4.0);
+    w.orbit = 1.0;
+    const top_wide = w.orbitView();
+    feel.now.cam_zoom = 1.0;
+    const top_base = w.orbitView();
+    try std.testing.expectApproxEqAbs(top_base.up, top_wide.up, 0.001);
+    try std.testing.expectApproxEqAbs(top_base.back, top_wide.back, 0.001);
+
+    // 2. shoulderNow() fades continuously across orbit 0.5..1.0 and wheel_view 0..1 with no cliff,
+    // and zeroes cleanly during lean, pool_view, full wheel_view, and full top-down.
+    w.orbit = 0.0;
+    w.wheel_view = 0.0;
+    w.lean = 0.0;
+    w.pool_view = 0.0;
+    const full_sh = w.shoulderNow();
+    try std.testing.expectApproxEqAbs(feel.now.cam_shoulder, full_sh, 0.001);
+    var prev_sh = full_sh;
+    var step_i: usize = 1;
+    while (step_i <= 20) : (step_i += 1) {
+        w.orbit = 0.5 + 0.5 * (@as(f32, @floatFromInt(step_i)) / 20.0);
+        const cur = w.shoulderNow();
+        try std.testing.expect(cur <= prev_sh + 1e-5);
+        try std.testing.expect(prev_sh - cur < 0.06);
+        prev_sh = cur;
+    }
+    try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.shoulderNow(), 1e-5);
+
+    w.orbit = 0.0;
+    w.wheel_view = 0.05;
+    try std.testing.expect(w.shoulderNow() > full_sh * 0.90);
+    w.wheel_view = 1.0;
+    try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.shoulderNow(), 1e-5);
+    w.wheel_view = 0.0;
+    w.lean = 1.0;
+    try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.shoulderNow(), 1e-5);
+    w.lean = 0.0;
+    w.pool_view = 1.0;
+    try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.shoulderNow(), 1e-5);
+    w.pool_view = 0.0;
+
+    // 3. Full 24-cell Circle of Fifths perimeter fits inside the 4:3 frame in both 3D wheel_view
+    // (radius 24.0 m) and full top-down (outer_scale = 0.76 -> radius 18.24 m).
+    w.orbit = 0.0;
+    w.wheel_open = true;
+    w.wheel_view = 1.0;
+    const cam_3d = w.camera();
+    for (0..24) |i| {
+        const a: f32 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / 24.0);
+        const pt = [3]f32{ w.hum_x + @sin(a) * 24.0, w.hum_ground + 0.25, w.hum_z - @cos(a) * 24.0 };
+        const ndc = projectTest4x3(cam_3d, pt);
+        try std.testing.expect(@abs(ndc[0]) < 0.92 and @abs(ndc[1]) < 0.92);
+    }
+
+    w.orbit = 1.0;
+    const cam_top = w.camera();
+    const top_r: f32 = 24.0 * 0.76;
+    for (0..24) |i| {
+        const a: f32 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / 24.0);
+        const pt = [3]f32{ w.hum_x + @sin(a) * top_r, w.hum_ground + 0.25, w.hum_z - @cos(a) * top_r };
+        const ndc = projectTest4x3(cam_top, pt);
+        try std.testing.expect(@abs(ndc[0]) < 0.92 and @abs(ndc[1]) < 0.92);
+    }
 }

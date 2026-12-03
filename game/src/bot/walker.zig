@@ -128,7 +128,11 @@ pub const Walker = struct {
                 }
                 var lunge_due = false;
                 for (w.knots[0..w.knot_count]) |kn| {
-                    if (kn.lunge_from != world_mod.knots.never_lunged and w.clock + 2 == kn.lunge_from + world_mod.knots.lunge_steps / 2) lunge_due = true;
+                    if (kn.lunge_from == world_mod.knots.never_lunged) continue;
+                    const arrival = kn.lunge_from + world_mod.knots.lunge_steps / 2;
+                    const anticipate = w.clock + 2;
+                    // Above 72 BPM a frame may cross the exact arrival without landing on it.
+                    if (anticipate + 2 >= arrival and anticipate <= arrival + 2) lunge_due = true;
                 }
                 if (lunge_due) h.buttons |= Hands.dodge;
                 if (w.pockets == 1 and !self.pocket_marked) {
@@ -139,12 +143,16 @@ pub const Walker = struct {
                     self.afterimage_marked = true;
                     self.mark = "afterimage";
                 }
-                if (w.layer_n >= 2 and coloured and w.claps == 0 and !lunge_due and w.clock % (4 * world_mod.tick_every) == 100) {
+                const bar_pos = w.clock % (4 * world_mod.tick_every);
+                const at_clap = bar_pos >= 98 and bar_pos <= 102;
+                const at_placed = bar_pos >= 118 and bar_pos <= 122;
+                const at_one = bar_pos <= 2 and w.clock > 0;
+                if (w.layer_n >= 2 and coloured and w.claps == 0 and !lunge_due and at_clap) {
                     h.buttons |= Hands.voice | Hands.call | Hands.clap;
                     self.mark = "clap";
                 }
-                if (near and coloured and w.clock % (4 * world_mod.tick_every) == 0 and w.clock > 0) h.buttons |= Hands.strike;
-                if (near and coloured and !self.placed_tried and w.clock % (4 * world_mod.tick_every) == 120) {
+                if (near and coloured and at_one) h.buttons |= Hands.strike;
+                if (near and coloured and !self.placed_tried and at_placed) {
                     self.placed_tried = true;
                     h.buttons |= Hands.strike;
                     self.mark = "placed";
@@ -171,7 +179,9 @@ pub const Walker = struct {
                     self.nudged = true;
                     self.nudged_at = step;
                 }
-                if (self.nudged and w.downbeat_at != world_mod.never and w.downbeat_at + 1 == w.step and w.home_k == 0 and w.step > self.nudged_at + 60) {
+                // Cadences are judged by Drip's audible tick. Release on that heard downbeat,
+                // not on the earlier internal clock marker.
+                if (self.nudged and w.home_k == 0 and w.step > self.nudged_at + 60 and w.heardSubAt(0).hit == .downbeat) {
                     h.buttons &= ~Hands.sing;
                     self.fightNext(step);
                 }
