@@ -432,7 +432,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             handheld(sk, hx, hy, hs, if (u > 0.45 and holding) &.{ .r1, .right_stick } else if (holding) &.{.r1} else &.{}, 1.0, drawn);
         },
         .swell => {
-            // R2 held, a nudge of the right stick on a downbeat, and let go on the one
+            // R2 held, L1/L2 steps home on a beat, and let go on the one
             const r = Rhythm{ .beats = 8.0, .from = 0.0, .to = 8.0 - 0.05 };
             const phrase = r.beats * r.beat_s;
             const u = @mod(t, phrase) / phrase;
@@ -440,7 +440,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             for (0..@as(usize, @intFromFloat(u * 4.0))) |k| sk.ring(sx + 150.0, sy + 170.0, 16.0 + 8.0 * @as(f32, @floatFromInt(k)), 2.0, green, 0.5 * drawn, 1.0);
             ticks(sk, sx + 40.0, sy + 270.0, 220.0, .{ .beats = 8.0 }, t, drawn);
             const nudge = @abs(@mod(t, phrase) / r.beat_s - 4.0) < 0.3;
-            handheld(sk, hx, hy, hs, if (nudge) &.{ .r2, .right_stick } else &.{.r2}, 1.0, drawn);
+            handheld(sk, hx, hy, hs, if (nudge) &.{ .r2, .l1, .l2 } else &.{.r2}, 1.0, drawn);
         },
         .clap => {
             // the two nearer shoulders together: a clap

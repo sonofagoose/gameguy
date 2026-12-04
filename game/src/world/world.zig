@@ -712,11 +712,9 @@ pub const thick: f32 = 0.25;
 
 /// While the wheel is open the place lies back this far toward the page, and no further.
 pub const wheel_stand: f32 = 0.7;
-/// The swell (SPEC.md 9). A nudge of the right stick this far over, within this many steps of a
-/// downbeat, walks home one wedge; most bands Hum takes. A downbeat is the first of Drip's four
-/// ticks to a bar.
-pub const nudge_least: f32 = 0.6;
-pub const nudge_back: f32 = 0.3;
+/// The swell (design/the-game.md). While R2 is held after the lock, a tap of L1 (flatward) or
+/// L2 (sharpward) on a beat walks home one wedge; most bars Hum takes. A downbeat is the first of
+/// Drip's four ticks to a bar.
 pub const downbeat_window: u64 = 8;
 pub const swell_most: u8 = 8;
 /// Where home is when R2 is let go on a downbeat, against where the swell began, decides the
@@ -1208,11 +1206,10 @@ pub const World = struct {
     /// The latest R2 release or swell landing in the 16 subdivisions of a 4/4 bar.
     last_cadence_sub: SubHit = .none,
     last_cadence_slot: u8 = 0,
-    /// The swell: where home was when it began, how many bars it has grown, whether the right stick
-    /// is still out from a nudge, the last cadence that landed and when, and the last downbeat.
+    /// The swell: where home was when it began, how many bars it has grown,
+    /// the last cadence that landed and when, and the last downbeat.
     swell_from: i8 = 0,
     swell_bars: u8 = 0,
-    nudge_out: bool = false,
     cadence: Cadence = .none,
     cadence_at: u64 = never,
     cadences: u32 = 0,
@@ -2776,13 +2773,13 @@ pub const World = struct {
         return self.hum_swell_vis;
     }
 
-    /// R2 held after the lock: the swell, when the right stick nudges home and does not look.
+    /// R2 held after the lock: the swell (L1/L2 step home; right stick stays free to look).
     pub fn swelling(self: *const World) bool {
         return self.singing and self.locked_at != never and self.step >= self.hold_until;
     }
 
-    /// While R2 is held after the lock: a bar grown at each downbeat, and a tap of L1/L2 (or nudge
-    /// of the right stick) near any beat walks home a wedge flatward or sharpward, if that mood is awake.
+    /// While R2 is held after the lock: a bar grown at each downbeat, and a tap of L1/L2
+    /// near any beat walks home a wedge flatward or sharpward, if that mood is awake.
     fn swellStep(self: *World, hands: Hands, pressed: u16) void {
         if (crossedDownbeat(self.clock, self.clock_part, self.tempo, self.downbeat_beat)) |k| {
             self.event_at = self.tickSample(k);
@@ -2827,12 +2824,6 @@ pub const World = struct {
         // Swell stepping via bumper buttons: L1 (voice) = flatward (-1), L2 (guard) = sharpward (+1)
         if (pressed & Hands.voice != 0) step_dir = -1;
         if (pressed & Hands.guard != 0) step_dir = 1;
-        const rx = @as(f32, @floatFromInt(hands.rx)) * (1.0 / 127.0);
-        if (step_dir == 0 and !self.nudge_out and @abs(rx) >= nudge_least) {
-            self.nudge_out = true;
-            step_dir = if (rx > 0.0) @as(i8, 1) else -1;
-        }
-        if (self.nudge_out and @abs(rx) < nudge_back) self.nudge_out = false;
         if (step_dir != 0) {
             if (self.heardSubAt(hands.stamp).hit != .none) {
                 self.swell_steered = true;
@@ -4758,9 +4749,9 @@ pub const World = struct {
     fn look(self: *World, hands: Hands, pressed: u16) void {
         const rx = @as(f32, @floatFromInt(hands.rx)) * (1.0 / 127.0);
         const ry = @as(f32, @floatFromInt(hands.ry)) * (1.0 / 127.0);
-        // the right stick goes round Hum and up and down the dial; while the wheel is open it
-        // points at wedges: then it does not look (in the swell, the right stick does not look)
-        const stick_looks = !self.wheel_open and !self.swelling() and !hands.held(Hands.sing);
+        // the right stick goes round Hum and up and down the dial; only the open R1 wheel
+        // claims it to point at wedges (L1/L2 step the chord during R2 swell, freeing look)
+        const stick_looks = !self.wheel_open;
         const looking = stick_looks and (@abs(rx) > look_dead or @abs(ry) > look_dead);
         const want_yaw: f32 = if (stick_looks) lookRate(rx) * yaw_most else 0.0;
         const want_orbit: f32 = if (stick_looks) lookRate(ry) * orbit_most else 0.0;
@@ -6135,14 +6126,14 @@ test "the swell: a nudge on a downbeat walks home one wedge, and the let-go on t
     // hold R2: the swell begins at home, sunny home
     while (w.step < tickStep(8) - 20) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     try std.testing.expect(w.singing);
-    // a nudge in a real heard gap does nothing
+    // a tap of L1 in a real heard gap does nothing
     const off_stamp = heardStampForTest(w, 7, 2.5, .{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110, .stamp = off_stamp }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing | Hands.voice, .stamp = off_stamp }, &cues);
     _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
-    // on the heard downbeat, a nudge left walks home to wonder, and the swell has grown a bar
+    // on the heard downbeat, a tap of L1 walks home to wonder, and the swell has grown a bar
     const on_stamp = heardStampForTest(w, 8, 0.0, .{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = -110, .stamp = on_stamp }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing | Hands.voice, .stamp = on_stamp }, &cues);
     try std.testing.expectEqual(@as(i8, -1), w.home_k);
     try std.testing.expectEqual(@as(u8, 1), w.swell_bars);
     // held on to the next bar's heard downbeat, let go on the one: the full close
@@ -6154,11 +6145,11 @@ test "the swell: a nudge on a downbeat walks home one wedge, and the let-go on t
     var step: u32 = 0;
     while (step < 360) : (step += 1) _ = w.stepOnce(.{}, &cues);
     try std.testing.expect(w.answers > answers);
-    // a swell from wonder walked back up a fifth and let go on the one is the amen
+    // a swell from wonder walked back up a fifth via L2 and let go on the one is the amen
     const bar = (w.step / tick_every / 4 + 1) * 4;
     while (w.step < tickStep(bar) - 10) _ = w.stepOnce(.{}, &cues);
     const amen_nudge = heardStampForTest(w, bar, 0.0, .{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = 110, .stamp = amen_nudge }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing | Hands.guard, .stamp = amen_nudge }, &cues);
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
     const amen_stamp = heardStampForTest(w, bar + 4, 0.0, .{ .buttons = Hands.sing }, &cues);
     _ = w.stepOnce(.{ .stamp = amen_stamp }, &cues);
@@ -6221,11 +6212,11 @@ test "a knot struck on the one with home on its root greys, and a cadence beside
     }
     _ = w.stepOnce(.{}, &cues);
     for (w.knots[0..w.knot_count]) |k| try std.testing.expectEqual(@as(f32, 0.0), k.colour);
-    // the swell, a nudge up to sunny home beside the root on a downbeat, and let go on the one
+    // the swell, an L2 step up to sunny home beside the root on a downbeat, and let go on the one
     const bar = (w.clock / tick_every / 4 + 1) * 4;
     while (w.clock < tickStep(bar) - 10) _ = w.stepOnce(.{}, &cues);
     while (w.clock < tickStep(bar)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
-    _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = 110 }, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.sing | Hands.guard }, &cues);
     try std.testing.expectEqual(@as(i8, 0), w.home_k);
     while (w.clock < tickStep(bar + 4)) _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
     _ = w.stepOnce(.{}, &cues);
@@ -6808,7 +6799,7 @@ test "on Gentle a swell held a bar unsteered leans home beside the grey knot on 
     while (f.clock < tickStep(fbar) - 10) _ = f.stepOnce(.{}, &cues);
     const fierce_nudge = heardStampForTest(f, fbar + 4, 0.0, .{ .buttons = Hands.sing }, &cues);
     try std.testing.expectEqual(@as(i8, -1), f.home_k);
-    _ = f.stepOnce(.{ .buttons = Hands.sing, .rx = 110, .stamp = fierce_nudge }, &cues);
+    _ = f.stepOnce(.{ .buttons = Hands.sing | Hands.guard, .stamp = fierce_nudge }, &cues);
     const fierce_stamp = heardStampForTest(f, fbar + 8, 0.0, .{ .buttons = Hands.sing }, &cues);
     _ = f.stepOnce(.{ .stamp = fierce_stamp }, &cues);
     try std.testing.expectEqual(@as(u32, 0), f.knots_home);
@@ -7017,11 +7008,11 @@ test "a walk home that takes the whole breath, landed, grows it by one" {
     var step: u32 = 0;
     var pushed = false;
     while (step < 5 * 200 and walked < 3) : (step += 1) {
-        // a nudge to the right on each downbeat, let back between
+        // an L2 tap sharpward on each downbeat, released between
         var h = Hands{ .buttons = Hands.sing };
         const at_one = w.clock % (4 * tick_every) == 0;
         if (at_one and !pushed) {
-            h.rx = 127;
+            h.buttons |= Hands.guard;
             pushed = true;
         } else if (!at_one) pushed = false;
         const was = w.home_k;
@@ -7366,7 +7357,7 @@ test "a straight run stays straight while the view swings in behind it" {
     try std.testing.expect(@abs(gap) < 0.05);
 }
 
-test "L2 steps the chord sharpward and never yanks the camera; the swell's nudge never turns the view" {
+test "L2 steps the chord sharpward without yanking the camera; during R2 swell the right stick turns the view and never steps home" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
     afterTheLock(w);
@@ -7381,11 +7372,13 @@ test "L2 steps the chord sharpward and never yanks the camera; the swell's nudge
     try std.testing.expectEqual(music.Ring.lean, w.home_k);
     try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.look_yaw, 0.001);
     try std.testing.expectApproxEqAbs(@as(f32, 0.6), w.orbit, 0.001);
-    // R2 held after the lock, a push of the right stick nudges home and leaves the view
+    // R2 held after the lock: the right stick stays free to look and never nudges home
     const yaw = w.look_yaw;
+    const home_before = w.home_k;
     for (0..30) |_| _ = w.stepOnce(.{ .buttons = Hands.sing, .rx = 127 }, &cues);
     try std.testing.expect(w.swelling());
-    try std.testing.expectEqual(yaw, w.look_yaw);
+    try std.testing.expect(@abs(w.look_yaw - yaw) > 0.2);
+    try std.testing.expectEqual(home_before, w.home_k);
 }
 
 test "a fight lifts the view so the ground round Hum is seen, and lets it down after" {
