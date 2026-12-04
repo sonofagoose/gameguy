@@ -4,6 +4,54 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-04)
 
+### Cold-Restart Resume Note (Gate 0 Pause — Console Infrastructure Pivot)
+
+- **Why paused cleanly:** Active `gameguy` feature work is intentionally paused at a verified
+  stopping point so we can stand up `sonofagoose/r36s-cradle` (cutting-edge `dArkOS4Clone-20261126`
+  `5.10.252` + singular `Cradle` OTG/fleet suite on Black `134`) and restore/promote JJ's Purple
+  `164`. Development will resume on **Black `134`** (moving Purple `164` to the stable player
+  channel).
+- **Verified stopping commits (all pushed to `origin/main`):**
+  - `2e289db` — Leg 1 Garden World, Master Harmony & Melodic Fork (`1.6-1.9, 1.12-1.16, 1.20-1.21 + w12`).
+  - `89ce857` — Isolated Step 0.1: freed right-stick camera look during `R2` swell (`world.zig:4763`),
+    removed legacy `hands.rx` swell nudge (`world.zig:2830-2835`) so `L1`/`L2` own swell chord
+    stepping exclusively, updated 5 unit tests + `songbook.zig:443`.
+  - `393aec7` — Isolated Step 0.2: inverted Pause/Workbench confirm/cancel (`dark.zig:718-720`:
+    `A` right face = Confirm, `B` bottom face = Cancel/Resume; updated `pause_menu.zig` hints and
+    verified `--pause-dump` PNGs). **Gameplay face buttons (`B` jump, `A` sprint/dodge) were NOT
+    changed, and no dual-layout toggle was added.**
+  - **Tests verified at `393aec7`:** `rules.zig` `226 passed, 0 skipped, 0 failed`; `game/tools/ears.zig`
+    `3 passed, 0 skipped, 0 failed`; full `./game/build.sh` exit `0` (`GLIBC_2.28` ceiling).
+  - **Git hygiene:** 24 untracked Nov 21–28 log/keep/brief items archived locally under
+    `.tools/backups/archive-20261128/` (gitignored; zero data lost); working tree spotless.
+- **Exact `ROADMAP.md` position (audited against `game/src/` on 2026-12-04):**
+  - **Done in Leg 1:** `1.1`, `1.2`, `1.6`, `1.7`, `1.8`, `1.9`, `1.12`, `1.13`, `1.14`, `1.16`,
+    `1.20`, `1.21`, Wonder `w12`.
+  - **Remaining / partial before Leg 1 closes (do NOT mark Leg 1 finished until audited & landed):**
+    `0.11` (world-data extraction boundary), `1.3` / `1.4` / `1.5` (initial Garden tuning & player
+    rhythm polish passes), `1.10` / `1.11` (remaining Garden interactive ecology/creatures), `1.15`
+    (remaining Garden voice/sightline tuning), `1.17` / `1.19` / `1.22` (Leg 1 closure, playtest
+    checkpoint, and Leg 1D Cave readiness).
+- **Parked In-Flight Item — Disposition (b): Platform-Aware Camera Anchor:**
+  - **Where it lives:** `game/src/world/world.zig:668` (`pub const base_past: f32 = 6.0;`) and
+    `game/src/world/world.zig:4807` (`const base_want = self.hum_ground + @max(0.0, self.hum_y - base_past);`).
+  - **What is wrong:** When Hum jumps up onto a raised leaf (`LeafPlate`), `StonePillar`, or the
+    Great Aster perch (`hum_floor > 0`), `base_want` only begins lifting once `hum_y > 6.0 m` above
+    terrain, leaving the camera anchored ~3–6 m below Hum on mid-height platforms.
+  - **Why parked:** Camera vertical anchor feel must be tuned by playing live on hardware (not
+    guessed headlessly).
+  - **Exact next action on cold restart:**
+    1. Confirm Black `134` is the active dev target (`CLAUDE.md`, `game/build.sh` flipped to `r36s-cradle`
+       `cradle-host` unit `134`).
+    2. Anchor `base_want` smoothly to `self.hum_ground + self.hum_floor` (when standing on a raised
+       solid, keeping the `base_past` deadzone only for *airborne* height above `hum_floor`, eased
+       at a gentle rate so short hops never bob the horizon).
+    3. Playtest live across Zone 1 Teal Leaves, Zone 2 Hose Run, Zone 3 Great Aster 3-tier stair,
+       and Zone 4 Arch before committing alone, then continue `ROADMAP.md` Leg 1 open items above.
+  - **What NOT to redo:** Do NOT re-audit or revert `2e289db`, `89ce857` (R2 free stick), or
+    `393aec7` (Pause A/B swap); do NOT alter gameplay `B` jump / `A` sprint or add a layout toggle;
+    do NOT cite retired docs (`SPEC.md`, `spec/`, `DECISIONS.md`) as design canon.
+
 ### The direction
 
 - **What the game is:** `design/the-game.md`, `design/the-depths.md`, `design/the-wormhole.md`.
