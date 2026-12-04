@@ -2,7 +2,7 @@
 
 Where the build stands, so a new session can pick it up. Newest first.
 
-## Now (2026-12-03)
+## Now (2026-12-04)
 
 ### The direction
 
@@ -16,6 +16,56 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **How the engine is shaped:** `docs/engine.md`, written the same day at his asking ("audit and
   design the ultimate engine shape for this endeavor"). Leg 0 of the road builds it.
 - **Steps of the road that are in:**
+  - **Leg 1 Garden World, Master Harmony & Melodic Fork (Steps 1.6-1.9, 1.12-1.16, 1.20-1.21 +
+    Wonder w12)** (2026-12-04):
+    transformed the Garden into a cohesive, wordless, sightline-chained musical bowl built on
+    reusable multi-place engine primitives ready for Leg 1D's Cave and Leg 2's 26-place world. In:
+    (1) **Universal harmonic law & 7-note diatonic ground (`law/react.zig`, `world/ground.zig`,
+    `world/covers.zig`, `world/harmony.zig`)** -- added universal `close` (6 s Full-Close /
+    secondary-dominant / tritone-sub lock wave) and `turn` (8 s Deceptive-Turn reveal wave) to
+    `react.State`; added `seven` / `seven_cells` (`C, D, E, F, G, A, B`) to `ground.zig` &
+    `covers.zig` unlocking teal `F` (`11`) and rose `B` (`5`) covers across the Garden; added
+    Day-key-agnostic `isSecondaryDominant()` (`D->G, A->Dm, E->Am, B->Em`), `isTritoneSub()`
+    (`Db->C`), `borrowedWeather()` flatward horizon tint, `bodyScale()` (`1.20` Six Bodies + Axes
+    vs Harmonic Elevator), `wormholePreview()` (`1.21` live `R1` shared-colour preview on the GPU),
+    and stateless `nextForkHz()` (`1.16` voice-led rational melodic fork in `[1.5, 4.1] * day_hz`,
+    `5TH` roots/fifths vs `TRIAD`/`BASS` pure thirds, `NEAR` vs `MOTN` motion contour);
+    (2) **Place-agnostic feature primitives & four Garden zones (`place/features.zig`, `solid.zig`,
+    `footing.zig`, `draw/garden_lines.zig`, `aster_lines.zig`, `dark.zig`)** -- authored
+    `LeafPlate`, `LeanStrip`, `StonePillar` (`.static`, `.close_slide`, `.turn_rise`),
+    `ResonantPad`, and `Cavity` (real `World.things` Helmholtz resonator scaled by `land_hz *
+    ratio`) shared identically by physics, eye clearance, and rendering: Zone 1A/1B Mirror Pool
+    Cove & Bridge Puddle teal `F` leaves (`8.8-8.9 m` edge gap requiring `F LIFT` + `C` Amen),
+    Zone 2 Downhill Hose Lean Run (`(145,-20)->(116,17)` aligned within `1.6 deg` of the
+    Mirror-Pool grass-lean vector across a `12.8 m` gap over the hose requiring `G LEAN -> C` Full
+    Close), Zone 3 Great Aster 3-tier chord stair (`F->C->7.6 m` perch) + Home `ResonantPad` foot
+    drum ringing the 172 m Great Aster crown, Zone 4 Voice-Leading Arch (`C/E/A` Common-Tone Trio,
+    `G/D` Cantilever Full-Close Bridge keeping `G7`'s `B+F` tritone unspoiled for `5.7`, `Am`
+    sun-print blue Turn Perch) & Giant Walk-In Clay Flowerpot (`w12`, `garden_hz * 4/3`) past the
+    Hose Run landing terrace; plus Firm vs Soft Footing (`1.6`, smooth `soft_yield` sink & wake
+    rebound), Mirror Pool bowl tonic echo, Clover Chladni underside ring, aster bell & clover
+    chord reactions, and upgraded elevated airborne height ring;
+    (3) **Unified `DripMode`, `R3` Drip-as-Tael, `L3` under/up mirror, audio parity & Workbench
+    (`world.zig`, `draw/drip_lines.zig`, `dark.zig`, `feel.zig`, `pause_menu.zig`)** -- added
+    `Hands.focus` (`R3` / key `T`) dispatching Drip (`tael_focus`) to live knots first in combat or
+    the faced landmark/aster in peace, ticking its real pitch with a note-hued pulse ring; added
+    `hanging_spigot` mode ready for Phase 3; added wordless teal/lime Drip hint leans near Zones 1
+    & 2 and polite Drip listening during fork solos (without altering `mix.zig`); wired `L3`
+    under/up mirror, audio-thread `fork_seq` + `harmony.nextForkHz` parity, 3 live `BENCH` A/B
+    knobs (`Soft footing 1.2<->0.0`, `Fork melody [NEAR]<->[MOTN]`, `Chord bodies [6BOD]<->[ELEV]`),
+    and 5 instant `ARENA` warps (`Teal Leaf Cove`, `Hose Lean Run`, `Aster High Perch`,
+    `Voice-Lead Arch`, `Clay Pot (w12)`). **Verified (laptop):** 226/226 `rules.zig` tests + 3/3
+    `ears.zig` tests pass; 20 s melodic fork + 24-cell progression `ears` gate passes
+    (`peak 0.838`, `rough_longest_s 0.17 s`, `speaker_share 0.8516`); full `./game/build.sh` passes
+    (`--scene evening` 73,548 frames, `1.16 ms/frame`, all 27 promise frames & 8/8 witnesses,
+    `ears`, `beauty.py`, exact take/save replay `garden.asters first=2946` & `garden.w04
+    first=22186` with `390,296`-byte `stood.save`, `10/10` kill recovery, `aarch64` max
+    `GLIBC_2.28`); all 5 new zone PNGs & updated Workbench PNGs visually inspected. **Verified &
+    deployed on purple unit 164 (2026-12-04):** `same-take-aarch64` matched laptop **77/77 lines
+    bit-identical** (`minute 10: eb881900127eb13a / cd1d0593f5c5f3a2`; `evening end:
+    e003b38dabd0c960 / ebf70c97f6799786`); live Mali-G31 KMSDRM replay loading refreshed
+    `tryout/stood.save`: **600 frames, `6.44 ms` avg work (`559` under `8 ms`), `0.35 ms` slowest
+    ALSA buffer, `0` refused cues, `27,008` max lines, `8,115` max black tris**.
   - **Phase 2: 16th-Note Pocket, Dynamic Tempo, TotK Camera, Zero-Clip Wheel, Drip Contrast &
     Stabilization** (2026-12-03):
     completed Morgan's Phase 2 playtest upgrades cleanly on top of Phase 1 (`b20bd54`) and repaired

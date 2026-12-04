@@ -19,6 +19,8 @@ pub const Solid = struct {
     kind: Kind = .other,
     /// Which one of its kind: a tower's number, a reed's place among the reeds, a cover's own number.
     id: u32 = 0,
+    /// Wheel pitch cell (`0..11`) for chord-reactive firm/soft footing; `255` = untagged (always firm).
+    cell: u8 = 255,
 };
 
 /// Something upright and round that moves among solids: Hum. Its feet are a whole height.

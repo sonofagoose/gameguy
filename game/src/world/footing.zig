@@ -11,6 +11,7 @@ const solid = @import("../body/solid.zig");
 const form = @import("../form/shape.zig");
 const feel = @import("../feel.zig");
 const garden = @import("../place/garden.zig");
+const features = @import("../place/features.zig");
 const covers = world_mod.covers;
 const ground = world_mod.ground;
 const harmony = world_mod.harmony;
@@ -21,7 +22,7 @@ const cues_mod = world_mod.cues_mod;
 /// How far round Hum solids are gathered: its own reach, the furthest one step takes it, and room.
 const gather_reach: f32 = 4.0;
 const most_placed = 128;
-const most_made = 96;
+const most_made = 128;
 
 /// Something Hum is against now, so that a touch sounds only as it begins.
 pub const Touch = struct {
@@ -42,12 +43,47 @@ pub const Near = struct {
     made: [most_made]solid.Solid = undefined,
     made_n: usize = 0,
 
-    fn make(self: *Near, shape: form.Shape, kind: solid.Kind, id: u32) void {
+    fn make(self: *Near, shape: form.Shape, kind: solid.Kind, id: u32, cell: u8) void {
         if (self.made_n >= most_made) return;
-        self.made[self.made_n] = .{ .shape = solid.lifted(shape, &ground.heightAt), .kind = kind, .id = id };
+        self.made[self.made_n] = .{ .shape = solid.lifted(shape, &ground.heightAt), .kind = kind, .id = id, .cell = cell };
         self.list[self.n] = &self.made[self.made_n];
         self.made_n += 1;
         self.n += 1;
+    }
+
+    fn gatherFeatures(self: *Near, w: *const World, x: f32, z: f32, reach: f32) void {
+        if (!w.in_garden or w.stand <= 0.0) return;
+        const set = features.garden;
+        // 1. Floating & tiered chord leaf plates
+        for (set.leaves, 0..) |lf, idx| {
+            const r_pad = lf.len + reach + 2.0;
+            if (@abs(lf.x - x) > r_pad or @abs(lf.z - z) > r_pad) continue;
+            var room: [1]form.Shape = undefined;
+            var sink = form.Sink{ .out = &room };
+            features.leafShape(lf, &w.react, &sink);
+            for (sink.slice()) |shape| self.make(shape, .leaf, @intCast(10_000 + idx), lf.cell);
+        }
+        // 2. Stepping pillars, Full-Close sliding bridge halves, and Deceptive Turn perches
+        for (set.stones, 0..) |st, idx| {
+            const p = features.stoneNow(st, &w.react);
+            const r_pad = st.r + reach + 3.0;
+            if (@abs(p[0] - x) > r_pad or @abs(p[2] - z) > r_pad) continue;
+            var room: [1]form.Shape = undefined;
+            var sink = form.Sink{ .out = &room };
+            features.stoneShape(st, &w.react, &sink);
+            for (sink.slice()) |shape| self.make(shape, .crumb, @intCast(20_000 + idx), st.cell);
+        }
+        // 3. Walk-in hollow Helmholtz cavities (Clay Pot w12)
+        for (set.cavities, 0..) |cv, idx| {
+            const mid_x = cv.x + cv.dir_x * cv.len * 0.5;
+            const mid_z = cv.z + cv.dir_z * cv.len * 0.5;
+            const r_pad = cv.len * 0.6 + cv.r + reach + 2.0;
+            if (@abs(mid_x - x) > r_pad or @abs(mid_z - z) > r_pad) continue;
+            var room: [8]form.Shape = undefined;
+            var sink = form.Sink{ .out = &room };
+            features.cavityShapes(cv, &sink);
+            for (sink.slice()) |shape| self.make(shape, .other, @intCast(30_000 + idx), react.no_note);
+        }
     }
 
     pub fn slice(self: *const Near) []const *const solid.Solid {
@@ -96,7 +132,8 @@ pub fn gatherRadius(w: *const World, x: f32, z: f32, reach: f32, near: *Near) vo
                             .moss => .moss,
                             else => .other,
                         };
-                        for (sink.slice()) |shape| near.make(shape, kind, b.s);
+                        const col_cell = if (b.kind == .clover) react.no_note else covers.cellOf(b);
+                        for (sink.slice()) |shape| near.make(shape, kind, b.s, col_cell);
                     }
                 }
             }
@@ -114,20 +151,22 @@ pub fn gatherRadius(w: *const World, x: f32, z: f32, reach: f32, near: *Near) vo
                 var lix = lx0;
                 while (lix <= lx1) : (lix += 1) {
                     const leaf = covers.leafAt(lix, liz) orelse continue;
-                    const up = harmony.moved(w, covers.leafCell(lix, liz), leaf_reacts, 0.0, leaf.x, leaf.z)[1];
+                    const lcell = covers.leafCell(lix, liz);
+                    const up = harmony.moved(w, lcell, leaf_reacts, 0.0, leaf.x, leaf.z)[1];
                     if (up <= 0.05) continue;
                     var room: [1]form.Shape = undefined;
                     var sink = form.Sink{ .out = &room };
                     covers.leafShape(leaf, up, &sink);
-                    for (sink.slice()) |shape| near.make(shape, .leaf, leaf.s);
+                    for (sink.slice()) |shape| near.make(shape, .leaf, leaf.s, lcell);
                 }
             }
         }
+        near.gatherFeatures(w, x, z, reach);
     }
     // before the two of you meet, Drip holds Hum off
     if (!w.drip_met and w.drip < w.thing_count) {
         const th = w.things[w.drip];
-        near.make(.{ .ball = .{ .at = .{ th.x, th.y, th.z }, .r = th.tall * 0.5 } }, .drip, 0);
+        near.make(.{ .ball = .{ .at = .{ th.x, th.y, th.z }, .r = th.tall * 0.5 } }, .drip, 0, react.no_note);
     }
 }
 
@@ -178,7 +217,7 @@ pub fn gatherForEye(w: *const World, tx: f32, tz: f32, ex: f32, ez: f32, near: *
                         .moss => .moss,
                         else => .other,
                     };
-                    for (sink.slice()) |shape| near.make(shape, kind, b.s);
+                    for (sink.slice()) |shape| near.make(shape, kind, b.s, react.no_note);
                 }
             }
         }
@@ -203,10 +242,11 @@ pub fn gatherForEye(w: *const World, tx: f32, tz: f32, ex: f32, ez: f32, near: *
                 var room: [1]form.Shape = undefined;
                 var sink = form.Sink{ .out = &room };
                 covers.leafShape(leaf, up, &sink);
-                for (sink.slice()) |shape| near.make(shape, .leaf, leaf.s);
+                for (sink.slice()) |shape| near.make(shape, .leaf, leaf.s, react.no_note);
             }
         }
     }
+    near.gatherFeatures(w, mid_x, mid_z, half_reach);
 }
 
 /// Gather what is solid round a place.
@@ -241,7 +281,7 @@ fn inside(w: *const World, near: *const Near, x: f32, z: f32, feet: f32) bool {
 pub fn against(w: *World, go_x: *f32, go_z: *f32) void {
     var near: Near = undefined;
     gather(w, w.hum_x + go_x.*, w.hum_z + go_z.*, &near);
-    const feet = w.hum_ground + w.hum_y;
+    const feet = w.hum_ground + w.hum_y + w.soft_yield;
     var now: [most_touches]Touch = @splat(.{});
     var pass: usize = 0;
     while (pass < 3) : (pass += 1) {
@@ -324,10 +364,10 @@ fn touched(w: *World, t: Touch) void {
         // a clover's roof trembles above, a drum skin, heard late by its height
         .clover => if (firmly) {
             const tall = covers.cloverTall(t.id);
-            w.tell(.{ .at = .{ .x = w.hum_x, .y = tall, .z = w.hum_z } }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = world_mod.garden_hz * 2.0 * ground.five[t.id % 5], .strength = 0.03 + 0.07 * hard, .ring = 0.3 }, .glow));
+            w.tell(.{ .at = .{ .x = w.hum_x, .y = tall, .z = w.hum_z } }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = world_mod.garden_hz * 2.0 * ground.seven[t.id % 7], .strength = 0.03 + 0.07 * hard, .ring = 0.3 }, .glow));
         },
         // a crumb knocks, dull
-        .crumb => if (firmly) w.tell(.{ .at = at_hum }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = world_mod.garden_hz * 0.5 * ground.five[t.id % 5], .strength = 0.04 + 0.08 * hard, .ring = 0.06 }, .glow)),
+        .crumb => if (firmly) w.tell(.{ .at = at_hum }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = world_mod.garden_hz * 0.5 * ground.seven[t.id % 7], .strength = 0.04 + 0.08 * hard, .ring = 0.06 }, .glow)),
         // Drip, before the two have met, sounds its own note softly
         .drip => if (t.came > 0.3 and w.drip < w.thing_count) w.tell(.{ .thing = w.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = w.dripHz(), .strength = 0.05, .ring = 0.2 }, .glow)),
         .moss, .leaf, .other => {},
@@ -341,6 +381,8 @@ pub const Stand = struct {
     floor: f32,
     /// The lowest underside over its head; very high if there is nothing.
     roof: f32,
+    /// Pitch cell (`0..11`) of the winning floor solid for firm/soft footing (`255` = always firm).
+    cell: u8 = react.no_note,
 };
 
 pub const no_roof: f32 = 1.0e9;
@@ -349,11 +391,14 @@ pub const no_roof: f32 = 1.0e9;
 pub fn under(w: *const World, feet: f32) Stand {
     var near: Near = undefined;
     gather(w, w.hum_x, w.hum_z, &near);
-    var out = Stand{ .floor = w.groundAt(w.hum_x, w.hum_z), .roof = no_roof };
+    var out = Stand{ .floor = w.groundAt(w.hum_x, w.hum_z), .roof = no_roof, .cell = react.no_note };
     const head = feet + world_mod.hum_tall;
     for (near.slice()) |s| {
         if (solid.top(s, w.hum_x, w.hum_z)) |top| {
-            if (top <= feet + world_mod.step_up and top > out.floor) out.floor = top;
+            if (top <= feet + world_mod.step_up and top > out.floor) {
+                out.floor = top;
+                out.cell = s.cell;
+            }
         }
         if (solid.underside(s, w.hum_x, w.hum_z)) |low| {
             if (low >= head - 0.05 and low < out.roof) out.roof = low;

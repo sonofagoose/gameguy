@@ -191,14 +191,56 @@ fn followJack(step: u64) void {
 }
 
 /// The world's beat as the main thread last left it, for the sound's thread to tell a timed strike
-/// from one the game will place: two copies, the one not being written is the one to read.
-const Beat = struct { clock: u64 = 0, part: f32 = 0.0, tempo: f32 = 1.0, at_sample: u64 = 0, can_strike: bool = false, window: f64 = world_mod.strike_window, home_minor: bool = false, strike_count: u32 = 0 };
+/// from one the game will place and stay 100% pitch-locked with the melodic fork (ROADMAP 1.16):
+/// two copies, the one not being written is the one to read.
+const Beat = struct {
+    clock: u64 = 0,
+    part: f32 = 0.0,
+    tempo: f32 = 1.0,
+    at_sample: u64 = 0,
+    can_strike: bool = false,
+    window: f64 = world_mod.strike_window,
+    day_hz: f32 = world_mod.garden_hz,
+    home_k: i8 = 0,
+    home_minor: bool = false,
+    voicing: u8 = 0,
+    fork_hz: f32 = 0.0,
+    fork_dir: i8 = 1,
+    fork_cell_k: i8 = 0,
+    fork_cell_minor: bool = false,
+    fork_seq: u32 = 0,
+    hum_vy: f32 = 0.0,
+    fork_melody: f32 = 0.0,
+};
 var beats: [2]Beat = .{ .{}, .{} };
 var beat_now: u32 = 0;
+var audio_fork_hz: f32 = 0.0;
+var audio_fork_dir: i8 = 1;
+var audio_fork_cell_k: i8 = 0;
+var audio_fork_cell_minor: bool = false;
+var audio_fork_seq: u32 = 0;
 
 fn publishBeat(w: *const World) void {
     const next = (@atomicLoad(u32, &beat_now, .monotonic) + 1) % 2;
-    beats[next] = .{ .clock = w.clock, .part = w.clock_part, .tempo = w.tempo, .at_sample = w.step * world_mod.samples_per_step, .can_strike = w.canStrike(), .window = w.widen(world_mod.strike_window), .home_minor = w.home_minor, .strike_count = w.strike_count };
+    beats[next] = .{
+        .clock = w.clock,
+        .part = w.clock_part,
+        .tempo = w.tempo,
+        .at_sample = w.step * world_mod.samples_per_step,
+        .can_strike = w.canStrike(),
+        .window = w.widen(world_mod.strike_window),
+        .day_hz = w.day_hz,
+        .home_k = w.home_k,
+        .home_minor = w.home_minor,
+        .voicing = w.voicing,
+        .fork_hz = w.fork_hz,
+        .fork_dir = w.fork_dir,
+        .fork_cell_k = w.fork_cell_k,
+        .fork_cell_minor = w.fork_cell_minor,
+        .fork_seq = w.fork_seq,
+        .hum_vy = w.hum_vy,
+        .fork_melody = feel.now.fork_melody,
+    };
     @atomicStore(u32, &beat_now, next, .release);
 }
 
@@ -233,21 +275,19 @@ fn noteStrike(cue: sound_mod.Cue) void {
     if (cue.kind != .strike) return;
     if (cue.family == .fork_octave) {
         log("sound strike-timed at sample {d} hz {d:.2}", .{ cue.at, cue.hz });
-    } else if (cue.family == .fork and cue.own == sound_mod.own_only and cue.hz >= world.home_hz * 1.5) {
+    } else if (cue.family == .fork and cue.own == sound_mod.own_only and cue.hz >= world.day_hz * 1.4) {
         log("sound strike-placed at sample {d} hz {d:.2}", .{ cue.at, cue.hz });
     }
 }
 
-/// Hum's timed strike as the hands start it: the same sound the world tells for it.
-fn strikeCue(home: f32, count: u32, home_minor: bool, timed: bool) sound_mod.Cue {
-    const ratios = world_mod.chordRatios(if (home_minor) .minor else .major);
-    const fork = home * world_mod.strike_over * ratios[count % 3];
+/// Hum's timed strike as the hands start it: the same melodic fork sound the world tells for it.
+fn strikeCue(fork_hz: f32, timed: bool) sound_mod.Cue {
     return .{
         .at = 0,
         .kind = .strike,
         .family = if (timed) .fork_octave else .fork,
         .own = sound_mod.own_strike,
-        .hz = fork,
+        .hz = fork_hz,
         .gain = world_mod.strike_strength * world_mod.voice_level,
         .ring = world_mod.strike_ring,
     };
@@ -289,16 +329,46 @@ fn handsNow() void {
                 own_hum_at = began;
                 break :blk began;
             },
-            // the left face strikes with Hum's fork (SPEC.md 10):
-            // fires at once on press with low kernel latency (~2 ms);
-            // timed inside the beat's window plays fork_octave, outside plays plain fork.
+            // the left face strikes with Hum's melodic fork (SPEC.md 10; ROADMAP 1.16):
+            // fires at once on press with low kernel latency (~2 ms) using the exact same
+            // voice-led `harmony.nextForkHz` cursor as `world.strike()`.
             .strike_down => blk: {
                 const b = beats[@atomicLoad(u32, &beat_now, .acquire)];
                 if (!b.can_strike) break :blk snd.sample;
+                if (b.fork_seq > audio_fork_seq or audio_fork_hz <= 0.0) {
+                    audio_fork_hz = b.fork_hz;
+                    audio_fork_dir = b.fork_dir;
+                    audio_fork_cell_k = b.fork_cell_k;
+                    audio_fork_cell_minor = b.fork_cell_minor;
+                    audio_fork_seq = b.fork_seq;
+                }
+                const cur = world_mod.music.wheel.Cell{
+                    .ring = if (b.home_minor) .inner else .outer,
+                    .at = @intCast(@mod(@as(i32, b.home_k), 12)),
+                };
+                const prev = world_mod.music.wheel.Cell{
+                    .ring = if (audio_fork_cell_minor) .inner else .outer,
+                    .at = @intCast(@mod(@as(i32, audio_fork_cell_k), 12)),
+                };
+                const next_f = world_mod.harmony.nextForkHz(
+                    b.day_hz,
+                    cur,
+                    world_mod.harmony.VoicingMode.fromU8(b.voicing),
+                    audio_fork_hz,
+                    prev,
+                    audio_fork_dir,
+                    b.hum_vy,
+                    b.fork_melody >= 0.5,
+                );
+                audio_fork_hz = next_f.hz;
+                audio_fork_dir = next_f.dir;
+                audio_fork_cell_k = b.home_k;
+                audio_fork_cell_minor = b.home_minor;
+                audio_fork_seq += 1;
                 const strike_idx = @atomicLoad(u32, &hands_strikes, .monotonic);
                 @atomicStore(u32, &hands_strikes, strike_idx + 1, .monotonic);
                 const timed = timedNow(snd.sample);
-                break :blk snd.ownNow(strikeCue(home, strike_idx, b.home_minor, timed));
+                break :blk snd.ownNow(strikeCue(next_f.hz, timed));
             },
             else => snd.sample,
         };
@@ -446,6 +516,11 @@ fn forgetPresses() void {
     @atomicStore(u32, &hands_most_us, 0, .monotonic);
     @atomicStore(u32, &hands_claps, 0, .monotonic);
     @atomicStore(u32, &hands_strikes, 0, .monotonic);
+    audio_fork_hz = 0.0;
+    audio_fork_dir = 1;
+    audio_fork_cell_k = 0;
+    audio_fork_cell_minor = false;
+    audio_fork_seq = 0;
     own_hum_at = 0;
 }
 
@@ -541,6 +616,9 @@ fn clapOfSteps(hands: *Hands, step: u64) void {
     if (clapped) hands.buttons |= Hands.clap;
 }
 
+var l3_pad_was: bool = false;
+var l3_held_target: u16 = 0;
+
 const Pad = struct {
     handle: ?*c.SDL_GameController = null,
     faces: plat.Faces = .{},
@@ -595,10 +673,21 @@ const Pad = struct {
             .{ .sdl_button = c.SDL_CONTROLLER_BUTTON_DPAD_DOWN, .bit = Hands.dpad_down },
             .{ .sdl_button = c.SDL_CONTROLLER_BUTTON_DPAD_LEFT, .bit = Hands.dpad_left },
             .{ .sdl_button = c.SDL_CONTROLLER_BUTTON_DPAD_RIGHT, .bit = Hands.dpad_right },
+            .{ .sdl_button = c.SDL_CONTROLLER_BUTTON_RIGHTSTICK, .bit = Hands.focus },
         };
         for (map) |entry| {
             if (sdl.GameControllerGetButton(handle, entry.sdl_button) != 0) h.buttons |= entry.bit;
         }
+        // L3 click ergonomic mirror for Go Under / Come Up (ROADMAP 1.27 / 3.6 playtest):
+        // latches dpad_down or dpad_up cleanly on rising edge so zero-step or multi-step frames never drop it.
+        const l3_now = sdl.GameControllerGetButton(handle, c.SDL_CONTROLLER_BUTTON_LEFTSTICK) != 0;
+        if (l3_now and !l3_pad_was) {
+            l3_held_target = if (world.home_minor) Hands.dpad_up else Hands.dpad_down;
+        } else if (!l3_now) {
+            l3_held_target = 0;
+        }
+        l3_pad_was = l3_now;
+        h.buttons |= l3_held_target;
         // face buttons by where they are (SPEC.md, 10), found by the kernel's codes (plat.Faces)
         const faces = [_]struct { face: plat.Face, bit: u16 }{
             .{ .face = .bottom, .bit = Hands.jump },
@@ -647,6 +736,137 @@ const teal = colour.teal;
 /// came from, and the figure between its voice and Hum's (Piece 5: modularized to draw/drip_lines.zig).
 fn eveningLines(w: *const World, out: []lines.Inst) usize {
     return drip_lines.dripLines(w, out);
+}
+
+/// Dynamic place-agnostic harmonic features that slide or rise smoothly each frame (place/features.zig):
+///   - `.close_slide` cantilevered Full-Close bridge stones (`w.react.close`);
+///   - `.turn_rise` deceptive sun-print blue perch (`w.react.turn`);
+///   - `ResonantPad` carved home-landing drum ring;
+///   - Clover Chladni standing-wave ring overhead when Hum sings beneath clover.
+fn dynamicFeatureLines(w: *const World, eye: m.V3, out: []lines.Inst) usize {
+    var n: usize = 0;
+    const set = world_mod.features.garden;
+    const sun_blue = [3]f32{ 0.24, 0.56, 0.98 };
+    const bridge_gold = [3]f32{ 0.96, 0.86, 0.42 };
+    const home_hue = colour.ofCell(world_mod.harmony.day(w).land());
+
+    var bridge_a: ?[3]f32 = null;
+    for (set.stones) |st| {
+        if (st.mode == .static) continue;
+        const p = world_mod.features.stoneNow(st, &w.react);
+        const dx = p[0] - eye[0];
+        const dz = p[2] - eye[2];
+        if (dx * dx + dz * dz > 260.0 * 260.0) continue;
+        const hue = if (st.cell < 12) colour.ofCell(st.cell) else bone;
+        const rgb: [3]f32 = switch (st.mode) {
+            .close_slide => .{
+                hue[0] * (1.0 - w.react.close * 0.65) + bridge_gold[0] * (w.react.close * 0.65),
+                hue[1] * (1.0 - w.react.close * 0.65) + bridge_gold[1] * (w.react.close * 0.65),
+                hue[2] * (1.0 - w.react.close * 0.65) + bridge_gold[2] * (w.react.close * 0.65),
+            },
+            .turn_rise => .{
+                hue[0] * (1.0 - w.react.turn * 0.80) + sun_blue[0] * (w.react.turn * 0.80),
+                hue[1] * (1.0 - w.react.turn * 0.80) + sun_blue[1] * (w.react.turn * 0.80),
+                hue[2] * (1.0 - w.react.turn * 0.80) + sun_blue[2] * (w.react.turn * 0.80),
+            },
+            .static => hue,
+        };
+        const alpha: f32 = switch (st.mode) {
+            .close_slide => 0.58 + 0.42 * w.react.close,
+            .turn_rise => 0.48 + 0.52 * w.react.turn,
+            .static => 0.8,
+        };
+        const sides = 10;
+        for (0..sides) |k| {
+            if (n + 4 > out.len) return n;
+            const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, sides));
+            const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, sides));
+            const t0 = [3]f32{ p[0] + st.r * @cos(a0), p[1], p[2] + st.r * @sin(a0) };
+            const t1 = [3]f32{ p[0] + st.r * @cos(a1), p[1], p[2] + st.r * @sin(a1) };
+            const b0 = [3]f32{ p[0] + st.r * @cos(a0), 0.04, p[2] + st.r * @sin(a0) };
+            const b1 = [3]f32{ p[0] + st.r * @cos(a1), 0.04, p[2] + st.r * @sin(a1) };
+            out[n] = .{ .a = t0, .b = t1, .half_width = 1.75, .body = 0.0, .col = col8(rgb, alpha) };
+            out[n + 1] = .{ .a = b0, .b = b1, .half_width = 1.1, .body = 0.0, .col = col8(rgb, alpha * 0.55) };
+            n += 2;
+            if (k % 2 == 0) {
+                out[n] = .{ .a = b0, .b = t0, .half_width = 1.25, .body = 0.0, .col = col8(rgb, alpha * 0.75) };
+                n += 1;
+            }
+        }
+        if (st.mode == .close_slide) {
+            if (bridge_a) |pa| {
+                if (w.react.close > 0.35 and n + 2 <= out.len) {
+                    // Glowing harmonic lock seam connecting the cantilevered halves on Full Close
+                    out[n] = .{ .a = .{ pa[0], pa[1] + 0.05, pa[2] }, .b = .{ p[0], p[1] + 0.05, p[2] }, .half_width = 2.0 * w.react.close, .body = 0.0, .col = col8(bridge_gold, w.react.close) };
+                    n += 1;
+                }
+            } else {
+                bridge_a = p;
+            }
+        }
+    }
+
+    // ResonantPads (Zone 3 Great Aster foot drum): concentric home-hued target ring on the ground
+    const in_home = world_mod.harmony.day(w).face(w.homeCell()) == .home;
+    const pulse = 0.5 + 0.5 * @sin(w.barPhase() * 2.0 * std.math.pi);
+    for (set.pads) |pad| {
+        const dx = pad.x - eye[0];
+        const dz = pad.z - eye[2];
+        if (dx * dx + dz * dz > 220.0 * 220.0) continue;
+        const alpha: f32 = if (in_home) 0.55 + 0.35 * pulse else 0.28;
+        for ([_]f32{ pad.r, pad.r * 0.62 }) |rr| {
+            for (0..20) |k| {
+                if (n >= out.len) return n;
+                const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 20.0);
+                const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 20.0);
+                out[n] = .{
+                    .a = .{ pad.x + rr * @cos(a0), 0.06, pad.z + rr * @sin(a0) },
+                    .b = .{ pad.x + rr * @cos(a1), 0.06, pad.z + rr * @sin(a1) },
+                    .half_width = if (in_home) 1.7 else 1.2,
+                    .body = 0.0,
+                    .col = col8(home_hue, alpha),
+                };
+                n += 1;
+            }
+        }
+    }
+
+    // Clover Chladni underside resonance ring when Hum sings under a clover canopy
+    if (w.singing and w.cover == .clover and n + 32 <= out.len) {
+        const c_hue = noteColour(w.home_hz);
+        const phase = @as(f32, @floatFromInt(w.step)) * 0.09;
+        const parts = 30;
+        for (0..parts) |k| {
+            const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, parts));
+            const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, parts));
+            const r0 = 2.4 + 0.55 * @sin(3.0 * a0 + phase);
+            const r1 = 2.4 + 0.55 * @sin(3.0 * a1 + phase);
+            out[n] = .{
+                .a = .{ w.hum_x + r0 * @cos(a0), 3.6, w.hum_z + r0 * @sin(a0) },
+                .b = .{ w.hum_x + r1 * @cos(a1), 3.6, w.hum_z + r1 * @sin(a1) },
+                .half_width = 1.4,
+                .body = 0.0,
+                .col = col8(c_hue, 0.55),
+            };
+            n += 1;
+        }
+    }
+    return n;
+}
+
+/// Moving black occlusion for dynamic `.close_slide` and `.turn_rise` stones near the camera.
+fn dynamicFeatureOcc(w: *const World, eye: m.V3, tris: *black_shapes.Tris) void {
+    for (world_mod.features.garden.stones) |st| {
+        if (st.mode == .static) continue;
+        const p = world_mod.features.stoneNow(st, &w.react);
+        const dx = p[0] - eye[0];
+        const dz = p[2] - eye[2];
+        if (dx * dx + dz * dz > 180.0 * 180.0) continue;
+        var room: [2]world_mod.form.Shape = undefined;
+        var sink = world_mod.form.Sink{ .out = &room };
+        world_mod.features.stoneShape(st, &w.react, &sink);
+        black_shapes.ofAll(sink.slice(), tris);
+    }
 }
 
 /// The dark's things: each a stalk, a ring for a head and three spokes. Its body number is its
@@ -847,14 +1067,23 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
                 n += 1;
             }
         }
-        // in the air, a faint ring on the ground under it, smaller the higher it is, so its height
-        // can be judged
+        // in the air, a ring projected directly onto whatever surface lies beneath Hum
+        // (ground or elevated leaf/stone!), tinting toward home colour when aligned over a platform
         if (w.airborne) {
-            const r = 0.55 / (1.0 + w.hum_y * 0.15);
+            const ring_y = @max(0.05, w.hum_floor + 0.05);
+            const drop_h = @max(0.0, w.hum_y - w.hum_floor);
+            const r = 0.58 / (1.0 + drop_h * 0.14);
+            const over_plat = w.hum_floor > 0.2;
+            const ring_rgb = if (over_plat) [3]f32{
+                bone[0] * 0.45 + home_col[0] * 0.55,
+                bone[1] * 0.45 + home_col[1] * 0.55,
+                bone[2] * 0.45 + home_col[2] * 0.55,
+            } else bone;
+            const ring_col = col8(ring_rgb, if (over_plat) 0.65 else 0.35);
             for (0..12) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 12.0);
-                out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), 0.05, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), 0.05, w.hum_z + r * @sin(a1) }, .half_width = 1.2, .body = 0.0, .col = col8(bone, 0.35) };
+                out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), ring_y, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), ring_y, w.hum_z + r * @sin(a1) }, .half_width = if (over_plat) 1.55 else 1.2, .body = 0.0, .col = ring_col };
                 n += 1;
             }
         }
@@ -1388,6 +1617,7 @@ fn withKeys(pad_hands: Hands) Hands {
         .{ .code = c.SDL_SCANCODE_2, .bit = Hands.dpad_down },
         .{ .code = c.SDL_SCANCODE_3, .bit = Hands.dpad_left },
         .{ .code = c.SDL_SCANCODE_4, .bit = Hands.dpad_right },
+        .{ .code = c.SDL_SCANCODE_T, .bit = Hands.focus },
     };
     for (map) |m_| {
         if (down(keys, m_.code)) h.buttons |= m_.bit;
@@ -1474,7 +1704,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         .evening, .asters => {
             if (options.scene == .evening) world.initEvening() else world.initAsters();
             aster_lines.build(&world);
-            garden_lines.build();
+            garden_lines.build(&world);
             if (world.in_garden) {
                 aster_lines.liftModels(&world_mod.ground.heightAt);
                 garden_lines.liftModels(&world_mod.ground.heightAt);
@@ -1522,7 +1752,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         if (options.scene == .dark) {
             world.initAsters();
             aster_lines.build(&world);
-            garden_lines.build();
+            garden_lines.build(&world);
             aster_lines.liftModels(&world_mod.ground.heightAt);
             garden_lines.liftModels(&world_mod.ground.heightAt);
         }
@@ -1781,6 +2011,72 @@ pub fn run(window: plat.Window, options: Options) bool {
             for (0..16) |_| renderer.frame(&wk_vp, &dump_loud);
             dumpNamed(dir, "verify-totk-walk-asleep", .{});
         }
+
+        // 4. Leg 1 Garden Holistic Zones visual verification shots (1.12, 1.13, 1.14, Arch + w12 Clay Pot):
+        const dumpZone = struct {
+            fn shot(d_dir: [*:0]const u8, label: []const u8, wx: f32, wz: f32, face: f32, chord_k: i8, minor: bool, aspect_v: f32, loud_tbl: *[lines.max_bodies]lines.Shine, extra_close: f32, extra_turn: f32, cavity_glow: f32) void {
+                var c_buf: [world_mod.max_cues]sound_mod.Cue = undefined;
+                world.warpTo(wx, wz, face);
+                world.setDaylight(.full_day);
+                world.setChordDirect(chord_k, minor);
+                world.drip_shown = true;
+                world.drip_out = 0;
+                world.drip_state.mood = .awake;
+                for (&world.rings) |*r| r.live = false;
+                for (0..45) |_| _ = world.stepOnce(.{}, &c_buf);
+                world.lean = 0.0;
+                world.look_yaw = face;
+                if (extra_close > 0.0) world.react.close = extra_close;
+                if (extra_turn > 0.0) world.react.turn = extra_turn;
+                if (cavity_glow > 0.0 and world.cavity_first != world_mod.no_thing) {
+                    const cb = aster_lines.thing_body + world.cavity_first;
+                    loud_tbl[cb] = .{ .sounding = @intFromFloat(std.math.clamp(cavity_glow, 0.0, 1.0) * 255.0), .lit = 175, .spread = 255, .gives = 255 };
+                }
+                const hs: i32 = @divTrunc(aster_lines.cover_side, 2);
+                const pk = aster_lines.pick(world.hum_x, world.hum_z, static_lines[0..26_000], static_occ[0..24_000], static_occ_tags[0..24_000]);
+                var pl = pk.lines;
+                var po = pk.occ;
+                const gn = [2]i32{ @as(i32, @intFromFloat(@floor(world.hum_x / 16.0))) - hs, @as(i32, @intFromFloat(@floor(world.hum_z / 16.0))) - hs };
+                var go1 = black_shapes.Tris{ .out = static_occ[po..], .tags = static_occ_tags[po..] };
+                pl += garden_lines.pick(world.hum_x, world.hum_z, gn, static_lines[pl..], &go1);
+                po += go1.n;
+                var go2 = black_shapes.Tris{ .out = static_occ[po..], .tags = static_occ_tags[po..] };
+                var dg = [2]i32{ 0, 0 };
+                const mf = pl;
+                const of = po;
+                pl += aster_lines.ground(world.hum_x, world.hum_z, static_lines[pl..], &go2, &dg);
+                po += go2.n;
+                lines.lift(static_lines[mf..pl], &world_mod.ground.heightAt);
+                lines.liftPoints(static_occ[of..po], &world_mod.ground.heightAt);
+                renderer.setLand(static_lines[0..pl], static_lines[0..0], static_occ[0..po], static_occ_tags[0..po]);
+
+                const z_cam = world.camera();
+                const z_vp = m.mul(m.perspective(z_cam.fov, aspect_v, 0.4, 9000.0), m.lookAt(z_cam.eye, z_cam.at, z_cam.up));
+                renderer.setParting(z_cam.eye, .{ world.hum_x, world.hum_ground + world.hum_y + world_mod.hum_mid, world.hum_z }, z_cam.stand);
+                renderer.setReact(world.react.awake, world.react.rise, world.react.tilt, world_mod.harmony.home(&world));
+                var zn = eveningLines(&world, moving[0..]);
+                zn += dynamicFeatureLines(&world, z_cam.eye, moving[zn..]);
+                zn += movingLines(&world, z_cam.stand, z_cam.eye, moving[zn..]);
+                lines.lift(moving[0..zn], &world_mod.ground.heightAt);
+                var z_occ = black_shapes.Tris{ .out = &moving_occ };
+                const oval = hum_figure.Oval.of(&world, z_cam.eye);
+                const rim = oval.outline();
+                black_shapes.facing(oval.middle(), &rim, &z_occ);
+                dynamicFeatureOcc(&world, z_cam.eye, &z_occ);
+                lines.liftPoints(moving_occ[0..z_occ.n], &world_mod.ground.heightAt);
+                renderer.setTop(0, 0);
+                renderer.setDynamic(moving[0..zn]);
+                renderer.setMovingOcc(z_occ.slice());
+                renderer.stand = z_cam.stand;
+                for (0..8) |_| renderer.frame(&z_vp, loud_tbl);
+                dumpNamed(d_dir, "{s}", .{label});
+            }
+        }.shot;
+        dumpZone(dir, "verify-112-teal-leaf", 36.0, 25.0, std.math.pi, -1, false, aspect, &dump_loud, 0.0, 0.0, 0.0);
+        dumpZone(dir, "verify-113-hose-run", 145.0, -20.0, -2.473, 1, false, aspect, &dump_loud, 0.0, 0.0, 0.0);
+        dumpZone(dir, "verify-114-aster-perch", -6.0, -133.0, -0.30, 0, false, aspect, &dump_loud, 0.0, 0.0, 0.0);
+        dumpZone(dir, "verify-arch-pot", -39.0, -33.0, -0.846, 0, false, aspect, &dump_loud, 1.0, 0.95, 0.0);
+        dumpZone(dir, "verify-clay-pot", 102.0, 33.8, -2.495, -1, false, aspect, &dump_loud, 0.0, 0.0, 0.92);
         return true;
     }
     if (options.check_take) |path| {
@@ -2179,7 +2475,16 @@ pub fn run(window: plat.Window, options: Options) bool {
             // using pre-hinge world heights to match the vertex shaders before `u_stand`
             const hum_world = [3]f32{ world.hum_x, world.hum_ground + world.hum_y + world_mod.hum_mid, world.hum_z };
             renderer.setParting(cam.eye, hum_world, cam.stand);
-            renderer.setReact(world.react.awake, world.react.rise, world.react.tilt, world_mod.harmony.home(&world));
+            // Wormhole shared-colour preview (ROADMAP 1.21): holding R1 over a wheel cell illuminates
+            // overlapping tones at 1.0, newly entering tones at 0.55, and leaving tones at 0.15!
+            const awake_vis: [12]f32 = if (world.wheel_open and world.wheel_point != null) blk: {
+                const hover = world_mod.music.wheel.Cell{
+                    .ring = if (world.wheel_minor) .inner else .outer,
+                    .at = @intCast(@mod(@as(i32, world.wheel_point.?), 12)),
+                };
+                break :blk world_mod.harmony.wormholePreview(&world, hover);
+            } else world.react.awake;
+            renderer.setReact(awake_vis, world.react.rise, world.react.tilt, world_mod.harmony.home(&world));
             const fx = @sin(world.look_yaw);
             const fz = -@cos(world.look_yaw);
             view = m.lookAt(cam.eye, cam.at, cam.up);
@@ -2197,8 +2502,13 @@ pub fn run(window: plat.Window, options: Options) bool {
             const across: f32 = if (@abs(turn) < 1.3) 0.5 + @tan(turn) / (2.0 * @tan(half) * aspect) else 9.0;
             const tan_pitch = if (pitch > -1.45) @tan(pitch) else -10.0;
             renderer.dawn = .{ across, 0.5 - tan_pitch / (2.0 * @tan(half)) };
-            // Dawn sky glow: warm amber/rose horizon over the lake, clearly noticeable
-            const glow = [3]f32{ 0.32, 0.22, 0.16 };
+            // Dawn sky glow: warm amber/rose horizon blended gently with borrowed flatward weather
+            const bw = world_mod.harmony.borrowedWeather(world_mod.harmony.day(&world), world.homeCell());
+            const glow = [3]f32{
+                0.32 * (1.0 - bw[3]) + bw[0] * bw[3],
+                0.22 * (1.0 - bw[3]) + bw[1] * bw[3],
+                0.16 * (1.0 - bw[3]) + bw[2] * bw[3],
+            };
             if (cam.stand < 0.5 or pitch < -1.2) {
                 renderer.sky = .{ 0.0, 0.0, 0.0 };
             } else {
@@ -2271,6 +2581,7 @@ pub fn run(window: plat.Window, options: Options) bool {
             moving_n += garden_lines.humLines(&world, moving[moving_n..]);
             moving_n += garden_lines.waterLines(&world, moving[moving_n..]);
             moving_n += garden_lines.figureLines(&world, moving[moving_n..]);
+            moving_n += dynamicFeatureLines(&world, eye, moving[moving_n..]);
             maker_ms[5] += plat.now() - t0;
         }
         var t1 = plat.now();
@@ -2305,6 +2616,7 @@ pub fn run(window: plat.Window, options: Options) bool {
             const oval = hum_figure.Oval.of(&world, cam.eye);
             const rim = oval.outline();
             black_shapes.facing(oval.middle(), &rim, &moving_tris);
+            dynamicFeatureOcc(&world, cam.eye, &moving_tris);
         }
         if (world.in_garden) lines.liftPoints(moving_occ[0..moving_tris.n], &world_mod.ground.heightAt);
         renderer.setMovingOcc(moving_tris.slice());

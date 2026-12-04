@@ -105,6 +105,11 @@ const landmarks = [_]Landmark{
     .{ .name = "Hose Knot", .x = 92.0, .z = -48.0, .face = -std.math.pi * 0.3 },
     .{ .name = "Spigot Rise", .x = world_mod.land.spigot[0], .z = world_mod.land.spigot[1] + 22.0, .face = 0.0 },
     .{ .name = "Bowl Rim Vista", .x = 0.0, .z = -520.0, .face = std.math.pi },
+    .{ .name = "Teal Leaf Cove", .x = 36.0, .z = 25.0, .face = std.math.pi },
+    .{ .name = "Hose Lean Run", .x = 145.0, .z = -20.0, .face = -2.473 },
+    .{ .name = "Aster High Perch", .x = -6.0, .z = -133.0, .face = -0.30 },
+    .{ .name = "Voice-Lead Arch", .x = -39.0, .z = -33.0, .face = -0.846 },
+    .{ .name = "Clay Pot (w12)", .x = 102.0, .z = 33.8, .face = -2.495 },
 };
 
 const Knob = struct {
@@ -125,6 +130,9 @@ const bench_knobs = [_]Knob{
     .{ .name = "Hum voice (A/B)", .unit = "", .min = 0.10, .max = 0.70, .step = 0.02, .alt_a = 0.34, .alt_b = 0.70 },
     .{ .name = "Cam zoom (A/B)", .unit = "x", .min = 0.65, .max = 1.80, .step = 0.05, .alt_a = 1.00, .alt_b = 1.69 },
     .{ .name = "Cam shoulder (A/B)", .unit = "m", .min = 0.00, .max = 1.00, .step = 0.04, .alt_a = 0.42, .alt_b = 0.00 },
+    .{ .name = "Soft footing (A/B)", .unit = "m/s", .min = 0.00, .max = 2.40, .step = 0.10, .alt_a = 1.20, .alt_b = 0.00 },
+    .{ .name = "Fork melody (A/B)", .unit = "fork", .min = 0.0, .max = 1.0, .step = 1.0, .alt_a = 0.0, .alt_b = 1.0 },
+    .{ .name = "Chord bodies (A/B)", .unit = "body", .min = 0.0, .max = 1.0, .step = 1.0, .alt_a = 0.0, .alt_b = 1.0 },
     .{ .name = "Lift gravity (A/B)", .unit = "x", .min = 0.25, .max = 1.00, .step = 0.02, .alt_a = 0.55, .alt_b = 2.0 / 3.0 },
     .{ .name = "Lean speed (A/B)", .unit = "x", .min = 1.00, .max = 2.00, .step = 0.02, .alt_a = 1.3, .alt_b = 4.0 / 3.0 },
     .{ .name = "Full-close launch", .unit = "m", .min = 2.0, .max = 14.0, .step = 0.5 },
@@ -152,17 +160,20 @@ fn knobPtr(index: usize) *f32 {
         4 => &feel.now.hum_volume,
         5 => &feel.now.cam_zoom,
         6 => &feel.now.cam_shoulder,
-        7 => &feel.now.lift_pull,
-        8 => &feel.now.lean_speed,
-        9 => &feel.now.launch_far,
-        10 => &feel.now.run_speed,
-        11 => &feel.now.sprint_speed,
-        12 => &feel.now.jump_height,
-        13 => &feel.now.view_run_ease,
-        14 => &feel.now.wake_ease,
-        15 => &feel.now.rise_ease,
-        16 => &feel.now.settle_ease,
-        17 => &feel.now.tilt_full,
+        7 => &feel.now.soft_sink,
+        8 => &feel.now.fork_melody,
+        9 => &feel.now.body_mode,
+        10 => &feel.now.lift_pull,
+        11 => &feel.now.lean_speed,
+        12 => &feel.now.launch_far,
+        13 => &feel.now.run_speed,
+        14 => &feel.now.sprint_speed,
+        15 => &feel.now.jump_height,
+        16 => &feel.now.view_run_ease,
+        17 => &feel.now.wake_ease,
+        18 => &feel.now.rise_ease,
+        19 => &feel.now.settle_ease,
+        20 => &feel.now.tilt_full,
         else => &feel.now.land_kick,
     };
 }
@@ -176,17 +187,20 @@ fn knobDefault(index: usize) f32 {
         4 => feel.defaults.hum_volume,
         5 => feel.defaults.cam_zoom,
         6 => feel.defaults.cam_shoulder,
-        7 => feel.defaults.lift_pull,
-        8 => feel.defaults.lean_speed,
-        9 => feel.defaults.launch_far,
-        10 => feel.defaults.run_speed,
-        11 => feel.defaults.sprint_speed,
-        12 => feel.defaults.jump_height,
-        13 => feel.defaults.view_run_ease,
-        14 => feel.defaults.wake_ease,
-        15 => feel.defaults.rise_ease,
-        16 => feel.defaults.settle_ease,
-        17 => feel.defaults.tilt_full,
+        7 => feel.defaults.soft_sink,
+        8 => feel.defaults.fork_melody,
+        9 => feel.defaults.body_mode,
+        10 => feel.defaults.lift_pull,
+        11 => feel.defaults.lean_speed,
+        12 => feel.defaults.launch_far,
+        13 => feel.defaults.run_speed,
+        14 => feel.defaults.sprint_speed,
+        15 => feel.defaults.jump_height,
+        16 => feel.defaults.view_run_ease,
+        17 => feel.defaults.wake_ease,
+        18 => feel.defaults.rise_ease,
+        19 => feel.defaults.settle_ease,
+        20 => feel.defaults.tilt_full,
         else => feel.defaults.land_kick,
     };
 }
@@ -684,14 +698,21 @@ fn drawBench(self: *const State, sk: *songbook.Sketch, words: *room.Type, tel: *
 
             var vbuf: [32]u8 = undefined;
             const is_mode = std.mem.eql(u8, k.unit, "mode");
+            const is_fork = std.mem.eql(u8, k.unit, "fork");
+            const is_body = std.mem.eql(u8, k.unit, "body");
+            const is_toggle = is_mode or is_fork or is_body;
             const vs = if (is_mode)
                 (if (val >= 0.5) "[ DYN ]" else "[FIXED]")
+            else if (is_fork)
+                (if (val >= 0.5) "[MOTN ]" else "[NEAR ]")
+            else if (is_body)
+                (if (val >= 0.5) "[ELEV ]" else "[6BOD ]")
             else if (k.step >= 1.0)
                 (std.fmt.bufPrint(&vbuf, "{d:>4.0}{s}", .{ val, k.unit }) catch "")
             else
                 (std.fmt.bufPrint(&vbuf, "{d:>6.3}{s}", .{ val, k.unit }) catch "");
-            const vcol = if (is_mode)
-                (if (val >= 0.5) [4]f32{ green[0], green[1], green[2], 1.0 } else [4]f32{ amber[0], amber[1], amber[2], 1.0 })
+            const vcol = if (is_toggle)
+                (if (mod) [4]f32{ amber[0], amber[1], amber[2], 1.0 } else [4]f32{ green[0], green[1], green[2], 1.0 })
             else if (mod)
                 [4]f32{ amber[0], amber[1], amber[2], 1.0 }
             else

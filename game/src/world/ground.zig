@@ -42,15 +42,25 @@ pub fn coverAt(x: f32, z: f32) Cover {
     return if (v < 0.307) .soil else if (v < 0.461) .lawn else if (v < 0.602) .leaves else if (v < 0.724) .clover else .moss;
 }
 
-/// The pure garden's five-note scale, for things that are tuned to it: dew, and fallen leaves.
+/// The pure garden's five-note scale, for things that are tuned to it (reeds, dew).
 pub const five = [5]f32{ 1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0 };
 /// The colour of each of the five: its place on the wheel, counted clockwise from the land's own
 /// note. C, D, E, G and A in the Garden.
 pub const five_cells = [5]u8{ 0, 2, 4, 1, 3 };
 
-test "the five notes' colours are their places on the wheel" {
+/// The pure garden's full seven-note diatonic scale (C, D, E, F, G, A, B) and its wheel cells:
+/// every colour of Day C is worn by leaves, blades, clover, moss, and crumbs so every chord
+/// (including F Lift's teal F and G Lean's rose B) wakes a distinct tapestry across the Garden.
+pub const seven = [7]f32{ 1.0, 9.0 / 8.0, 5.0 / 4.0, 4.0 / 3.0, 3.0 / 2.0, 5.0 / 3.0, 15.0 / 8.0 };
+pub const seven_cells = [7]u8{ 0, 2, 4, 11, 1, 3, 5 };
+
+test "the five and seven notes' colours are their places on the wheel" {
     for (five, five_cells) |ratio, cell| {
         // how many of the treaty's half steps up, and a fifth is seven of them
+        const half_steps: u32 = @intFromFloat(@round(12.0 * @log2(ratio)));
+        try std.testing.expectEqual(@as(u32, cell), (half_steps * 7) % 12);
+    }
+    for (seven, seven_cells) |ratio, cell| {
         const half_steps: u32 = @intFromFloat(@round(12.0 * @log2(ratio)));
         try std.testing.expectEqual(@as(u32, cell), (half_steps * 7) % 12);
     }

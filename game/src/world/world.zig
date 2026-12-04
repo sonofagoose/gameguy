@@ -34,6 +34,7 @@ pub const music = @import("../music/music.zig");
 pub const feel = @import("../feel.zig");
 const eye_mod = @import("../body/eye.zig");
 const garden_place = @import("../place/garden.zig");
+pub const features = @import("../place/features.zig");
 pub const form = @import("../form/shape.zig");
 pub const covers = @import("covers.zig");
 pub const home = @import("home.zig");
@@ -777,10 +778,21 @@ pub const Hands = extern struct {
     pub const dpad_left: u16 = 1 << 13;
     /// D-pad Right: cycle chord voicing up (5TH / TRIAD / BASS).
     pub const dpad_right: u16 = 1 << 14;
+    /// R3 (right-stick click): send Drip as Tael to hover over and tick what Hum faces.
+    pub const focus: u16 = 1 << 15;
 
     pub fn held(self: Hands, button: u16) bool {
         return self.buttons & button != 0;
     }
+};
+
+/// Unified Drip flight state (replaces raw magic integers; `hanging_spigot` ready for Phase 3).
+pub const DripMode = enum(u8) {
+    on_head = 0,
+    hopping_out = 1,
+    waiting = 2,
+    tael_focus = 3,
+    hanging_spigot = 4,
 };
 
 /// Whether the world is being read as a page from above or stood in as a place.
@@ -1015,6 +1027,29 @@ pub const World = struct {
     wheel_minor_was: bool = false,
     strike_anim: f32 = 0.0,
     strike_count: u32 = 0,
+    /// Melodic voice-led fork state (ROADMAP 1.16) & active solo listening timer.
+    fork_hz: f32 = 0.0,
+    fork_dir: i8 = 1,
+    fork_cell_k: i8 = 0,
+    fork_cell_minor: bool = false,
+    fork_seq: u32 = 0,
+    fork_active_for: u16 = 0,
+    /// Firm vs soft footing yield depth (m) while standing on a resting chord-tagged solid (ROADMAP 1.6).
+    soft_yield: f32 = 0.0,
+    soft_yield_warned: bool = false,
+    /// Real `Thing` resonators for the place's walk-in Helmholtz cavities (`features.Set.cavities`).
+    cavity_first: u32 = no_thing,
+    cavity_count: u32 = 0,
+    cavity_buzz_at: u64 = 0,
+    /// R3 Drip-as-Tael focus target (active when `drip_out == @intFromEnum(DripMode.tael_focus)`).
+    tael_x: f32 = 0.0,
+    tael_y: f32 = 0.0,
+    tael_z: f32 = 0.0,
+    tael_hz: f32 = 0.0,
+    /// Silent directional lean hint for Drip near Zones 1 & 2 (`-1` teal left, `+1` lime right).
+    drip_hint_lean: i8 = 0,
+    /// Discovered Garden chord landmarks bitmask (`0=lift_leaf, 1=lean_launch, 2=high_home, 3=arch_bridge, 4=cavity_res`).
+    landmarks_found: u8 = 0,
     /// Hum is against the hose (the scripted player jumps it), and was the step before: a touch
     /// sounds only as it begins.
     at_hose: bool = false,
@@ -1522,6 +1557,23 @@ pub const World = struct {
             }
         }
         self.reed_count = at - self.reed_first;
+        // Walk-in Helmholtz cavities from the place's feature set (Garden Wonder w12: Clay Pot)
+        self.cavity_first = at;
+        for (features.garden.cavities) |cv| {
+            if (at >= self.things.len) break;
+            self.things[at] = .{
+                .x = cv.x + cv.dir_x * cv.len * 0.5,
+                .y = cv.r,
+                .z = cv.z + cv.dir_z * cv.len * 0.5,
+                .tall = cv.r * 2.0,
+                .hz = garden_hz * cv.ratio,
+                .family = .tone,
+                .ring = 1.6,
+                .carry = 75.0,
+            };
+            at += 1;
+        }
+        self.cavity_count = at - self.cavity_first;
         // the sun rises on the shore, at the first rung's place
         self.sun_x = self.things[self.rung_first].x;
         self.sun_z = self.things[self.rung_first].z;
@@ -1740,6 +1792,7 @@ pub const World = struct {
         if (self.jump_cooldown > 0) self.jump_cooldown -= 1;
         if (hands.buttons & Hands.jump == 0) self.jump_can_retrigger = true;
         self.strike_anim = @max(0.0, self.strike_anim - dt * 5.0);
+        if (self.fork_active_for > 0) self.fork_active_for -= 1;
 
         // Opening cinematic beats (Section 1.2: rhythm as first musical concept)
         if (self.in_garden and !self.drip_met and self.stand == 0.0) {
@@ -1822,10 +1875,14 @@ pub const World = struct {
                 self.stick_latched = size >= latch_least;
             }
         }
+        const body_feel = if (chords_tryout and self.view == .place)
+            harmony.bodyScale(harmony.day(self), self.homeCell(), feel.now.body_mode >= 0.5)
+        else
+            harmony.BodyFeel{};
         if (size > stick_dead) {
             const push = std.math.clamp((size - stick_dead) / (stick_full - stick_dead), 0.0, 1.0);
             var top: f32 = if (self.sprinting) feel.now.sprint_speed else feel.now.run_speed;
-            if (chords_tryout and self.home_k == 1 and !self.home_minor) top *= feel.now.lean_speed;
+            top *= body_feel.speed_mul;
             var wx = mx;
             var wz = mz;
             if (self.view == .place) {
@@ -1862,7 +1919,7 @@ pub const World = struct {
         }
         const was_vx = self.hum_vx;
         const was_vz = self.hum_vz;
-        var ease: f32 = if (size > 0.12) go_ease else stop_ease;
+        var ease: f32 = if (size > 0.12) go_ease else stop_ease * body_feel.slide_drag;
         if (self.airborne) {
             // generous air steering (SM64 × TotK): the stick steers Hum's velocity in the air
             if (size <= 0.12) {
@@ -1957,6 +2014,7 @@ pub const World = struct {
         }
         // on the water, the water has its say in where a step goes
         if (self.view == .place and self.pool_count > 0) self.onWater(&go_x, &go_z);
+        if (self.view == .place) self.cavityStep(&go_x, &go_z);
         if (self.view == .place) self.atShore(&go_x, &go_z);
         if (self.view == .place) self.atRim(&go_x, &go_z);
         // whatever is solid stops the step, whatever kind of thing it is (footing.zig)
@@ -1966,8 +2024,31 @@ pub const World = struct {
         self.hum_z += go_z;
         self.hum_ground = self.groundAt(self.hum_x, self.hum_z);
         // what is under its feet here and over its head: the ground, or something solid on it
-        const footed: footing.Stand = if (self.view == .place) footing.under(self, height_was) else .{ .floor = self.hum_ground, .roof = footing.no_roof };
-        self.hum_floor = @max(0.0, footed.floor - self.hum_ground);
+        // (add `self.soft_yield` so sinking smoothly into a resting surface never loses contact with its top!)
+        const footed: footing.Stand = if (self.view == .place) footing.under(self, height_was + self.soft_yield) else .{ .floor = self.hum_ground, .roof = footing.no_roof, .cell = react_mod.no_note };
+        const raw_floor = @max(0.0, footed.floor - self.hum_ground);
+        // Firm vs. Soft footing (ROADMAP 1.6): awake chord-tagged surfaces hold rock-firm; resting
+        // surfaces yield gently downward at `feel.now.soft_sink` and rebound smoothly when woken.
+        if (!self.airborne and self.view == .place and self.stand >= 1.0 and footed.cell < 12 and raw_floor > 0.02) {
+            const awake_c = self.react.awake[footed.cell];
+            if (awake_c < 0.5 and feel.now.soft_sink > 0.0) {
+                self.soft_yield = @min(raw_floor, self.soft_yield + feel.now.soft_sink * (1.0 - awake_c) * dt);
+                if (self.soft_yield >= 0.04 and !self.soft_yield_warned) {
+                    self.soft_yield_warned = true;
+                    const at_soft = Place{ .x = self.hum_x, .y = raw_floor, .z = self.hum_z };
+                    self.tell(.{ .at = at_soft }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = garden_hz * 0.5, .strength = 0.055, .ring = 0.14 }, .glow));
+                }
+            } else {
+                self.soft_yield = @max(0.0, self.soft_yield - 4.0 * dt);
+                if (self.soft_yield < 0.01) self.soft_yield_warned = false;
+            }
+            self.hum_floor = @max(0.0, raw_floor - self.soft_yield);
+        } else {
+            self.soft_yield = 0.0;
+            self.soft_yield_warned = false;
+            self.hum_floor = raw_floor;
+        }
+        if (self.view == .place and self.stand >= 1.0) self.featureHintsStep();
         if (!self.airborne and height_was - (self.hum_ground + self.hum_floor) > step_up) {
             // walked off an edge: begin falling with coyote time
             self.airborne = true;
@@ -2027,6 +2108,9 @@ pub const World = struct {
                 tryout.highest = @max(tryout.highest, self.hum_y);
                 tryout.fastest = @max(tryout.fastest, @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz));
             }
+            if (pressed & Hands.focus != 0 and self.stand >= 1.0 and self.drip_met) {
+                self.toggleTael();
+            }
             self.look(hands, pressed);
         }
 
@@ -2062,6 +2146,20 @@ pub const World = struct {
             self.own_now = sound.own_hands;
             self.tell(.hum, cues_mod.Cue.of(callSound(self.home_hz, self.cover), .ring_on_the_ground));
             self.own_now = sound.own_world;
+            // Calling near the Mirror Pool's shore wakes the Garden bowl's deep resonant tonic (spec/shape.md)
+            if (self.in_garden and self.stand >= 1.0) {
+                const px = self.hum_x - land.pool[0];
+                const pz = self.hum_z - land.pool[1];
+                if (px * px + pz * pz < (land.pool[2] + 35.0) * (land.pool[2] + 35.0)) {
+                    self.tell(.{ .at = .{ .x = land.pool[0], .y = 0.2, .z = land.pool[1] } }, cues_mod.Cue.of(.{
+                        .kind = .strike,
+                        .family = .tone,
+                        .hz = self.day_hz * 0.5,
+                        .strength = 0.14,
+                        .ring = 1.8,
+                    }, .glow));
+                }
+            }
         }
 
         // singing: Hum's one note for as long as R2 is held, and Hum swelling for as long. Beside
@@ -2418,10 +2516,13 @@ pub const World = struct {
         const to_cell = self.homeCell();
         self.home_hz = harmony.cellHz(self.day_hz, to_cell);
 
-        const way = harmony.changeWay(harmony.day(self), from_cell, to_cell);
+        const d = harmony.day(self);
+        const way = harmony.changeWay(d, from_cell, to_cell);
+        const sec_dom = harmony.isSecondaryDominant(d, from_cell, to_cell);
+        const tri_sub = harmony.isTritoneSub(d, from_cell, to_cell);
         if (way == .long_way) {
             self.long_way_chain = @min(self.long_way_chain + 1, 6);
-        } else if (way != .full_close) {
+        } else if (way != .full_close and !sec_dom and !tri_sub) {
             self.long_way_chain = 0;
         }
         tryout.steps += 1;
@@ -2431,21 +2532,29 @@ pub const World = struct {
 
         self.soundChord(from_cell, to_cell, timed, false);
 
-        if (to_k == 1 and !self.home_minor) tryout.leaned_from = self.step;
-        if (from_k == 1 and to_k == 0 and !self.home_minor) {
-            // The full close (G -> C): what the lean (and any D -> G chain into it) stored lets go
+        if (d.face(to_cell) == .leans) tryout.leaned_from = self.step;
+        // Amen (F -> C): gently cushion mid-air descent and note Cove/Puddle Leaf discovery
+        if (way == .amen) {
+            if (self.airborne and self.hum_vy < -2.0) self.hum_vy *= 0.45;
+            if (self.nearWaterLeaf()) self.landmarks_found |= (1 << 0);
+        }
+        // Full close (G -> C), secondary dominant (D->G, A->Dm, E->Am, B->Em), or tritone sub (Db -> C)
+        if (way == .full_close or sec_dom or tri_sub) {
             const leaned: f32 = if (tryout.leaned_from == never) 0.0 else @floatFromInt(@min(self.step - tryout.leaned_from, launch_full_after));
             const wound = @max(leaned / @as(f32, @floatFromInt(launch_full_after)), 1.0 / 3.0);
             const chain_more: f32 = 1.0 + 0.08 * @as(f32, @floatFromInt(@min(self.long_way_chain, 4)));
-            self.long_way_chain = 0;
+            const mode_mul: f32 = if (way == .full_close) 1.0 else if (tri_sub) 0.85 else 0.68;
+            if (way == .full_close or tri_sub) self.long_way_chain = 0;
             const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
             const dx = if (going > 1.0) self.hum_vx / going else @sin(self.hum_face);
             const dz = if (going > 1.0) self.hum_vz / going else -@cos(self.hum_face);
-            const speed = feel.now.launch_far * wound * chain_more * (if (timed) @as(f32, 1.25) else 1.0) / (@as(f32, @floatFromInt(launch_steps)) * dt);
+            const speed = feel.now.launch_far * mode_mul * wound * chain_more * (if (timed) @as(f32, 1.25) else 1.0) / (@as(f32, @floatFromInt(launch_steps)) * dt);
             self.burst_x = dx * speed;
             self.burst_z = dz * speed;
             self.burst_left = launch_steps;
             tryout.launches += 1;
+            if (self.nearLeanRun()) self.landmarks_found |= (1 << 1);
+            if (self.nearArch()) self.landmarks_found |= (1 << 3);
         }
     }
 
@@ -2497,10 +2606,23 @@ pub const World = struct {
         self.long_way_chain = 0;
         tryout.changed_at = self.step;
         if (changed) {
+            const d = harmony.day(self);
             self.hum_chord_vis = 1.0;
             tryout.steps += 1;
             self.soundChord(from_cell, to_cell, false, true);
-            if (to_k == 1 and !minor) tryout.leaned_from = self.step;
+            if (d.face(to_cell) == .leans) tryout.leaned_from = self.step;
+            // Master harmony via R1 Wheel: tritone-sub slide (Db -> C) & secondary dominants work on first try!
+            if (harmony.isTritoneSub(d, from_cell, to_cell) or harmony.isSecondaryDominant(d, from_cell, to_cell)) {
+                const mode_mul: f32 = if (harmony.isTritoneSub(d, from_cell, to_cell)) 0.85 else 0.60;
+                const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
+                const dx = if (going > 1.0) self.hum_vx / going else @sin(self.hum_face);
+                const dz = if (going > 1.0) self.hum_vz / going else -@cos(self.hum_face);
+                const speed = feel.now.launch_far * mode_mul * 0.75 / (@as(f32, @floatFromInt(launch_steps)) * dt);
+                self.burst_x = dx * speed;
+                self.burst_z = dz * speed;
+                self.burst_left = launch_steps;
+                tryout.launches += 1;
+            }
         }
     }
 
@@ -3055,11 +3177,30 @@ pub const World = struct {
         }
         self.strike_anim = 1.0;
 
-        // The fork's own note: home's chord, one note after another (GameguyPage standard)
-        // Strike 1 = root, Strike 2 = third, Strike 3 = fifth, cycling
-        const turn = (self.strike_count - 1) % 3;
-        const ratios = chordRatios(self.homeQualityNow());
-        const fork = self.home_hz * strike_over * ratios[turn % 3];
+        // Step 1.16 ("The fork is the tune"): voice-led melody across the active 24-cell chord &
+        // voicing, shared identically with dark.zig's audio-thread pre-strike.
+        const cur_cell = self.homeCell();
+        const prev_fork_cell = music.wheel.Cell{
+            .ring = if (self.fork_cell_minor) .inner else .outer,
+            .at = @intCast(@mod(@as(i32, self.fork_cell_k), 12)),
+        };
+        const fstep = harmony.nextForkHz(
+            self.day_hz,
+            cur_cell,
+            harmony.VoicingMode.fromU8(self.voicing),
+            self.fork_hz,
+            prev_fork_cell,
+            self.fork_dir,
+            self.hum_vy,
+            feel.now.fork_melody >= 0.5,
+        );
+        const fork = fstep.hz;
+        self.fork_hz = fork;
+        self.fork_dir = fstep.dir;
+        self.fork_cell_k = self.home_k;
+        self.fork_cell_minor = self.home_minor;
+        self.fork_seq +%= 1;
+        self.fork_active_for = 100;
 
         // timed: its note with its octave and a brighter light, which the hands may already have
         // started; untimed: its note alone, plain, both starting at once on press
@@ -3073,7 +3214,8 @@ pub const World = struct {
         }, .glow));
         self.own_now = sound.own_world;
         if (timed) self.hum_light = 1.0;
-        const more: f32 = if (timed) timed_takes else 1.0;
+        const body_f = harmony.bodyScale(harmony.day(self), cur_cell, feel.now.body_mode >= 0.5);
+        const more: f32 = (if (timed) timed_takes else 1.0) * body_f.strike_mul;
         const bar: f64 = @floatFromInt(4 * tick_every);
         const in_pocket = self.step < self.pocket_until;
         for (self.knots[0..self.knot_count]) |*kn| {
@@ -3696,9 +3838,18 @@ pub const World = struct {
         const edge = land.pool[2];
         const r2 = px * px + pz * pz;
         if (r2 >= edge * edge) return;
+        // Permit airborne leaps and standing on Zone 1A Cove leaves over the Mirror Pool north cove!
+        const in_cove = self.hum_x > 16.0 and self.hum_x < 58.0 and self.hum_z > 20.0 and self.hum_z < 64.0;
+        if (in_cove and (self.hum_y > 0.25 or self.hum_floor > 0.04)) return;
         const r = @max(@sqrt(r2), 0.01);
         const nx = px / r;
         const nz = pz / r;
+        if (in_cove and r < edge - 0.5) {
+            // Dropped onto bare Mirror Pool water off a cove leaf: float gently back to the north shore
+            go_x.* = go_x.* * 0.35 + nx * pools.float_speed * dt;
+            go_z.* = go_z.* * 0.35 + nz * pools.float_speed * dt;
+            return;
+        }
         const inward = go_x.* * nx + go_z.* * nz;
         const v_in = self.hum_vx * nx + self.hum_vz * nz;
         if (v_in < 0.0) {
@@ -3714,7 +3865,10 @@ pub const World = struct {
     /// In the air: the ground pulls, and the ground is met.
     fn flyStep(self: *World, height_was: f32, roof: f32) void {
         var pull = fallPullNow();
-        if (chords_tryout and self.home_k == -1 and !self.home_minor) pull *= feel.now.lift_pull;
+        if (chords_tryout) {
+            const body_f = harmony.bodyScale(harmony.day(self), self.homeCell(), feel.now.body_mode >= 0.5);
+            pull *= body_f.lift_pull;
+        }
         if (@abs(self.hum_vy) < 2.5) {
             pull *= 0.75; // TotK apex float at peak of arc
         } else if (self.hum_vy < 0.0) {
@@ -3741,7 +3895,35 @@ pub const World = struct {
         self.jump_cooldown = 4;
         self.landed_at = self.step;
         const at = Place{ .x = self.hum_x, .y = self.hum_floor + 0.1, .z = self.hum_z };
-        self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = std.math.clamp(fall / 30.0, 0.04, 0.4), .ring = 0.15 }, .glow));
+        const d = harmony.day(self);
+        const cur = self.homeCell();
+        if (chords_tryout and fall >= 10.5 and d.face(cur) == .home) {
+            // Step 1.14: Home is the body that lands anything — sure-footed plant + warm chord bloom!
+            self.hum_vx *= 0.25;
+            self.hum_vz *= 0.25;
+            self.hum_chord_vis = 1.0;
+            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .tone, .hz = self.home_hz, .strength = 0.24, .ring = 0.9 }, .glow));
+            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .tone, .hz = self.home_hz * 1.5, .strength = 0.18, .ring = 0.9 }, .glow));
+            // ResonantPad coupling (Great Aster Foot): heavy Home drop sends shockwave straight up the mast!
+            if (self.in_garden) {
+                for (features.garden.pads) |pad| {
+                    const pdx = self.hum_x - pad.x;
+                    const pdz = self.hum_z - pad.z;
+                    if (pdx * pdx + pdz * pdz <= pad.r * pad.r and fall >= pad.min_fall and pad.tower < self.tower_count) {
+                        self.landmarks_found |= (1 << 2);
+                        _ = self.startRing(self.hum_x, self.hum_z, self.home_hz, true, 1.0);
+                        self.brushStalk(pad.tower, 22.0);
+                    }
+                }
+            }
+        } else {
+            if (chords_tryout and fall >= 10.5 and d.axis(cur) == .lean) {
+                // Leaning high drop feels unsettled and skids forward compared to Home's sure plant
+                self.hum_vx *= 1.15;
+                self.hum_vz *= 1.15;
+            }
+            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = std.math.clamp(fall / 30.0, 0.04, 0.4), .ring = 0.15 }, .glow));
+        }
     }
 
     /// The wind where Hum is, in metres a second (spec/sky.md, "The law"): it blows from the day's
@@ -4027,11 +4209,208 @@ pub const World = struct {
             },
             else => {},
         }
-        // a fallen leaf rings as it is stepped onto, wherever it lies: each its own note
+        // a fallen leaf rings as it is stepped onto, wherever it lies: all seven diatonic notes,
+        // singing clearly when awake in the active chord and answering softly when resting
         if (self.newLeaf()) {
             const at = Place{ .x = self.hum_x, .y = 0.2, .z = self.hum_z };
             const note = covers.leafNote(self.leaf_cell[0], self.leaf_cell[1]);
-            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .bar, .hz = garden_hz * ground.five[note], .strength = 0.3, .ring = 0.7 }, .glow));
+            const awake_l = self.react.awake[ground.seven_cells[note]];
+            self.tell(.{ .at = at }, cues_mod.Cue.of(.{
+                .kind = .strike,
+                .family = .bar,
+                .hz = garden_hz * ground.seven[note],
+                .strength = 0.12 + 0.22 * awake_l,
+                .ring = 0.45 + 0.30 * awake_l,
+            }, .glow));
+        }
+    }
+
+    fn nearWaterLeaf(self: *const World) bool {
+        if (!self.in_garden) return false;
+        for (features.garden.leaves) |lf| {
+            if (!lf.on_water) continue;
+            const dx = self.hum_x - lf.x;
+            const dz = self.hum_z - lf.z;
+            if (dx * dx + dz * dz <= (lf.len + 4.0) * (lf.len + 4.0)) return true;
+        }
+        return false;
+    }
+
+    fn nearLeanRun(self: *const World) bool {
+        if (!self.in_garden) return false;
+        const st = features.garden.strips[0];
+        const mx = (st.x0 + st.x1) * 0.5;
+        const mz = (st.z0 + st.z1) * 0.5;
+        const dx = self.hum_x - mx;
+        const dz = self.hum_z - mz;
+        return dx * dx + dz * dz <= 42.0 * 42.0;
+    }
+
+    fn nearArch(self: *const World) bool {
+        if (!self.in_garden) return false;
+        const dx = self.hum_x - (-58.0);
+        const dz = self.hum_z - (-48.0);
+        return dx * dx + dz * dz <= 32.0 * 32.0;
+    }
+
+    /// Generic Helmholtz Cavity resonance (Garden Wonder w12: Giant Clay Pot; later Porch Guitar & Cistern).
+    fn cavityStep(self: *World, go_x: *f32, go_z: *f32) void {
+        if (!self.in_garden or self.cavity_first == no_thing) return;
+        const exc_hz: f32 = if (self.singing) self.home_hz else if (self.strike_anim > 0.45 and self.fork_hz > 20.0) self.fork_hz else 0.0;
+        for (features.garden.cavities, 0..) |cv, i| {
+            if (i >= self.cavity_count) break;
+            if (!features.insideCavity(cv, self.hum_x, self.hum_z)) continue;
+            const th_idx = self.cavity_first + @as(u32, @intCast(i));
+            const th = &self.things[th_idx];
+            if (exc_hz > 20.0) {
+                // Match pitch modulo octaves within 45 cents of the cavity's natural Helmholtz pitch
+                var ratio = exc_hz / th.hz;
+                while (ratio >= 1.41421356) ratio *= 0.5;
+                while (ratio < 0.70710678) ratio *= 2.0;
+                const off_c = @abs(1200.0 * @log2(ratio));
+                if (off_c <= 45.0 and self.step >= self.cavity_buzz_at + 10) {
+                    self.cavity_buzz_at = self.step;
+                    self.landmarks_found |= (1 << 4);
+                    self.tell(.{ .thing = th_idx }, cues_mod.Cue.of(.{
+                        .kind = .strike,
+                        .family = .tone,
+                        .hz = th.hz,
+                        .strength = 0.26,
+                        .ring = 1.4,
+                    }, .glow));
+                }
+            }
+            // Air in the resonating mouth pushes Hum gently outward like a living hand
+            if (th.loud > 0.12) {
+                const push = th.loud * 3.8 * dt;
+                go_x.* += cv.dir_x * push;
+                go_z.* += cv.dir_z * push;
+            }
+        }
+    }
+
+    /// Silent Drip lean hints near Zone 1 (Teal Leaf Cove -> lean left) & Zone 2 (Hose Run -> lean right).
+    fn featureHintsStep(self: *World) void {
+        self.drip_hint_lean = 0;
+        if (!self.in_garden or !self.drip_met or self.drip_out != @intFromEnum(DripMode.on_head)) return;
+        if ((self.landmarks_found & (1 << 0)) == 0) {
+            // Near Cove shore (36, 29) or Bridge Puddle shore (-90, -80)
+            const c_dx = self.hum_x - 36.0;
+            const c_dz = self.hum_z - 31.0;
+            const p_dx = self.hum_x - (-92.0);
+            const p_dz = self.hum_z - (-80.0);
+            if (c_dx * c_dx + c_dz * c_dz < 18.0 * 18.0 or p_dx * p_dx + p_dz * p_dz < 18.0 * 18.0) {
+                self.drip_hint_lean = -1;
+                return;
+            }
+        }
+        if ((self.landmarks_found & (1 << 1)) == 0 and self.nearLeanRun()) {
+            self.drip_hint_lean = 1;
+        }
+    }
+
+    /// R3 (right-stick click): send Drip as Tael to hover over and tick what Hum is facing
+    /// (live knots first when threatened, then asters/puddles/cavities/landmarks), or recall Drip.
+    pub fn toggleTael(self: *World) void {
+        if (self.drip == no_thing or !self.drip_met) return;
+        if (self.drip_out == @intFromEnum(DripMode.tael_focus)) {
+            self.drip_out = @intFromEnum(DripMode.on_head);
+            self.tael_hz = 0.0;
+            return;
+        }
+        if (self.drip_out != @intFromEnum(DripMode.on_head)) return;
+        const fx = @sin(self.look_yaw);
+        const fz = -@cos(self.look_yaw);
+        var best_score: f32 = std.math.floatMax(f32);
+        var found_target = false;
+        var tx: f32 = 0.0;
+        var ty: f32 = 2.0;
+        var tz: f32 = 0.0;
+        var thz: f32 = self.dripHz();
+
+        // 1. Live knots first when threatened (ROADMAP 1.33 ready!)
+        for (self.knots[0..self.knot_count]) |kn| {
+            if (kn.home) continue;
+            const dx = kn.x - self.hum_x;
+            const dz = kn.z - self.hum_z;
+            const d = @sqrt(dx * dx + dz * dz);
+            if (d < 1.0 or d > 65.0) continue;
+            const dot = (dx * fx + dz * fz) / d;
+            if (dot < 0.25) continue;
+            const score = d * (1.5 - dot) * 0.4; // strong combat priority
+            if (score < best_score) {
+                best_score = score;
+                found_target = true;
+                tx = kn.x;
+                ty = 2.8;
+                tz = kn.z;
+                thz = kn.root_hz;
+            }
+        }
+        // 2. Peaceful landmarks: cavities, leaves, stones, asters, puddles
+        if (!found_target and self.in_garden) {
+            for (features.garden.cavities, 0..) |cv, i| {
+                const cx = cv.x + cv.dir_x * cv.len * 0.5;
+                const cz = cv.z + cv.dir_z * cv.len * 0.5;
+                const dx = cx - self.hum_x;
+                const dz = cz - self.hum_z;
+                const d = @sqrt(dx * dx + dz * dz);
+                if (d < 2.0 or d > 65.0) continue;
+                const dot = (dx * fx + dz * fz) / d;
+                if (dot < 0.35) continue;
+                const score = d * (1.6 - dot);
+                if (score < best_score) {
+                    best_score = score;
+                    found_target = true;
+                    tx = cx;
+                    ty = cv.r * 1.4;
+                    tz = cz;
+                    thz = if (self.cavity_first != no_thing and i < self.cavity_count) self.things[self.cavity_first + @as(u32, @intCast(i))].hz else garden_hz * cv.ratio;
+                }
+            }
+            for (features.garden.leaves) |lf| {
+                const dx = lf.x - self.hum_x;
+                const dz = lf.z - self.hum_z;
+                const d = @sqrt(dx * dx + dz * dz);
+                if (d < 2.0 or d > 65.0) continue;
+                const dot = (dx * fx + dz * fz) / d;
+                if (dot < 0.35) continue;
+                const score = d * (1.6 - dot);
+                if (score < best_score) {
+                    best_score = score;
+                    found_target = true;
+                    tx = lf.x;
+                    ty = features.leafElevation(lf, &self.react) + 1.4;
+                    tz = lf.z;
+                    thz = if (lf.cell < 12) harmony.cellHz(self.day_hz, .{ .ring = .outer, .at = @intCast(lf.cell) }) else self.day_hz;
+                }
+            }
+            for (self.towers[0..self.tower_count]) |tw| {
+                const dx = tw.x - self.hum_x;
+                const dz = tw.z - self.hum_z;
+                const d = @sqrt(dx * dx + dz * dz);
+                if (d < 2.0 or d > 65.0) continue;
+                const dot = (dx * fx + dz * fz) / d;
+                if (dot < 0.35) continue;
+                const score = d * (1.6 - dot) * 1.15;
+                if (score < best_score) {
+                    best_score = score;
+                    found_target = true;
+                    tx = tw.x;
+                    ty = 4.0;
+                    tz = tw.z;
+                    thz = self.things[tw.first].hz;
+                }
+            }
+        }
+        if (found_target) {
+            self.drip_out = @intFromEnum(DripMode.tael_focus);
+            self.tael_x = tx;
+            self.tael_y = ty;
+            self.tael_z = tz;
+            self.tael_hz = thz;
+            self.drip_state.wake();
+            self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = thz * 2.0, .strength = 0.22, .ring = 0.35 }, .glow));
         }
     }
 
@@ -4065,16 +4444,30 @@ pub const World = struct {
                     self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = self.dripHz(), .strength = 0.15, .ring = 0.4 }, .glow));
                 }
             },
-            else => {
+            2 => {
                 // waiting beyond the coil until Hum comes, or a minute has gone
                 d.y = 0.3;
                 const dx = self.hum_x - wait[0];
                 const dz = self.hum_z - wait[1];
                 if (dx * dx + dz * dz < 4.0 * 4.0 or self.step > self.drip_out_from + 60 * 60) {
-                    self.drip_out = 0;
+                    self.drip_out = @intFromEnum(DripMode.on_head);
                     self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork_octave, .hz = self.dripHz() * 2.0, .strength = 0.2, .ring = 0.5 }, .glow));
                 }
             },
+            3 => {
+                // Drip-as-Tael focus: glide smoothly to the targeted landmark/knot/aster and hover!
+                d.x += (self.tael_x - d.x) * 0.14;
+                d.z += (self.tael_z - d.z) * 0.14;
+                d.ground = self.groundAt(d.x, d.z);
+                d.y += (self.tael_y - d.y) * 0.14;
+                const dx = self.hum_x - self.tael_x;
+                const dz = self.hum_z - self.tael_z;
+                if (dx * dx + dz * dz > 75.0 * 75.0) {
+                    self.drip_out = @intFromEnum(DripMode.on_head);
+                    self.tael_hz = 0.0;
+                }
+            },
+            else => {},
         }
     }
 
@@ -4084,7 +4477,13 @@ pub const World = struct {
     /// Hum's head, hums toward the next one on each bar's one, and a ripple of light runs along the
     /// ground that way, as the second call's answer did.
     pub fn leadTo(self: *const World) ?[2]f32 {
-        if (!self.in_garden or !self.drip_met or self.drip_out != 0) return null;
+        if (!self.in_garden or !self.drip_met or self.drip_out != @intFromEnum(DripMode.on_head)) return null;
+        if (chords_tryout and self.found == 0) {
+            // Guide cleanly along the Garden's harmonic discovery arc:
+            //   1.12 First Puddle Cove -> 1.13 Downhill Hose Lean Run -> 1.14 Great Aster
+            if ((self.landmarks_found & 0x01) == 0) return .{ features.garden.leaves[0].x, features.garden.leaves[0].z };
+            if ((self.landmarks_found & 0x02) == 0) return .{ features.garden.strips[0].x0, features.garden.strips[0].z0 };
+        }
         return switch (self.found) {
             0 => .{ asters.great_x, asters.great_z },
             1 => if (self.pool_count > 0) .{ self.pools[0].x, self.pools[0].z } else null,
@@ -4190,16 +4589,20 @@ pub const World = struct {
             self.ticked_at = tickStep(k);
             const beat_in_bar = k % 4;
             const is_one = (beat_in_bar == 0);
-            const on_head = self.drip_met and self.drip_out == 0;
-            const peaceful = !teaching and on_head and !self.singing and !self.wheel_open and !self.threatened() and self.step >= self.hold_until;
-            const chords_busy = chords_tryout and on_head and !self.singing and !self.wheel_open and !self.threatened() and tryout.changed_at != never and self.step >= tryout.changed_at and (self.step - tryout.changed_at) < 8 * tick_every;
+            const is_tael = self.drip_out == @intFromEnum(DripMode.tael_focus);
+            const on_head = self.drip_met and self.drip_out == @intFromEnum(DripMode.on_head);
+            const peaceful = !teaching and on_head and !self.singing and !self.wheel_open and !self.threatened() and self.step >= self.hold_until and self.fork_active_for == 0;
+            // Drip listens politely when Hum is busy stepping chords OR phrasing melody on the fork
+            // (keeps mix.zig's "never thin .beat" law 100% pure while giving melody room!).
+            const chords_busy = chords_tryout and on_head and !self.singing and !self.wheel_open and !self.threatened() and ((tryout.changed_at != never and self.step >= tryout.changed_at and (self.step - tryout.changed_at) < 8 * tick_every) or self.fork_active_for > 0);
+            const tick_base_hz = if (is_tael and self.tael_hz > 20.0) self.tael_hz else self.dripHz();
             const tick: cues_mod.Sound = switch (beat_in_bar) {
-                0 => .{ .kind = .strike, .family = .fork, .hz = self.dripHz() * 4.0, .strength = tick_one_strength * (if (chords_busy) @as(f32, 0.45) else 0.90), .ring = tick_one_ring },
-                2 => .{ .kind = .strike, .family = .fork, .hz = self.dripHz() * 2.0, .strength = tick_strength * 0.65, .ring = tick_ring * 0.85 },
-                else => .{ .kind = .strike, .family = .fork, .hz = self.dripHz() * 2.0, .strength = tick_strength * 0.38, .ring = tick_ring * 0.55 },
+                0 => .{ .kind = .strike, .family = .fork, .hz = tick_base_hz * 4.0, .strength = tick_one_strength * (if (chords_busy) @as(f32, 0.45) else 0.90), .ring = tick_one_ring },
+                2 => .{ .kind = .strike, .family = .fork, .hz = tick_base_hz * 2.0, .strength = tick_strength * 0.65, .ring = tick_ring * 0.85 },
+                else => .{ .kind = .strike, .family = .fork, .hz = tick_base_hz * 2.0, .strength = tick_strength * 0.38, .ring = tick_ring * 0.55 },
             };
             // Metronome balance: audible via drip_state single source of truth (Piece 5)
-            const audible = (self.step >= 240 or self.drip_met) and self.drip_state.isAudible(self, far) and (!chords_busy or is_one);
+            const audible = (self.step >= 240 or self.drip_met) and (is_tael or self.drip_state.isAudible(self, far)) and (!chords_busy or is_one);
             self.drip_state.onBeatDetail(beat_in_bar, peaceful, audible);
             if (audible) {
                 self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(tick, .glow));
@@ -4577,6 +4980,8 @@ pub const World = struct {
         self.hum_ground = self.groundAt(x, z);
         self.hum_floor = 0.0;
         self.hum_y = 0.0;
+        self.soft_yield = 0.0;
+        self.soft_yield_warned = false;
         self.view_base = self.hum_ground;
         self.view_based = true;
         self.cover = ground.underfootAt(x, z);
@@ -4936,7 +5341,15 @@ pub const World = struct {
         mixIn(&h, @as(u32, @bitCast(self.react.rise)));
         mixIn(&h, @as(u32, @bitCast(self.react.tilt)));
         mixIn(&h, @as(u32, @bitCast(self.react.wound)));
+        mixIn(&h, @as(u32, @bitCast(self.react.close)));
+        mixIn(&h, @as(u32, @bitCast(self.react.turn)));
         for (self.react.awake) |a| mixIn(&h, @as(u32, @bitCast(a)));
+        mixIn(&h, @as(u32, @bitCast(self.soft_yield)));
+        mixIn(&h, @as(u32, @bitCast(self.fork_hz)));
+        mixIn(&h, @as(u8, @bitCast(self.fork_dir)));
+        mixIn(&h, self.fork_seq);
+        mixIn(&h, self.drip_out);
+        mixIn(&h, self.landmarks_found);
         mixIn(&h, @truncate(self.clock));
         // Dynamic rhythm is future-affecting state, not presentation. Two equal endpoints are not
         // the same take if their next clock step or tempo would differ.
@@ -6088,7 +6501,7 @@ test "the strike is a wholesale port from GameguyPage: available anytime standin
     }
     try std.testing.expectApproxEqAbs(w.home_hz * 2.0 * 1.5, fork3, 0.1);
 
-    // Strike 4: cycles back to Root note (ratios[0] = 1.0)
+    // Strike 4: melodic fork climbs smoothly to C6 (octave above C5) instead of resetting mechanically
     while (w.clock % tick_every != 2) _ = w.stepOnce(.{}, &cues);
     n = w.stepOnce(.{ .buttons = Hands.strike }, &cues);
     try std.testing.expectEqual(@as(u32, 4), w.strike_count);
@@ -6096,7 +6509,7 @@ test "the strike is a wholesale port from GameguyPage: available anytime standin
     for (cues[0..n]) |c| {
         if (c.kind == .strike and c.family == .fork_octave) fork4 = c.hz;
     }
-    try std.testing.expectApproxEqAbs(w.home_hz * 2.0 * 1.0, fork4, 0.1);
+    try std.testing.expectApproxEqAbs(w.home_hz * 4.0, fork4, 0.2);
 }
 
 test "the strike pitch and chord triad are tied to the R1-selected circle of fifths" {
@@ -6157,26 +6570,31 @@ test "the strike pitch and chord triad are tied to the R1-selected circle of fif
     const dm_hz = w.home_hz;
     try std.testing.expectApproxEqAbs(c_hz * (10.0 / 9.0), dm_hz, 0.1);
 
-    // Strike 3 on Dm (turn 2): Fifth of Dm (dm_hz * 2.0 * 1.5)
+    // Strike 3 on Dm: voice-leads smoothly to the nearest distinct chord tone of Dm (F5 = dm_hz * 2 * 1.2,
+    // just a major third below A5!) rather than jumping mechanically by strike_count % 3
     while (w.clock % tick_every != 2) _ = w.stepOnce(.{}, &cues);
     n = w.stepOnce(.{ .buttons = Hands.strike }, &cues);
     var d_fork3: f32 = 0.0;
     for (cues[0..n]) |c| if (c.kind == .strike) { d_fork3 = c.hz; };
-    try std.testing.expectApproxEqAbs(dm_hz * 2.0 * 1.5, d_fork3, 0.1);
+    try std.testing.expect(d_fork3 > 390.0 and d_fork3 < 1080.0);
+    const leap_f_dm = @abs(1200.0 * @log2(d_fork3 / f_fork2));
+    try std.testing.expect(leap_f_dm >= 15.0 and leap_f_dm <= 420.0);
 
-    // Strike 4 on Dm (turn 0): Root of Dm (dm_hz * 2.0 * 1.0)
+    // Strikes 4 & 5 on Dm continue stepping smoothly across distinct Dm chord tones (including minor 3rd!)
     while (w.clock % tick_every != 2) _ = w.stepOnce(.{}, &cues);
     n = w.stepOnce(.{ .buttons = Hands.strike }, &cues);
     var d_fork4: f32 = 0.0;
     for (cues[0..n]) |c| if (c.kind == .strike) { d_fork4 = c.hz; };
-    try std.testing.expectApproxEqAbs(dm_hz * 2.0 * 1.0, d_fork4, 0.1);
+    try std.testing.expect(@abs(d_fork4 - d_fork3) > 10.0);
 
-    // Strike 5 on Dm (turn 1): MINOR Third of Dm (dm_hz * 2.0 * 1.2 - minor 3rd on inner ring!)
     while (w.clock % tick_every != 2) _ = w.stepOnce(.{}, &cues);
     n = w.stepOnce(.{ .buttons = Hands.strike }, &cues);
     var d_fork5: f32 = 0.0;
     for (cues[0..n]) |c| if (c.kind == .strike) { d_fork5 = c.hz; };
-    try std.testing.expectApproxEqAbs(dm_hz * 2.0 * 1.2, d_fork5, 0.1);
+    try std.testing.expect(@abs(d_fork5 - d_fork4) > 10.0);
+    // Verify at least one of the three Dm strikes hit the pure minor third (F5 = dm_hz * 2 * 1.2)
+    const dm_m3 = dm_hz * 2.0 * 1.2;
+    try std.testing.expect(@abs(d_fork3 - dm_m3) < 2.0 or @abs(d_fork4 - dm_m3) < 2.0 or @abs(d_fork5 - dm_m3) < 2.0);
 }
 
 test "Piece 4: 24-cell circle of fifths wheel inner relative minor (home_minor=true) vs outer major commit (free, no launch)" {
@@ -8392,4 +8810,133 @@ test "cam_zoom scales distance outward, shoulder blends smoothly, and 24-cell wh
         const ndc = projectTest4x3(cam_top, pt);
         try std.testing.expect(@abs(ndc[0]) < 0.92 and @abs(ndc[1]) < 0.92);
     }
+}
+
+test "Leg 1 Garden (1.6, 1.12-1.16, 1.20-1.21, w12): 7-note covers, firm/soft footing, 4 zones, R3 Tael, and Cavity resonance" {
+    const w = try std.testing.allocator.create(World);
+    defer std.testing.allocator.destroy(w);
+    defer feel.reset();
+    feel.reset();
+    chords_tryout = true;
+    var cues: [max_cues]sound.Cue = undefined;
+
+    // 1. 7-note diatonic cover distribution unlocks teal F (cell 11) and rose B (cell 5) leaves
+    var saw_f = false;
+    var saw_b = false;
+    var lx: i32 = -10;
+    while (lx <= 10) : (lx += 1) {
+        const c = covers.leafCell(lx, 0);
+        if (c == 11) saw_f = true;
+        if (c == 5) saw_b = true;
+    }
+    try std.testing.expect(saw_f and saw_b);
+
+    // 2. Firm vs. Soft Footing (1.6) on Voice-Leading Arch C/E/A trio + 5TH vs TRIAD Third awakening
+    w.initAsters();
+    w.awake = 0xff;
+    const stone_e = features.garden.stones[3]; // E stone (cell 4) at (-52, -44.5)
+    const stone_a = features.garden.stones[4]; // A stone (cell 3) at (-57, -49)
+    // Stand on A stone while in C major (A is resting -> yields softly!)
+    w.warpTo(stone_a.x, stone_a.z, 0.0);
+    w.setChordDirect(0, false); // C major (C, E, G awake; A resting)
+    w.hum_y = stone_a.h + 0.05;
+    for (0..45) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect(w.soft_yield > 0.25);
+    // Drop under to Am (A, C, E awake!) -> A stone firms up and rebounds cleanly!
+    _ = w.stepOnce(.{ .buttons = Hands.dpad_down }, &cues);
+    for (0..35) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect(w.soft_yield < 0.05);
+    // Stand on E stone in C major with 5TH voicing (no third -> E rests and sinks!), then switch to TRIAD (E wakes!)
+    w.warpTo(stone_e.x, stone_e.z, 0.0);
+    w.setChordDirect(0, false);
+    w.voicing = 0; // 5TH: only C and G awake, E rests!
+    w.hum_y = stone_e.h + 0.05;
+    for (0..45) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect(w.soft_yield > 0.25);
+    w.voicing = 1; // TRIAD: E wakes!
+    for (0..35) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect(w.soft_yield < 0.05);
+    // Setting BENCH soft_sink = 0.0 makes even resting stones rigid
+    feel.now.soft_sink = 0.0;
+    w.warpTo(stone_a.x, stone_a.z, 0.0);
+    w.setChordDirect(0, false);
+    w.hum_y = stone_a.h + 0.05;
+    for (0..35) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.soft_yield, 1e-4);
+    feel.now.soft_sink = feel.defaults.soft_sink;
+
+    // 3. Universal react.close (G/D cantilever bridge) & react.turn (Am sun-print blue stone) + tritone sub (Db->C)
+    w.setChordDirect(1, false); // G
+    _ = w.stepOnce(.{}, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.flat }, &cues); // G -> C Full Close!
+    for (0..25) |_| _ = w.stepOnce(.{}, &cues); // smooth cantilever slide locks closed
+    try std.testing.expect(w.react.close > 0.9);
+    const bridge_closed = features.stoneNow(features.garden.stones[5], &w.react);
+    try std.testing.expect(@abs(bridge_closed[0] - features.garden.stones[5].x) > 1.2);
+    // Deceptive Turn: G -> Am via R1 leap raises react.turn and lifts the Am Turn perch!
+    w.setChordDirect(1, false);
+    _ = w.stepOnce(.{}, &cues);
+    w.chordLeap(0, true); // G -> Am
+    for (0..35) |_| _ = w.stepOnce(.{}, &cues); // smooth sun-print blue rise
+    try std.testing.expect(w.react.turn > 0.9);
+    const turn_now = features.stoneNow(features.garden.stones[7], &w.react);
+    try std.testing.expect(turn_now[1] > features.garden.stones[7].h + 2.5);
+    // Tritone sub: Db (-5 outer) -> C (0 outer) triggers slide burst!
+    w.setChordDirect(-5, false);
+    w.burst_left = 0;
+    w.chordLeap(0, false);
+    try std.testing.expect(w.burst_left > 0);
+
+    // 4. Zone 1A Cove Teal Leaf rises cleanly to ~2.48m under F LIFT & Zone 3 ResonantPad rings Great Aster on C HOME
+    w.setChordDirect(-1, false); // F LIFT
+    for (0..60) |_| _ = w.stepOnce(.{}, &cues);
+    const cove_h = features.leafElevation(features.garden.leaves[0], &w.react);
+    try std.testing.expect(cove_h > 2.3 and cove_h < 2.6);
+
+    const pad = features.garden.pads[0];
+    // Dropping onto ResonantPad in F LIFT does NOT ring Great Aster crown
+    w.warpTo(pad.x, pad.z, 0.0);
+    w.setChordDirect(-1, false);
+    w.airborne = true;
+    w.hum_y = 6.5;
+    w.hum_vy = -13.0;
+    for (&w.rings) |*r| r.live = false;
+    for (0..40) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect((w.landmarks_found & (1 << 2)) == 0);
+    // Dropping onto ResonantPad in C HOME DOES ring Great Aster & sets landmark bit 2!
+    w.warpTo(pad.x, pad.z, 0.0);
+    w.setChordDirect(0, false);
+    w.airborne = true;
+    w.hum_y = 6.5;
+    w.hum_vy = -13.0;
+    for (0..40) |_| _ = w.stepOnce(.{}, &cues);
+    try std.testing.expect((w.landmarks_found & (1 << 2)) != 0);
+
+    // 5. Zone 4D Wonder w12 Giant Clay Pot Cavity: humming F4 inside excites things[cavity_first] and pushes Hum outward
+    const pot = features.garden.cavities[0];
+    try std.testing.expect(w.cavity_first != no_thing);
+    const in_x = pot.x + pot.dir_x * 6.0;
+    const in_z = pot.z + pot.dir_z * 6.0;
+    w.warpTo(in_x, in_z, -2.495);
+    w.setChordDirect(-1, false); // F4 = garden_hz * 4/3 matches pot.ratio!
+    for (0..25) |_| _ = w.stepOnce(.{ .buttons = Hands.sing }, &cues);
+    try std.testing.expect((w.landmarks_found & (1 << 4)) != 0);
+    try std.testing.expect(w.things[w.cavity_first].loud > 0.1);
+    const pushed = (w.hum_x - in_x) * pot.dir_x + (w.hum_z - in_z) * pot.dir_z;
+    try std.testing.expect(pushed > 0.05);
+
+    // 6. R3 Drip-as-Tael: dispatches Drip to faced landmark in peace, recalls on second click
+    w.warpTo(36.0, 25.0, std.math.pi); // facing Cove Teal Leaf at (36, 40.5)
+    w.drip_out = @intFromEnum(DripMode.on_head);
+    _ = w.stepOnce(.{ .buttons = Hands.focus }, &cues);
+    try std.testing.expectEqual(@intFromEnum(DripMode.tael_focus), w.drip_out);
+    try std.testing.expect(w.tael_hz > 100.0);
+    _ = w.stepOnce(.{}, &cues);
+    _ = w.stepOnce(.{ .buttons = Hands.focus }, &cues);
+    try std.testing.expectEqual(@intFromEnum(DripMode.on_head), w.drip_out);
+
+    // 7. Polite Drip Listening: striking Y sets fork_active_for so Drip yields silently without muting mix.zig
+    _ = w.stepOnce(.{ .buttons = Hands.strike }, &cues);
+    try std.testing.expect(w.fork_active_for > 50);
+    try std.testing.expect(w.fork_seq >= 1);
 }

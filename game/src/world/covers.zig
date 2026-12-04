@@ -183,12 +183,12 @@ pub fn leafAt(cx: i32, cz: i32) ?Leaf {
     };
 }
 
-/// Which of the garden's five notes a fallen leaf rings when it is stepped on, and its colour.
+/// Which of the garden's seven diatonic notes a fallen leaf rings when stepped on, and its colour.
 pub fn leafNote(cx: i32, cz: i32) u8 {
-    return @intCast(ground.hash32(cx, cz, 23) % 5);
+    return @intCast(ground.hash32(cx, cz, 23) % 7);
 }
 pub fn leafCell(cx: i32, cz: i32) u8 {
-    return ground.five_cells[leafNote(cx, cz)];
+    return ground.seven_cells[leafNote(cx, cz)];
 }
 
 /// A leaf's outline, round it in order: a tip, three points down one side, the other tip, three
@@ -223,10 +223,10 @@ pub fn leafShape(leaf: Leaf, up: f32, sink: *form.Sink) void {
     sink.plate(&flat, leaf_thick);
 }
 
-/// The colour of a body on the ground: its note is one of the garden's five, by its own number.
+/// The colour of a body on the ground: its note is one of the garden's seven, by its own number.
 /// A pebble has none.
 pub fn cellOf(b: Body) u8 {
-    return if (b.kind == .pebble) 255 else ground.five_cells[b.s % 5];
+    return if (b.kind == .pebble) 255 else ground.seven_cells[b.s % 7];
 }
 
 /// Whether a place is on the leaf: inside the oval its outline makes.

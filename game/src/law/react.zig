@@ -45,6 +45,14 @@ pub const State = struct {
     tilt_v: f32 = 0.0,
     /// What the lean has stored: nought to one.
     wound: f32 = 0.0,
+    /// Universal Full-Close lock wave (0 -> 1 on full close / secondary dominant / tritone sub,
+    /// holding briefly then easing back). Drives cantilevered & closing bridges across lands.
+    close: f32 = 0.0,
+    close_hold: u16 = 0,
+    /// Universal Deceptive-Turn reveal wave (0 -> 1 on deceptive G -> Am / lean -> rel-minor turn,
+    /// holding briefly then easing back). Drives hidden sun-print blue reveals across lands.
+    turn: f32 = 0.0,
+    turn_hold: u16 = 0,
 };
 
 /// One step of the world. `standings` is what every colour is to the chord now; `axis` is whether
@@ -68,6 +76,26 @@ pub fn step(s: *State, standings: *const [12]Standing, axis: wheel.Axis, way: mu
         s.wound = 0.0;
     } else {
         s.wound = 0.0;
+    }
+    if (way == .full_close) {
+        s.close_hold = 360; // ~6 s lock window for bridges & arches (including secondary dominants into lean!)
+    }
+    if (way == .turn) {
+        s.turn_hold = 480; // ~8 s reveal window for deceptive Turn geometry
+    }
+    if (s.close_hold > 0) {
+        s.close_hold -= 1;
+        s.close += (1.0 - s.close) * 0.16;
+    } else {
+        s.close *= 0.96;
+        if (s.close < 0.002) s.close = 0.0;
+    }
+    if (s.turn_hold > 0) {
+        s.turn_hold -= 1;
+        s.turn += (1.0 - s.turn) * 0.10;
+    } else {
+        s.turn *= 0.97;
+        if (s.turn < 0.002) s.turn = 0.0;
     }
     const tilt_to: f32 = if (axis == .lean) f.tilt_full * (1.0 + f.wind_more * s.wound) else 0.0;
     s.tilt_v += (tilt_to - s.tilt) * feel.tilt_spring;
@@ -190,4 +218,20 @@ test "a thing with no note is never moved" {
     try approx(@as(f32, 0.0), d[1], 1e-9);
     try approx(@as(f32, 0.0), d[2], 1e-9);
     _ = axisOf(0);
+}
+
+test "universal full-close and deceptive-turn envelopes rise, hold, and decay cleanly" {
+    var s = State{};
+    const home = standingsOf(music.Ring.home);
+    step(&s, &home, .hold, .full_close);
+    for (0..30) |_| step(&s, &home, .hold, .none);
+    try expect(s.close > 0.95);
+    for (0..500) |_| step(&s, &home, .hold, .none);
+    try expect(s.close < 0.01);
+
+    step(&s, &home, .hold, .turn);
+    for (0..40) |_| step(&s, &home, .hold, .none);
+    try expect(s.turn > 0.95);
+    for (0..650) |_| step(&s, &home, .hold, .none);
+    try expect(s.turn < 0.01);
 }

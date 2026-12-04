@@ -218,12 +218,16 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
         near.line(base, tip, 1.5, top_body, stalk_col);
         mid.line(base, tip, 1.1, top_body, stalk_col);
     }
+    const bell_reacts = (react.Reacts{ .rise = 3, .tilt = 0 }).byte();
     for (p.bells[0..p.bell_n], 0..) |bell, j| {
         const body = thing_body + first + asters.segments + @as(u32, @intCast(j));
         const bell_cell: u8 = @intCast(colour.fifthsFrom(world_mod.garden_hz, bell.hz));
         near.cell = bell_cell;
+        near.reacts = bell_reacts;
         mid.cell = bell_cell;
+        mid.reacts = bell_reacts;
         far.cell = bell_cell;
+        far.reacts = bell_reacts;
         const tint = colour.ofNote(world_mod.garden_hz, bell.hz);
         const bright = col8(tint, 1.0);
         const soft = col8(tint, 0.6);
@@ -449,19 +453,23 @@ fn clover(x: f32, z: f32, s: u32, out: Out) void {
     const turn = unit01(s *% 69069) * 6.2831853;
     // its stalk leans as the rules say it does: what stops Hum is this same line
     const top = covers.cloverTop(x, z, s);
-    out.line(.{ x, 0.0, z }, top, 1.0, rib);
+    var stalk_out = out;
+    stalk_out.of(out.cell, (react.Reacts{ .rise = 0, .tilt = 4 }).byte());
+    stalk_out.line(.{ x, 0.0, z }, top, 1.0, rib);
+    var roof_out = out;
+    roof_out.of(out.cell, (react.Reacts{ .rise = 2, .tilt = 4 }).byte());
     for (0..3) |k| {
         const a = turn + @as(f32, @floatFromInt(k)) * 2.0943951;
         const far = V{ top[0] + @cos(a) * r * 1.9, tall - r * 0.18, top[2] + @sin(a) * r * 1.9 };
         const left = V{ top[0] + @cos(a - 0.62) * r * 1.25, tall + r * 0.10, top[2] + @sin(a - 0.62) * r * 1.25 };
         const right = V{ top[0] + @cos(a + 0.62) * r * 1.25, tall + r * 0.10, top[2] + @sin(a + 0.62) * r * 1.25 };
-        out.line(top, left, 1.2, tint);
-        out.line(left, far, 1.2, tint);
-        out.line(far, right, 1.2, tint);
-        out.line(right, top, 1.2, tint);
-        out.line(top, far, 0.9, rib);
-        out.tri(top, left, far);
-        out.tri(top, far, right);
+        roof_out.line(top, left, 1.2, tint);
+        roof_out.line(left, far, 1.2, tint);
+        roof_out.line(far, right, 1.2, tint);
+        roof_out.line(right, top, 1.2, tint);
+        roof_out.line(top, far, 0.9, rib);
+        roof_out.tri(top, left, far);
+        roof_out.tri(top, far, right);
     }
 }
 

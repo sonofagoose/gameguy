@@ -50,12 +50,21 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         const ba = w.drip_state.beat_accent;
 
         // Unmistakable visual contrast: dim flat twilight droplet when asleep vs bright
-        // luminous aqua (warming gently with tempo 70->120 BPM) + beat crown halo when awake
+        // luminous aqua (warming gently with tempo 70->120 BPM) + subtle wordless teal/lime
+        // hint lean near Zones 1 & 2 (1.12 Lift / 1.13 Lean)
         const sleep_breath = if (is_asleep) @sin(@as(f32, @floatFromInt(w.clock)) * 0.04) * 0.05 else 0.0;
-        const awake_rgb = [3]f32{
+        const hint_lean: f32 = if (w.drip_out == 0 and !is_asleep) @floatFromInt(w.drip_hint_lean) else 0.0;
+        const base_awake = [3]f32{
             0.16 + 0.26 * e_vis + 0.18 * bp * ba,
             0.84 + 0.12 * e_vis + 0.04 * bp,
             0.78 + 0.06 * e_vis + 0.10 * bp * ba,
+        };
+        const hint_rgb = if (hint_lean < 0.0) [3]f32{ 0.18, 0.90, 0.80 } else [3]f32{ 0.78, 0.96, 0.30 };
+        const hint_mix: f32 = if (hint_lean != 0.0) 0.40 else 0.0;
+        const awake_rgb = [3]f32{
+            base_awake[0] * (1.0 - hint_mix) + hint_rgb[0] * hint_mix,
+            base_awake[1] * (1.0 - hint_mix) + hint_rgb[1] * hint_mix,
+            base_awake[2] * (1.0 - hint_mix) + hint_rgb[2] * hint_mix,
         };
         const asleep_rgb = [3]f32{ 0.10, 0.42, 0.46 };
         const alpha: f32 = if (is_asleep) 0.42 + sleep_breath else std.math.clamp(0.92 + 0.08 * bp, 0.0, 1.0);
@@ -86,9 +95,9 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             const r0 = 0.21 * narrow0 * sxz;
             const r1 = 0.21 * narrow1 * sxz;
 
-            // Cozy resting side droop when asleep vs upright dynamic tilt when awake
-            const curl0 = if (is_asleep and s0 > 0.45) (s0 - 0.45) * 0.16 else 0.0;
-            const curl1 = if (is_asleep and s1 > 0.45) (s1 - 0.45) * 0.16 else 0.0;
+            // Cozy resting side droop when asleep vs subtle wordless hint lean when pointing Lift/Lean
+            const curl0 = if (is_asleep and s0 > 0.45) (s0 - 0.45) * 0.16 else if (hint_lean != 0.0 and s0 > 0.0) hint_lean * s0 * 0.14 else 0.0;
+            const curl1 = if (is_asleep and s1 > 0.45) (s1 - 0.45) * 0.16 else if (hint_lean != 0.0 and s1 > 0.0) hint_lean * s1 * 0.14 else 0.0;
 
             const y0 = base_y + 0.20 * s0 * tall0;
             const y1 = base_y + 0.20 * s1 * tall1;
@@ -143,6 +152,36 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                     .half_width = 1.1 + 0.7 * ba * bp,
                     .body = 0.0,
                     .col = halo_col,
+                };
+                n += 1;
+            }
+        }
+        // Drip-as-Tael focus pulse ring (R3 lock-on: DripMode.tael_focus == 3)
+        if (w.drip_out == 3 and n + 16 <= out.len) {
+            const tael_rgb = if (w.tael_hz > 1.0) colour.ofNote(w.day_hz, w.tael_hz) else teal;
+            const tr = 0.65 + 0.22 * bp;
+            const t_col = col8(tael_rgb, 0.72 + 0.28 * bp);
+            for (0..12) |k| {
+                const ta0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 12.0);
+                const ta1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 12.0);
+                out[n] = .{
+                    .a = .{ drip.x + tr * @cos(ta0), base_y + 0.10, drip.z + tr * @sin(ta0) },
+                    .b = .{ drip.x + tr * @cos(ta1), base_y + 0.10, drip.z + tr * @sin(ta1) },
+                    .half_width = 1.5 + 0.5 * bp,
+                    .body = 0.0,
+                    .col = t_col,
+                };
+                n += 1;
+            }
+            // Four crisp cardinal ticks pointing inward at the locked landmark/knot
+            for (0..4) |k| {
+                const a = @as(f32, @floatFromInt(k)) * (std.math.pi * 0.5);
+                out[n] = .{
+                    .a = .{ drip.x + (tr + 0.14) * @cos(a), base_y + 0.10, drip.z + (tr + 0.14) * @sin(a) },
+                    .b = .{ drip.x + (tr + 0.46) * @cos(a), base_y + 0.10, drip.z + (tr + 0.46) * @sin(a) },
+                    .half_width = 1.6,
+                    .body = 0.0,
+                    .col = t_col,
                 };
                 n += 1;
             }

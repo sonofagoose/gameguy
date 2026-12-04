@@ -13,6 +13,7 @@ const World = world_mod.World;
 const music = @import("../music/music.zig");
 const standing = @import("../law/standing.zig");
 const react = @import("../law/react.zig");
+const feel = @import("../feel.zig");
 const land = world_mod.land;
 
 /// How Hum voices chords (cycled with D-pad Left / Right).
@@ -197,18 +198,243 @@ pub fn chordVoicing(day_hz: f32, from: music.wheel.Cell, to: music.wheel.Cell, m
     return out;
 }
 
-/// Classify a transition between any two cells on the 24-cell Circle of Fifths.
+/// Classify a transition between any two cells on the 24-cell Circle of Fifths (day-agnostic).
 pub fn changeWay(d: music.Day, from: music.wheel.Cell, to: music.wheel.Cell) music.change.Way {
     if (from.ring == to.ring and from.at == to.at) return .none;
-    if (from.at == to.at and from.ring != to.ring) return .turn;
     const df = music.wheel.steps(d.land(), from.at);
     const dt_step = music.wheel.steps(d.land(), to.at);
+    // Deceptive Turn: stepping from home's lean (G) into home's relative minor (Am), or direct ring flip
+    if (from.ring == .outer and df == 1 and to.ring == .inner and dt_step == 0) return .turn;
+    if (from.at == to.at and from.ring != to.ring) return .turn;
     if (from.ring == to.ring) {
         if (df == 1 and dt_step == 0) return .full_close;
         if (df == -1 and dt_step == 0) return .amen;
         if (music.wheel.steps(to.at, from.at) == 1) return .long_way;
+    } else if (music.wheel.steps(to.at, from.at) == 1) {
+        // Cross-ring falling fifths (e.g. Em -> Am -> Dm -> G -> C, or D -> G)
+        return .long_way;
     }
     return .none;
+}
+
+/// Whether `from -> to` is a sharpward secondary dominant resolution (design/the-game.md:
+/// D -> G, A -> Dm, E -> Am, B -> Em — any sharpward major cell leaning on the sunlit chord
+/// one fifth flatward of it). Day-key agnostic across all 12 lands.
+pub fn isSecondaryDominant(d: music.Day, from: music.wheel.Cell, to: music.wheel.Cell) bool {
+    if (from.ring != .outer) return false;
+    const df = music.wheel.steps(d.land(), from.at);
+    if (df < 2 or df > 5) return false; // D (+2), A (+3), E (+4), B (+5) on Day C
+    if (!d.face(to).awake()) return false;
+    // Target's root cell must sit one fifth flatward of `from.at`!
+    // Outer cells have root at `to.at`; inner minor cells have root at `(to.at + 3) % 12`.
+    const to_root_cell: u4 = if (to.ring == .outer) to.at else @intCast((@as(u8, to.at) + 3) % 12);
+    return music.wheel.steps(to_root_cell, from.at) == 1;
+}
+
+/// Whether `from -> to` is a tritone-substitution slide home (design/the-game.md:
+/// D♭ -> C, sharing the restless B/F pair with G7). Day-key agnostic.
+pub fn isTritoneSub(d: music.Day, from: music.wheel.Cell, to: music.wheel.Cell) bool {
+    if (d.face(to) != .home) return false;
+    if (from.ring != .outer) return false;
+    const df = music.wheel.steps(d.land(), from.at);
+    // D♭ sits 5 fifths flatward (-5) of C (and F#/G♭ sits at ±6 tritone from C)
+    return df == -5 or df == 6 or df == -6;
+}
+
+/// Borrowed flatward weather atmosphere (design/the-game.md, "Outside the key"):
+/// B♭ (-2), E♭ (-3), A♭ (-4), D♭ (-5) bring subtle tinted weather shimmer (`r, g, b, strength`).
+pub fn borrowedWeather(d: music.Day, cur: music.wheel.Cell) [4]f32 {
+    if (cur.ring != .outer) return .{ 0.0, 0.0, 0.0, 0.0 };
+    const dist = music.wheel.steps(d.land(), cur.at);
+    return switch (dist) {
+        -2 => .{ 0.28, 0.72, 0.85, 0.35 }, // B♭: cool cyan mist
+        -3 => .{ 0.25, 0.56, 0.92, 0.45 }, // E♭: azure rain air
+        -4 => .{ 0.32, 0.44, 0.90, 0.52 }, // A♭: deep blue dusk
+        -5 => .{ 0.54, 0.38, 0.88, 0.58 }, // D♭: twilight violet
+        else => .{ 0.0, 0.0, 0.0, 0.0 },
+    };
+}
+
+/// Physical movement/body scale for the active chord, supporting both canonical models on Pause BENCH
+/// (ROADMAP 1.20): Six Bodies + Square Axes (`elevator == false`) vs Harmonic Elevator (`true`).
+pub const BodyFeel = struct {
+    lift_pull: f32 = 1.0,
+    speed_mul: f32 = 1.0,
+    slide_drag: f32 = 1.0,
+    strike_mul: f32 = 1.0,
+};
+
+pub fn bodyScale(d: music.Day, cur: music.wheel.Cell, elevator: bool) BodyFeel {
+    const f = feel.now;
+    if (elevator) {
+        // Harmonic Elevator (the-wormhole.md Part 2): flatward lifts floor-by-floor; sharpward pulls
+        const dist = music.wheel.steps(d.land(), cur.at);
+        if (dist < 0) {
+            // Flatward: progressively lighter (F=-1 .. Db=-5)
+            const k: f32 = @floatFromInt(-dist);
+            const pull = std.math.clamp(1.0 - (1.0 - f.lift_pull) * (0.72 + 0.14 * k), 0.32, 1.0);
+            return .{ .lift_pull = pull, .speed_mul = 1.0 + 0.03 * k, .slide_drag = if (cur.ring == .inner) 0.65 else 1.0, .strike_mul = 1.0 };
+        } else if (dist > 0) {
+            // Sharpward: progressively faster / more pulling (G=+1 .. F#=+6)
+            const k: f32 = @floatFromInt(@min(dist, 5));
+            const sp = 1.0 + (f.lean_speed - 1.0) * (0.78 + 0.12 * k);
+            return .{ .lift_pull = 1.0 + 0.04 * k, .speed_mul = sp, .slide_drag = 1.0, .strike_mul = 1.0 + 0.08 * k };
+        }
+        return .{ .strike_mul = if (cur.ring == .inner) 1.05 else 1.0 };
+    }
+    // Six Bodies + Square Axes (design/the-game.md & the-wormhole.md Part 2)
+    return switch (d.face(cur)) {
+        .floats => .{ .lift_pull = f.lift_pull },
+        .home => .{},
+        .leans => .{ .speed_mul = f.lean_speed },
+        .runs => .{ .lift_pull = 0.85, .speed_mul = 1.12, .slide_drag = 0.45 }, // Dm: slides smoothly
+        .remembers => .{ .speed_mul = 0.94 }, // Am: small and close
+        .aches => .{ .speed_mul = 1.06, .strike_mul = 1.35 }, // Em: hits hard
+        .asleep => switch (d.axis(cur)) {
+            .lift => .{ .lift_pull = @min(0.82, f.lift_pull + 0.18) },
+            .lean => .{ .speed_mul = 1.0 + (f.lean_speed - 1.0) * 0.72, .strike_mul = 1.15 },
+            .hold => .{},
+        },
+    };
+}
+
+/// Preview brightness array for the live Garden while holding R1 over `hover` (ROADMAP 1.21):
+/// shared overlapping tones shine 1.0 (solid bridge footing!), newly entering tones shimmer 0.55,
+/// and departing tones dim to 0.15.
+pub fn wormholePreview(w: *const World, hover: music.wheel.Cell) [12]f32 {
+    const d = day(w);
+    const v = voice(w);
+    const cur_cols = d.chordOn(cell(w)).plain(v).colours();
+    const hov_cols = d.chordOn(hover).plain(v).colours();
+    var out: [12]f32 = @splat(0.0);
+    for (0..12) |i| {
+        const bit = music.wheel.colour(@intCast(i));
+        const in_cur = (cur_cols & bit) != 0;
+        const in_hov = (hov_cols & bit) != 0;
+        out[i] = if (in_cur and in_hov) 1.0 else if (in_hov) 0.55 else if (in_cur) 0.15 else 0.0;
+    }
+    return out;
+}
+
+/// Stateless voice-led melodic fork pitch chooser (ROADMAP 1.16: "The fork is the tune").
+/// Shared identically between `world.strike()` and `dark.zig`'s audio-thread pre-strike.
+pub const ForkStep = struct { hz: f32, dir: i8 };
+
+pub fn nextForkHz(
+    day_hz: f32,
+    cur: music.wheel.Cell,
+    mode: VoicingMode,
+    last_hz: f32,
+    last_cell: music.wheel.Cell,
+    last_dir: i8,
+    hum_vy: f32,
+    motion_mode: bool,
+) ForkStep {
+    const d = music.Day{};
+    const v = if (mode == .open_5th) music.Voice.open_fifths else music.Voice.warm;
+    const mem = d.chordOn(cur).plain(v);
+    const lo = day_hz * 1.5;
+    const hi = day_hz * 4.1;
+
+    // Collect every rational chord tone in the clear mono-speaker fork register `[lo, hi]`, sorted ascending.
+    var cands: [16]f32 = undefined;
+    var n: usize = 0;
+    for (0..mem.n) |i| {
+        var f: f32 = @floatCast(mem.notes[i].hz(day_hz));
+        while (f < lo) f *= 2.0;
+        while (f > hi) f *= 0.5;
+        while (f * 0.5 >= lo) f *= 0.5;
+        while (f <= hi and n < cands.len) : (f *= 2.0) {
+            if (f >= lo) {
+                // avoid exact duplicates
+                var dup = false;
+                for (cands[0..n]) |ex| {
+                    if (@abs(ex - f) < 0.5) dup = true;
+                }
+                if (!dup) {
+                    cands[n] = f;
+                    n += 1;
+                }
+            }
+        }
+    }
+    if (n == 0) return .{ .hz = day_hz * 2.0, .dir = 1 };
+    // insertion sort ascending
+    for (1..n) |i| {
+        const key = cands[i];
+        var j = i;
+        while (j > 0 and cands[j - 1] > key) : (j -= 1) cands[j] = cands[j - 1];
+        cands[j] = key;
+    }
+
+    // First strike ever: anchor cleanly on the chord's own tonic in `[1.75, 3.5] * day_hz` (523.25 Hz on C).
+    if (last_hz <= 1.0) {
+        var root = cellHz(day_hz, cur) * 2.0;
+        while (root < day_hz * 1.75) root *= 2.0;
+        while (root > day_hz * 3.55) root *= 0.5;
+        return .{ .hz = root, .dir = 1 };
+    }
+
+    // Motion candidate (BENCH A/B): rising Hum steps strictly up; falling Hum steps strictly down.
+    if (motion_mode and @abs(hum_vy) > 0.5) {
+        if (hum_vy > 0.5) {
+            for (cands[0..n]) |f| {
+                if (f > last_hz * 1.015) return .{ .hz = f, .dir = 1 };
+            }
+            return .{ .hz = cands[n - 1], .dir = -1 };
+        } else {
+            var idx: usize = n;
+            while (idx > 0) {
+                idx -= 1;
+                if (cands[idx] < last_hz / 1.015) return .{ .hz = cands[idx], .dir = -1 };
+            }
+            return .{ .hz = cands[0], .dir = 1 };
+        }
+    }
+
+    const same_cell = cur.ring == last_cell.ring and cur.at == last_cell.at;
+    const dir: i8 = if (last_dir < 0) -1 else 1;
+    if (same_cell) {
+        // Same chord: glide cleanly to the next adjacent chord tone along `dir`, turning at bounds.
+        if (dir > 0) {
+            for (cands[0..n]) |f| {
+                if (f > last_hz * 1.015) return .{ .hz = f, .dir = 1 };
+            }
+            // Hit ceiling: turn back downward
+            var idx: usize = n;
+            while (idx > 0) {
+                idx -= 1;
+                if (cands[idx] < last_hz / 1.015) return .{ .hz = cands[idx], .dir = -1 };
+            }
+            return .{ .hz = cands[0], .dir = 1 };
+        } else {
+            var idx: usize = n;
+            while (idx > 0) {
+                idx -= 1;
+                if (cands[idx] < last_hz / 1.015) return .{ .hz = cands[idx], .dir = -1 };
+            }
+            // Hit floor: turn back upward
+            for (cands[0..n]) |f| {
+                if (f > last_hz * 1.015) return .{ .hz = f, .dir = 1 };
+            }
+            return .{ .hz = cands[n - 1], .dir = -1 };
+        }
+    }
+
+    // Chord changed: pick the nearest distinct chord tone in log-pitch (`|cents| >= 15`)!
+    var best_hz = cands[0];
+    var best_dist: f32 = std.math.floatMax(f32);
+    for (cands[0..n]) |f| {
+        const cents = @abs(1200.0 * @log2(f / last_hz));
+        if (cents < 15.0) continue; // skip exact unison so every strike moves melodically
+        if (cents < best_dist) {
+            best_dist = cents;
+            best_hz = f;
+        }
+    }
+    if (best_dist == std.math.floatMax(f32)) best_hz = cands[0];
+    const next_dir: i8 = if (best_hz >= last_hz) 1 else -1;
+    return .{ .hz = best_hz, .dir = next_dir };
 }
 
 /// What every colour is to the active chord now. `was` is the previous cell if it just changed.
@@ -231,7 +457,8 @@ pub fn step(w: *World) void {
         .at = @intCast(@mod(@as(i32, w.react_k), 12)),
     };
     const changed = w.react_k != w.home_k or w.react_minor != w.home_minor;
-    const way = if (changed) changeWay(d, prev, cur) else .none;
+    var way = if (changed) changeWay(d, prev, cur) else .none;
+    if (changed and (isSecondaryDominant(d, prev, cur) or isTritoneSub(d, prev, cur))) way = .full_close;
     const all = standings(w, if (changed) prev else null);
     react.step(&w.react, &all, d.axis(cur), way);
     w.react_k = w.home_k;
@@ -303,4 +530,57 @@ test "24-cell Circle of Fifths: pure tuning, triad voice-leading (C<->Am keeps 2
         const v = chordVoicing(c_hz, c_maj, c, .triad);
         try expectEqual(@as(u8, 3), v.n);
     }
+}
+
+test "Step 1.16 melodic fork voice-leads smoothly across chords, respects 5TH/TRIAD, and supports MOTION mode" {
+    const c_hz: f32 = 261.63;
+    const c_maj = music.wheel.Cell{ .ring = .outer, .at = 0 };
+    const f_maj = music.wheel.Cell{ .ring = .outer, .at = 11 };
+    const g_maj = music.wheel.Cell{ .ring = .outer, .at = 1 };
+    const a_min = music.wheel.Cell{ .ring = .inner, .at = 0 };
+    const d_min = music.wheel.Cell{ .ring = .inner, .at = 11 };
+    const e_min = music.wheel.Cell{ .ring = .inner, .at = 1 };
+
+    // 1. Open-5th mode emits ONLY roots and fifths (never the third E5 = 654 Hz on C)
+    const s = nextForkHz(c_hz, c_maj, .open_5th, 0.0, c_maj, 1, 0.0, false);
+    try approx(c_hz * 2.0, s.hz, 0.1); // C5 = 523.25 Hz
+    const s2 = nextForkHz(c_hz, c_maj, .open_5th, s.hz, c_maj, s.dir, 0.0, false);
+    try approx(c_hz * 3.0, s2.hz, 0.1); // G5 = 784.89 Hz (skipped E5!)
+
+    // 2. Triad mode includes the pure major third (E5 = 654.08 Hz) and voice-leads smoothly across chords
+    var cur_hz: f32 = 0.0;
+    var cur_dir: i8 = 1;
+    var prev_cell = c_maj;
+    const prog = [_]music.wheel.Cell{ c_maj, c_maj, f_maj, g_maj, a_min, d_min, e_min, c_maj };
+    for (prog, 0..) |target, idx| {
+        const fk = nextForkHz(c_hz, target, .triad, cur_hz, prev_cell, cur_dir, 0.0, false);
+        if (idx > 0) {
+            const leap_cents = @abs(1200.0 * @log2(fk.hz / cur_hz));
+            try expect(leap_cents >= 15.0 and leap_cents <= 420.0);
+        }
+        cur_hz = fk.hz;
+        cur_dir = fk.dir;
+        prev_cell = target;
+    }
+
+    // 3. MOTION mode steps strictly upward while rising and strictly downward while falling
+    const up1 = nextForkHz(c_hz, c_maj, .triad, 523.25, c_maj, 1, 4.0, true);
+    try expect(up1.hz > 523.25 * 1.15);
+    const dn1 = nextForkHz(c_hz, c_maj, .triad, up1.hz, c_maj, up1.dir, -4.0, true);
+    try expect(dn1.hz < up1.hz / 1.15);
+
+    // 4. Master harmony classifiers & body models are day-key agnostic
+    const d_c = music.Day{};
+    const d_maj = music.wheel.Cell{ .ring = .outer, .at = 2 };
+    const e_maj = music.wheel.Cell{ .ring = .outer, .at = 4 };
+    const db_maj = music.wheel.Cell{ .ring = .outer, .at = 7 };
+    try expect(isSecondaryDominant(d_c, d_maj, g_maj));
+    try expect(isSecondaryDominant(d_c, e_maj, a_min));
+    try expect(!isSecondaryDominant(d_c, g_maj, c_maj));
+    try expect(isTritoneSub(d_c, db_maj, c_maj));
+    try expectEqual(music.change.Way.turn, changeWay(d_c, g_maj, a_min));
+
+    const elev_f = bodyScale(d_c, f_maj, true);
+    const elev_bb = bodyScale(d_c, .{ .ring = .outer, .at = 10 }, true);
+    try expect(elev_bb.lift_pull < elev_f.lift_pull); // further flatward is lighter on Elevator
 }

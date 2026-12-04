@@ -95,6 +95,12 @@ pub const Table = struct {
     cam_zoom: f32 = 1.0,
     /// Subtle right-shoulder camera offset in metres during 3D walking (0.42m TotK vs 0.0m center).
     cam_shoulder: f32 = 0.42,
+    /// Soft footing give speed (m/s) when standing on a resting chord-tagged surface (1.2 vs 0.0 rigid).
+    soft_sink: f32 = 1.2,
+    /// Melodic Y-fork mode (ROADMAP 1.16): 0.0 = NEAR (voice-led), 1.0 = MOTN (rise/fall with Hum).
+    fork_melody: f32 = 0.0,
+    /// Chord body physics model (ROADMAP 1.20): 0.0 = 6BOD (six bodies + square axes), 1.0 = ELEV (elevator).
+    body_mode: f32 = 0.0,
 };
 
 pub const defaults = Table{};
