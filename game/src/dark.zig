@@ -715,9 +715,9 @@ const Pad = struct {
             .right = sdl.GameControllerGetButton(handle, c.SDL_CONTROLLER_BUTTON_DPAD_RIGHT) != 0 or lx > 75,
             .tab_prev = sdl.GameControllerGetButton(handle, c.SDL_CONTROLLER_BUTTON_LEFTSHOULDER) != 0,
             .tab_next = sdl.GameControllerGetButton(handle, c.SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) != 0,
-            .confirm = self.faces.down(handle, .bottom),
+            .confirm = self.faces.down(handle, .right),
             .reset = self.faces.down(handle, .left),
-            .close = self.faces.down(handle, .right),
+            .close = self.faces.down(handle, .bottom),
         };
     }
 };

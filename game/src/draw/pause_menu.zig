@@ -470,9 +470,9 @@ pub const State = struct {
 
         // Footer controls
         const hint: []const u8 = switch (self.tab) {
-            .status => "L1/R1 TAB   B TOGGLE HUD   START RESUME",
-            .bench => "L1/R1 TAB  L/R TUNE  B ACT/AB  Y RESET  START RESUME",
-            .arena => "L1/R1 TAB  L/R PICK  B RUN  START RESUME",
+            .status => "L1/R1 TAB   A TOGGLE HUD   B/START RESUME",
+            .bench => "L1/R1 TAB  L/R TUNE  A ACT/AB  Y RESET  B/START RESUME",
+            .arena => "L1/R1 TAB  L/R PICK  A RUN  B/START RESUME",
             .songbook => "",
         };
         putLine(words, 24.0, sk.h - 24.0, 0.78, .{ bone[0], bone[1], bone[2], 0.72 }, hint);
@@ -774,10 +774,10 @@ fn drawArena(self: *const State, sk: *songbook.Sketch, words: *room.Type, w: *co
             0 => std.fmt.bufPrint(&buf, "< {s} >", .{landmarks[self.arena_warp].name}) catch "",
             1 => std.fmt.bufPrint(&buf, "< {s} >", .{world_mod.harmony.cellName(w.homeCell())}) catch "",
             2 => std.fmt.bufPrint(&buf, "< {s} >", .{daylightLabel(self.arena_day)}) catch "",
-            3 => "[ B TO RESET ]",
+            3 => "[ A TO RESET ]",
             4 => if (tel.without_trail) "[ OFF ]" else "[ ON  ]",
             5 => if (tel.without_ground) "[ OFF ]" else "[ ON  ]",
-            else => "[ B TO SNAP  ]",
+            else => "[ A TO SNAP  ]",
         };
         const vcol: [4]f32 = switch (idx) {
             4 => if (tel.without_trail) .{ warn_col[0], warn_col[1], warn_col[2], 1.0 } else .{ green[0], green[1], green[2], 1.0 },
@@ -789,7 +789,7 @@ fn drawArena(self: *const State, sk: *songbook.Sketch, words: *room.Type, w: *co
 
     // Extra orientation note at bottom of Arena panel
     const lm = landmarks[self.arena_warp];
-    const info = std.fmt.bufPrint(&buf, "Selected warp target: ({d:.0}, {d:.0})  |  press B to jump & resume", .{ lm.x, lm.z }) catch "";
+    const info = std.fmt.bufPrint(&buf, "Selected warp target: ({d:.0}, {d:.0})  |  press A to jump & resume", .{ lm.x, lm.z }) catch "";
     putLine(words, lx, 412.0, 0.78, .{ bone[0], bone[1], bone[2], 0.72 }, info);
 }
 
