@@ -57,8 +57,8 @@ On 2026-11-26 Morgan said of those three documents: "this is absolutely 100% the
 - Three cores for the game; the fourth takes the storage interrupts.
 - One core renders about 2,100 overtones in half a 2.67 ms sound buffer.
 - Each render pass costs a fixed amount: three passes at most.
-- Build against the purple (unit 164). It throttles harder. It is JJ's.
-- Never touch the black (unit 134) while Morgan is testing on it.
+- Develop and measure day-to-day on the **black (unit 134, `10.36.134.1`, `r36s-cradle` `5.10.252`)**; keep a **15% CPU thermal headroom** margin against the **purple (unit 164, JJ's stable player unit)**, which throttles harder under sustained load.
+- Never push unproven dev builds onto JJ's purple (unit 164) without Morgan's explicit go-ahead.
 - Never switch a port's 5 V on with a computer on that port.
 
 ## Commands
@@ -67,10 +67,10 @@ On 2026-11-26 Morgan said of those three documents: "this is absolutely 100% the
 game/build.sh                                         # tests, laptop build, handheld build, pack
 game/build.sh dev                                     # the laptop build only
 game/build.sh handheld                                # the handheld build only, into game/dist/
-probe/tools/r36s.sh list                              # which handhelds are connected
-probe/tools/r36s.sh push 164 game/dist/ports/ /roms/ports/
-probe/tools/r36s.sh run 164 /roms/ports/Gameguy.sh    # run it on the handheld's screen
-probe/tools/r36s.sh pull 164 /roms/ports/gameguy/results/ game/results/
+../r36s-cradle/tools/cradle-host list                              # which handhelds are connected
+game/build.sh push                                                 # build & push Gameguy to Black 134 (/opt/cradle/apps/)
+../r36s-cradle/tools/cradle-host run 134 /opt/cradle/apps/Gameguy.sh # run it on Black 134's screen
+../r36s-cradle/tools/cradle-host pull 134 /roms/ports/gameguy/results/ game/results/
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy game/build/gameguy-x86_64 --headless --dump DIR
 game/build/ears FILE.wav                              # roughness of a sound (48 kHz input)
 python3 spec/tools/wrapmd.py FILE FILE                # wrap a document to 100 columns
@@ -110,7 +110,7 @@ python3 spec/tools/wrapmd.py FILE FILE                # wrap a document to 100 c
   edge and in the chair; who first sings the third with Hum; the odd and even passage.
 - **Never estimate how long work will take, and never trim scope to save effort.**
 - **Don't stop while work is still owed.** Ordinary obstacles are yours to work through.
-- **Needs his word first:** anything on the black while he is testing on it; changing the
+- **Needs his word first:** pushing to JJ's purple (unit 164); changing the
   repository's visibility; switching a port's 5 V on; anything that would erase a card or a unit's
   storage.
 

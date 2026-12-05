@@ -3,20 +3,31 @@
 # Session logs go to gameguy/results/ next to this script.
 # Anything after the script's name is passed to the game, e.g. --lines for the benchmark.
 
-# Standard PortMaster discovery: gives the SDL controller mapping for this device.
-XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
-if [ -d "/opt/system/Tools/PortMaster/" ]; then controlfolder="/opt/system/Tools/PortMaster"
-elif [ -d "/opt/tools/PortMaster/" ]; then controlfolder="/opt/tools/PortMaster"
-elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then controlfolder="$XDG_DATA_HOME/PortMaster"
-else controlfolder="/roms/ports/PortMaster"; fi
-if [ -f "$controlfolder/control.txt" ]; then
-  source "$controlfolder/control.txt"
-  get_controls 2>/dev/null
-  [ -n "$sdl_controllerconfig" ] && export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+# Zero-PortMaster native SDL controller mapping first (Cradle / dArkOS4Clone-20261126+);
+# falls back to PortMaster control.txt only if installed on older base OS images.
+if [ -r /opt/inttools/gamecontrollerdb.txt ]; then
+  export SDL_GAMECONTROLLERCONFIG_FILE="${SDL_GAMECONTROLLERCONFIG_FILE:-/opt/inttools/gamecontrollerdb.txt}"
+else
+  XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+  if [ -d "/opt/system/Tools/PortMaster/" ]; then controlfolder="/opt/system/Tools/PortMaster"
+  elif [ -d "/opt/tools/PortMaster/" ]; then controlfolder="/opt/tools/PortMaster"
+  elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then controlfolder="$XDG_DATA_HOME/PortMaster"
+  else controlfolder="/roms/ports/PortMaster"; fi
+  if [ -f "$controlfolder/control.txt" ]; then
+    source "$controlfolder/control.txt"
+    get_controls 2>/dev/null
+    [ -n "$sdl_controllerconfig" ] && export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+  fi
 fi
 
 HERE="$(dirname "$(readlink -f "$0")")"
-GAMEDIR="$HERE/gameguy"
+if [ -d "$HERE/gameguy" ]; then
+  GAMEDIR="$HERE/gameguy"
+elif [ -d "/roms2/ports/gameguy" ]; then
+  GAMEDIR="/roms2/ports/gameguy"
+else
+  GAMEDIR="/roms/ports/gameguy"
+fi
 cd "$GAMEDIR" || exit 1
 mkdir -p results
 STAMP=$(date +%Y%m%d-%H%M%S)

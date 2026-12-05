@@ -72,7 +72,7 @@ eh?"
 7. **A sound is measured before it is kept and heard before it is trusted.** Claude can't hear. Each
    new sound is measured with `game/build/ears` against the same hands without it, and then goes to
    Morgan's ears.
-8. **Every step is measured on the purple:** late frames, the work in a frame, the slowest sound
+8. **Every step is measured on the handheld (Black `134` dev unit, maintaining 15% CPU thermal headroom for JJ's Purple `164`):** late frames, the work in a frame, the slowest sound
    buffer.
 9. **What is his stays his, and never stops the road.** Where a step reaches something that is
    Morgan's to decide, it says so and says what stands in until he does.
@@ -96,10 +96,10 @@ eh?"
 2. Build it alone.
 3. The tests pass, and the scripted player (`game/src/bot/`) reaches it by playing, with no screen.
 4. The ears measure it against the same hands without it.
-5. The purple measures it. After any change to the rules or the sound, the same-take check is run
+5. The handheld (Black `134` dev unit) measures it. After any change to the rules or the sound, the same-take check is run
    again on the handheld.
-6. It is committed and pushed, and `PROGRESS.md` says it is in. When the purple is on the cable it
-   goes onto it as `Gameguy`.
+6. It is committed and pushed, and `PROGRESS.md` says it is in. When Black `134` is on the cable it
+   goes onto it as `Gameguy` under `Cradle` (promoting to JJ's Purple `164` only on Morgan's go-ahead).
 7. When Morgan has played it, his take and his session's log are pulled and read, and his words go
    where they land.
 
@@ -147,7 +147,7 @@ From `docs/hardware-target.md` and `game/README.md`. Every leg is sized against 
 - One take plays out the same on the laptop and the purple.
 - Two units on one cable: a round trip of 0.47 ms on average, against a frame of 17.1 ms
   (2026-11-13).
-- Build against the purple. Never touch the black while Morgan is testing on it.
+- Develop day-to-day on Black `134` (`10.36.134.1`, `r36s-cradle`); budget with 15% CPU thermal headroom against JJ's Purple `164` (which throttles harder). Never push unproven builds to Purple `164` without Morgan's go-ahead.
 
 ## The road on one page
 

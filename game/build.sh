@@ -7,7 +7,7 @@
 #   ./build.sh check    unit tests + gameguy-x86_64 in parallel
 #   ./build.sh dev      fast build: gameguy-x86_64 only (pass TESTS=1 to run unit tests too)
 #   ./build.sh handheld fast build: gameguy-aarch64 + same-take-aarch64 into dist/ports/
-#   ./build.sh push     handheld + push binaries & build stamp to purple unit (UNIT=164)
+#   ./build.sh push     handheld + push binaries & launcher to Black dev unit (UNIT=134)
 #   ./build.sh laptop   tests + headless runs, same-take, ears, beauty, replay/save (~2 min)
 #   ./build.sh clips    cut tracked design/listen/32..41.wav from build/evening.wav (CLIPS=1 in full)
 # Needs Zig at ../.tools/zig/zig: it is the compiler for both machines and translates the C headers.
@@ -141,12 +141,20 @@ case "$TARGET" in
     chmod +x dist/ports/gameguy/gameguy-aarch64 dist/ports/gameguy/gameguy-chords-aarch64 dist/ports/gameguy/same-take-aarch64
     echo "   built dist/ports/gameguy/{gameguy-aarch64,gameguy-chords-aarch64,same-take-aarch64}"
     if [ "$TARGET" = push ] || [ "${2:-}" = push ]; then
-      UNIT=${UNIT:-164}
-      phase "pushing to R36S handheld unit $UNIT"
-      ../probe/tools/r36s.sh push "$UNIT" dist/ports/gameguy/gameguy-aarch64 /roms/ports/gameguy/gameguy-aarch64
-      ../probe/tools/r36s.sh push "$UNIT" dist/ports/gameguy/gameguy-chords-aarch64 /roms/ports/gameguy/gameguy-chords-aarch64
-      ../probe/tools/r36s.sh push "$UNIT" dist/ports/gameguy/same-take-aarch64 /roms/ports/gameguy/same-take-aarch64
-      ../probe/tools/r36s.sh push "$UNIT" dist/ports/gameguy/room/build.txt /roms/ports/gameguy/room/build.txt
+      UNIT=${UNIT:-134}
+      CRADLE_HOST="${R36S_CRADLE:-../../r36s-cradle}/tools/cradle-host"
+      [ -x "$CRADLE_HOST" ] || CRADLE_HOST="../probe/tools/r36s.sh"
+      phase "pushing to R36S handheld unit $UNIT via $(basename "$CRADLE_HOST")"
+      "$CRADLE_HOST" ssh "$UNIT" 'mkdir -p /roms/ports/gameguy/room'
+      "$CRADLE_HOST" push "$UNIT" dist/ports/gameguy/gameguy-aarch64 /roms/ports/gameguy/gameguy-aarch64
+      "$CRADLE_HOST" push "$UNIT" dist/ports/gameguy/same-take-aarch64 /roms/ports/gameguy/same-take-aarch64
+      "$CRADLE_HOST" push "$UNIT" dist/ports/gameguy/room/build.txt /roms/ports/gameguy/room/build.txt
+      if "$CRADLE_HOST" ssh "$UNIT" '[ -d /opt/cradle/apps ]' 2>/dev/null; then
+        "$CRADLE_HOST" push "$UNIT" port/Gameguy.sh /tmp/Gameguy.sh
+        "$CRADLE_HOST" ssh "$UNIT" 'sudo install -m 755 /tmp/Gameguy.sh /opt/cradle/apps/Gameguy.sh && rm -f /tmp/Gameguy.sh'
+      else
+        "$CRADLE_HOST" push "$UNIT" port/Gameguy.sh /roms/ports/Gameguy.sh
+      fi
       echo "   pushed to unit $UNIT! ($((SECONDS - LAST)) s)"
     fi
     echo "   ($((SECONDS - LAST)) s; $SECONDS s in all)"
