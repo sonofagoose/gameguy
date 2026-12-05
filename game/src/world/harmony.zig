@@ -50,9 +50,17 @@ pub fn cell(w: *const World) music.wheel.Cell {
     return w.homeCell();
 }
 
-/// How far Hum's chord voicing opens: bare fifths in `open_5th`, pure just triad in `triad`/`low_bass`.
+/// How far Hum's voice has opened under a way of voicing. Before the third is found every chord
+/// is a root and a fifth, whatever the way of voicing says (design/the-pulse.md, "The third has two
+/// faces"). Until the spigot's scene is built, the bench's switch stands in for the finding.
+pub fn opened(mode: VoicingMode) music.Voice {
+    if (mode == .open_5th or feel.now.third_found < 0.5) return music.Voice.open_fifths;
+    return music.Voice.warm;
+}
+
+/// How far Hum's chord voicing opens now.
 pub fn voice(w: *const World) music.Voice {
-    return if (VoicingMode.fromU8(w.voicing) == .open_5th) music.Voice.open_fifths else music.Voice.warm;
+    return opened(VoicingMode.fromU8(w.voicing));
 }
 
 /// The exact just-intoned major or minor chord at `(home_k, home_minor)`.
@@ -164,7 +172,7 @@ fn foldChordTone(day_hz: f32, hz0: f32) f32 {
 
 pub fn chordVoicing(day_hz: f32, from: music.wheel.Cell, to: music.wheel.Cell, mode: VoicingMode) Voicing {
     const d = music.Day{};
-    const v_voice = if (mode == .open_5th) music.Voice.open_fifths else music.Voice.warm;
+    const v_voice = opened(mode);
     const prev_ch = d.chordOn(from);
     const next_ch = d.chordOn(to);
     const prev = prev_ch.plain(v_voice);
@@ -198,23 +206,23 @@ pub fn chordVoicing(day_hz: f32, from: music.wheel.Cell, to: music.wheel.Cell, m
     return out;
 }
 
-/// Classify a transition between any two cells on the 24-cell Circle of Fifths (day-agnostic).
+/// The wheel cell a chord's root sits on: a land's own, and for a cave the cell three sharpward
+/// of the land over it (A minor lies under C, and A is three fifths above C).
+pub fn rootCell(d: music.Day, c: music.wheel.Cell) u4 {
+    return d.chordOn(c).root.cell();
+}
+
+/// Which way home a change between two cells is (design/the-game.md, "Coming home, four ways").
+/// Inside the day's six the ring of seven already says it (music/change.zig): from the lean home
+/// is the full close, from the lift home the amen, from the lean to the cave under home the turn.
+/// Anywhere else, a root that falls a fifth is one step of the long way home. Going under a chord,
+/// or coming back up, is none of these: it is not a way home.
 pub fn changeWay(d: music.Day, from: music.wheel.Cell, to: music.wheel.Cell) music.change.Way {
     if (from.ring == to.ring and from.at == to.at) return .none;
-    const df = music.wheel.steps(d.land(), from.at);
-    const dt_step = music.wheel.steps(d.land(), to.at);
-    // Deceptive Turn: stepping from home's lean (G) into home's relative minor (Am), or direct ring flip
-    if (from.ring == .outer and df == 1 and to.ring == .inner and dt_step == 0) return .turn;
-    if (from.at == to.at and from.ring != to.ring) return .turn;
-    if (from.ring == to.ring) {
-        if (df == 1 and dt_step == 0) return .full_close;
-        if (df == -1 and dt_step == 0) return .amen;
-        if (music.wheel.steps(to.at, from.at) == 1) return .long_way;
-    } else if (music.wheel.steps(to.at, from.at) == 1) {
-        // Cross-ring falling fifths (e.g. Em -> Am -> Dm -> G -> C, or D -> G)
-        return .long_way;
+    if (d.ringOf(from)) |a| {
+        if (d.ringOf(to)) |b| return music.change.way(a, b);
     }
-    return .none;
+    return if (music.wheel.steps(rootCell(d, to), rootCell(d, from)) == 1) .long_way else .none;
 }
 
 /// Whether `from -> to` is a sharpward secondary dominant resolution (design/the-game.md:
@@ -231,14 +239,15 @@ pub fn isSecondaryDominant(d: music.Day, from: music.wheel.Cell, to: music.wheel
     return music.wheel.steps(to_root_cell, from.at) == 1;
 }
 
-/// Whether `from -> to` is a tritone-substitution slide home (design/the-game.md:
-/// D♭ -> C, sharing the restless B/F pair with G7). Day-key agnostic.
+/// Whether `from -> to` is the slide home from the lean's twin (design/the-game.md, "A newcomer
+/// and a master"): the chord a tritone from the lean, which on a day in C is D flat, a half step
+/// over home and five cells flatward of it. With their sevenths the twin and the lean share the
+/// key's restless pair. The cell straight across the wheel from home (F sharp on a day in C) is a
+/// tritone from home, not from the lean, and is not this.
 pub fn isTritoneSub(d: music.Day, from: music.wheel.Cell, to: music.wheel.Cell) bool {
     if (d.face(to) != .home) return false;
     if (from.ring != .outer) return false;
-    const df = music.wheel.steps(d.land(), from.at);
-    // D♭ sits 5 fifths flatward (-5) of C (and F#/G♭ sits at ±6 tritone from C)
-    return df == -5 or df == 6 or df == -6;
+    return music.wheel.steps(d.land(), from.at) == -5;
 }
 
 /// Borrowed flatward weather atmosphere (design/the-game.md, "Outside the key"):
@@ -331,7 +340,7 @@ pub fn nextForkHz(
     motion_mode: bool,
 ) ForkStep {
     const d = music.Day{};
-    const v = if (mode == .open_5th) music.Voice.open_fifths else music.Voice.warm;
+    const v = opened(mode);
     const mem = d.chordOn(cur).plain(v);
     const lo = day_hz * 1.5;
     const hi = day_hz * 4.1;
@@ -475,6 +484,9 @@ const expectEqual = std.testing.expectEqual;
 const approx = std.testing.expectApproxEqAbs;
 
 test "24-cell Circle of Fifths: pure tuning, triad voice-leading (C<->Am keeps 2 tones), and voicing modes" {
+    // the warm chords are what Hum has once the third is found
+    feel.now.third_found = 1.0;
+    defer feel.reset();
     const c_hz: f32 = 261.63;
     const c_maj = music.wheel.Cell{ .ring = .outer, .at = 0 };
     const g_maj = music.wheel.Cell{ .ring = .outer, .at = 1 };
@@ -533,6 +545,8 @@ test "24-cell Circle of Fifths: pure tuning, triad voice-leading (C<->Am keeps 2
 }
 
 test "Step 1.16 melodic fork voice-leads smoothly across chords, respects 5TH/TRIAD, and supports MOTION mode" {
+    feel.now.third_found = 1.0;
+    defer feel.reset();
     const c_hz: f32 = 261.63;
     const c_maj = music.wheel.Cell{ .ring = .outer, .at = 0 };
     const f_maj = music.wheel.Cell{ .ring = .outer, .at = 11 };
@@ -583,4 +597,121 @@ test "Step 1.16 melodic fork voice-leads smoothly across chords, respects 5TH/TR
     const elev_f = bodyScale(d_c, f_maj, true);
     const elev_bb = bodyScale(d_c, .{ .ring = .outer, .at = 10 }, true);
     try expect(elev_bb.lift_pull < elev_f.lift_pull); // further flatward is lighter on Elevator
+}
+
+test "before the third is found every chord is a root and a fifth, and the fork has no third" {
+    feel.reset();
+    defer feel.reset();
+    const c_hz: f32 = 261.63;
+    const c_maj = music.wheel.Cell{ .ring = .outer, .at = 0 };
+    const a_min = music.wheel.Cell{ .ring = .inner, .at = 0 };
+    try expectEqual(music.Voice.open_fifths, opened(.triad));
+    try expectEqual(music.Voice.open_fifths, opened(.low_bass));
+    try expectEqual(@as(u8, 2), chordVoicing(c_hz, c_maj, c_maj, .triad).n);
+    // the fork walks roots and fifths only: from C it goes to G, never E
+    const first = nextForkHz(c_hz, c_maj, .triad, 0.0, c_maj, 1, 0.0, false);
+    const second = nextForkHz(c_hz, c_maj, .triad, first.hz, c_maj, first.dir, 0.0, false);
+    try approx(c_hz * 2.0, first.hz, 0.1);
+    try approx(c_hz * 3.0, second.hz, 0.1);
+    // under home the ground is A and E, and Hum's own note is the third between them
+    const under = (music.Day{}).chordOn(a_min).plain(opened(.triad));
+    try expectEqual(@as(u8, 2), under.n);
+    try expectEqual(music.Note.r(6, 5), (music.Day{}).chordOn(a_min).hears((music.Day{}).note()));
+    // found, they turn warm
+    feel.now.third_found = 1.0;
+    try expectEqual(music.Voice.warm, opened(.triad));
+    try expectEqual(music.Voice.open_fifths, opened(.open_5th));
+    try expectEqual(@as(u8, 3), chordVoicing(c_hz, c_maj, c_maj, .triad).n);
+}
+
+test "which way home: every change between the twenty-four cells, by its roots" {
+    const Way = music.change.Way;
+    const steps = music.wheel.steps;
+    const d = music.Day{};
+    const here = d.land();
+    var closes: u32 = 0;
+    var amens: u32 = 0;
+    var turns: u32 = 0;
+    var long_ways: u32 = 0;
+    for (0..24) |i| {
+        const from = music.wheel.Cell.fromIndex(@intCast(i));
+        for (0..24) |j| {
+            const to = music.wheel.Cell.fromIndex(@intCast(j));
+            const same = from.ring == to.ring and from.at == to.at;
+            const falls = steps(d.chordOn(to).root.cell(), d.chordOn(from).root.cell()) == 1;
+            const from_lean = from.ring == .outer and steps(here, from.at) == 1;
+            const from_lift = from.ring == .outer and steps(here, from.at) == -1;
+            const to_home = to.ring == .outer and to.at == here;
+            const to_under_home = to.ring == .inner and to.at == here;
+            const want: Way = if (same)
+                .none
+            else if (from_lean and to_home)
+                .full_close
+            else if (from_lift and to_home)
+                .amen
+            else if (from_lean and to_under_home)
+                .turn
+            else if (falls)
+                .long_way
+            else
+                .none;
+            try expectEqual(want, changeWay(d, from, to));
+            switch (want) {
+                .full_close => closes += 1,
+                .amen => amens += 1,
+                .turn => turns += 1,
+                .long_way => long_ways += 1,
+                .none => {},
+            }
+        }
+    }
+    // one full close, one amen and one turn in a day; and from every cell exactly one cell on each
+    // ring lies a fifth below its root, less the full close itself
+    try expectEqual(@as(u32, 1), closes);
+    try expectEqual(@as(u32, 1), amens);
+    try expectEqual(@as(u32, 1), turns);
+    try expectEqual(@as(u32, 24 * 2 - 1), long_ways);
+
+    const c_maj = music.wheel.Cell{ .ring = .outer, .at = 0 };
+    const g_maj = music.wheel.Cell{ .ring = .outer, .at = 1 };
+    const d_maj = music.wheel.Cell{ .ring = .outer, .at = 2 };
+    const a_maj = music.wheel.Cell{ .ring = .outer, .at = 3 };
+    const f_maj = music.wheel.Cell{ .ring = .outer, .at = 11 };
+    const a_min = music.wheel.Cell{ .ring = .inner, .at = 0 };
+    const e_min = music.wheel.Cell{ .ring = .inner, .at = 1 };
+    const d_min = music.wheel.Cell{ .ring = .inner, .at = 11 };
+    const g_min = music.wheel.Cell{ .ring = .inner, .at = 10 };
+    // going under and coming up are not ways home
+    try expectEqual(Way.none, changeWay(d, c_maj, a_min));
+    try expectEqual(Way.none, changeWay(d, a_min, c_maj));
+    try expectEqual(Way.none, changeWay(d, f_maj, d_min));
+    // the walk of falling fifths inside the key: Em, Am, Dm, G, and then the full close
+    try expectEqual(Way.long_way, changeWay(d, e_min, a_min));
+    try expectEqual(Way.long_way, changeWay(d, a_min, d_min));
+    try expectEqual(Way.long_way, changeWay(d, d_min, g_maj));
+    try expectEqual(Way.full_close, changeWay(d, g_maj, c_maj));
+    // and outside it
+    try expectEqual(Way.long_way, changeWay(d, a_maj, d_maj));
+    try expectEqual(Way.long_way, changeWay(d, a_min, d_maj));
+    // roots that move by a third or a step are not
+    try expectEqual(Way.none, changeWay(d, e_min, c_maj));
+    try expectEqual(Way.none, changeWay(d, d_maj, e_min));
+    try expectEqual(Way.none, changeWay(d, f_maj, g_min));
+
+    // the lean's twin is the one cell a half step over home, on any day
+    for (0..12) |k| {
+        const day_k = music.Day{ .home = @as(i8, @intCast(k)) - 6 };
+        const its_home = music.wheel.Cell{ .ring = .outer, .at = day_k.land() };
+        var twins: u32 = 0;
+        for (0..12) |at| {
+            const from = music.wheel.Cell{ .ring = .outer, .at = @intCast(at) };
+            if (isTritoneSub(day_k, from, its_home)) {
+                twins += 1;
+                try approx(@as(f64, 111.731), music.note.centsApart(day_k.chordOn(from).root.inOctave(), day_k.note().inOctave()), 30.0);
+            }
+        }
+        try expectEqual(@as(u32, 1), twins);
+    }
+    try expect(isTritoneSub(d, .{ .ring = .outer, .at = 7 }, c_maj));
+    try expect(!isTritoneSub(d, .{ .ring = .outer, .at = 6 }, c_maj));
 }

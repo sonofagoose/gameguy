@@ -6452,6 +6452,9 @@ test "a strike timed within an eighth of a beat lands at once with its octave; o
 test "the strike is a wholesale port from GameguyPage: available anytime standing, cycles home chord triad" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    // the triad is what the fork walks once the third is found (design/the-pulse.md)
+    feel.now.third_found = 1.0;
+    defer feel.reset();
     w.initAsters();
     w.knot_count = 0; // knots not required (GameguyPage standard)
     w.stand = 1.0;
@@ -6506,6 +6509,8 @@ test "the strike is a wholesale port from GameguyPage: available anytime standin
 test "the strike pitch and chord triad are tied to the R1-selected circle of fifths" {
     const w = try std.testing.allocator.create(World);
     defer std.testing.allocator.destroy(w);
+    feel.now.third_found = 1.0;
+    defer feel.reset();
     w.initAsters();
     w.awake = 0xff; // all moods awake for testing circle of fifths
     var cues: [max_cues]sound.Cue = undefined;
@@ -8810,6 +8815,8 @@ test "Leg 1 Garden (1.6, 1.12-1.16, 1.20-1.21, w12): 7-note covers, firm/soft fo
     defer std.testing.allocator.destroy(w);
     defer feel.reset();
     feel.reset();
+    // this test stands in the Garden as it is once the third is found
+    feel.now.third_found = 1.0;
     chords_tryout = true;
     var cues: [max_cues]sound.Cue = undefined;
 

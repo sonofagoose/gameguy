@@ -83,8 +83,11 @@ pub const Table = struct {
 
     /// Hum's R2 vocal hold level (0.34 warm & balanced vs legacy 0.70).
     hum_volume: f32 = 0.34,
-    /// Dynamic musical tempo mode: 1.0 = DYNAMIC (calm->peak energy arc), 0.0 = FIXED (`bpm`).
-    tempo_dynamic: f32 = 1.0,
+    /// How the pulse is kept. Nought is one steady pulse, which is the design (design/the-pulse.md,
+    /// "A beat is a note, slowed down": nothing speeds up because Hum does). One is the build of
+    /// 2026-12-03, where the speed follows Hum's legs between `bpm_calm` and `bpm_peak`; it stays on
+    /// the bench so the two can be told apart by hand.
+    tempo_dynamic: f32 = 0.0,
     /// Fixed tempo in BPM when `tempo_dynamic < 0.5` (72 default vs 90 snappy A/B).
     bpm: f32 = 72.0,
     /// Calm resting floor in BPM for DYNAMIC tempo mode.
@@ -101,6 +104,10 @@ pub const Table = struct {
     fork_melody: f32 = 0.0,
     /// Chord body physics model (ROADMAP 1.20): 0.0 = 6BOD (six bodies + square axes), 1.0 = ELEV (elevator).
     body_mode: f32 = 0.0,
+    /// Whether Hum's voice has its third (design/the-pulse.md, "The third has two faces"). A new
+    /// game begins in open fifths: nought. The spigot's water is to bring it; until that scene is
+    /// built this switch stands in for it, so the warm chords can be heard on the bench.
+    third_found: f32 = 0.0,
 };
 
 pub const defaults = Table{};

@@ -1,12 +1,13 @@
-//! The music: the note, the wheel, the day, the chord and the change (docs/engine.md, "The note"
-//! and "The harmony"). Pure arithmetic. It knows no world, no thing and no platform, and every
-//! table in it has a test. `direction.zig` holds the arithmetic of the three design documents as
-//! tests, so the design and the code cannot drift apart.
+//! The music: the note, the wheel, the day, the chord, the change and the pulse (docs/engine.md,
+//! "The note" and "The harmony"; design/the-pulse.md). Pure arithmetic. It knows no world, no thing
+//! and no platform, and every table in it has a test. `direction.zig` holds the arithmetic of the
+//! four design documents as tests, so the design and the code cannot drift apart.
 pub const note = @import("note.zig");
 pub const wheel = @import("wheel.zig");
 pub const chord = @import("chord.zig");
 pub const key = @import("key.zig");
 pub const change = @import("change.zig");
+pub const pulse = @import("pulse.zig");
 
 pub const Note = note.Note;
 pub const Cell = wheel.Cell;
@@ -22,5 +23,6 @@ test {
     _ = chord;
     _ = key;
     _ = change;
+    _ = pulse;
     _ = @import("direction.zig");
 }

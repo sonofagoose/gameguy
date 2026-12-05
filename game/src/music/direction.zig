@@ -1,4 +1,4 @@
-//! The arithmetic of the three design documents, as tests. Each test is named for the document and
+//! The arithmetic of the four design documents, as tests. Each test is named for the document and
 //! the line of its "The arithmetic" it checks, so a change to either the design or the code that
 //! breaks the other is caught when the game is built.
 const std = @import("std");
@@ -432,4 +432,94 @@ test "the-wormhole: the third under home" {
     try expectEqual(@as(u8, 2), ground.n);
     try expectEqual(Note.r(6, 5), cave_chord.hears(c_day.note()));
     try expectEqual(cave_chord.note(.third), c_day.note());
+}
+
+// ---------------------------------------------------------------- design/the-pulse.md
+
+const pulse = @import("pulse.zig");
+/// The Garden's note in the build (game/src/world/land.zig, written from scores/garden.txt).
+const garden_hz: f64 = 261.63;
+
+test "the-pulse: the Garden's note, eight octaves down" {
+    const home = pulse.of(Note.c, garden_hz);
+    try approx(@as(f64, 61.32), home, 0.005);
+    try approx(@as(f64, 1.02199), home / 60.0, 0.00001);
+    try approx(@as(f64, 0.9785), pulse.beatSeconds(home), 0.00005);
+}
+
+test "the-pulse: the six chords of a day in C" {
+    const Row = struct { cell: wheel.Cell, per_minute: f64, num: u64, den: u64 };
+    const rows = [_]Row{
+        .{ .cell = land(C), .per_minute = 61.32, .num = 1, .den = 1 },
+        .{ .cell = land(G), .per_minute = 91.98, .num = 3, .den = 2 },
+        .{ .cell = land(F), .per_minute = 81.76, .num = 4, .den = 3 },
+        .{ .cell = cave(G), .per_minute = 76.65, .num = 5, .den = 4 },
+        .{ .cell = cave(C), .per_minute = 102.20, .num = 5, .den = 3 },
+        .{ .cell = cave(F), .per_minute = 68.13, .num = 10, .den = 9 },
+    };
+    for (rows) |row| {
+        const root = c_day.chordOn(row.cell).root;
+        try approx(row.per_minute, pulse.of(root, garden_hz), 0.005);
+        const stands = pulse.against(root, c_day.note()).?;
+        try expectEqual(row.num, stands.num);
+        try expectEqual(row.den, stands.den);
+    }
+}
+
+test "the-pulse: round the lake" {
+    const sharpward = [_]f64{ 61.32, 91.98, 68.98, 103.48, 77.61, 116.41, 87.31 };
+    for (sharpward, 0..) |per_minute, k| {
+        try approx(per_minute, pulse.of(.{ .fifths = @intCast(k) }, garden_hz), 0.006);
+    }
+    const flatward = [_]f64{ 81.76, 109.01, 72.68, 96.90, 64.60, 86.13 };
+    for (flatward, 1..) |per_minute, k| {
+        try approx(per_minute, pulse.of(.{ .fifths = -@as(i8, @intCast(k)) }, garden_hz), 0.006);
+    }
+    // neighbours are three against two
+    const next = pulse.against(.{ .fifths = 1 }, Note.c).?;
+    try expectEqual(@as(u64, 3), next.num);
+    try expectEqual(@as(u64, 2), next.den);
+}
+
+test "the-pulse: the gap, in time" {
+    const seam_sharp = pulse.of(.{ .fifths = 6 }, garden_hz);
+    const seam_flat = pulse.of(.{ .fifths = -6 }, garden_hz);
+    const comma = (Note{ .fifths = 12, .octaves = -19 }).value();
+    try approx(@as(f64, 531441.0) / 524288.0, comma, 1e-12);
+    try approx(comma, seam_sharp / seam_flat, 1e-9);
+    try approx(@as(f64, 1.013643), comma, 0.0000005);
+    const beat_ms = 1000.0 * pulse.beatSeconds(pulse.of(Note.c, garden_hz));
+    try approx(@as(f64, 978.5), beat_ms, 0.05);
+    try approx(@as(f64, 13.35), beat_ms * (comma - 1.0), 0.005);
+    try approx(@as(f64, 73.3), 1.0 / (comma - 1.0), 0.05);
+}
+
+test "the-pulse: the same E, two ways" {
+    try approx(@as(f64, 77.61), pulse.of(Note.r(81, 64), garden_hz), 0.005);
+    try approx(@as(f64, 76.65), pulse.of(Note.r(5, 4), garden_hz), 0.005);
+    try approx(@as(f64, 21.506), Note.r(81, 64).minus(Note.r(5, 4)).cents(), 0.001);
+}
+
+test "the-pulse: Hum's body in the day's beat" {
+    const beat = pulse.beatSeconds(pulse.of(Note.c, garden_hz));
+    try approx(@as(f64, 0.6523), beat * 2.0 / 3.0, 0.00005);
+    // one tick of the lean's pulse is the same length
+    try approx(beat * 2.0 / 3.0, pulse.beatSeconds(pulse.of(Note.fifth, garden_hz)), 1e-9);
+    // the lift's jump, three halves as long, is one whole beat
+    try approx(beat, (beat * 2.0 / 3.0) * 3.0 / 2.0, 1e-12);
+    try approx(@as(f64, 122.64), 2.0 * pulse.of(Note.c, garden_hz), 0.005);
+    try approx(@as(f64, 183.96), 3.0 * pulse.of(Note.c, garden_hz), 0.005);
+}
+
+test "the-pulse: a shut pipe" {
+    // its overtones are 1, 3 and 5: a root, a fifth over the octave, a pure third over two
+    try approx(note_mod.octave_cents + 701.955, Note.r(3, 1).cents(), 0.001);
+    try approx(2.0 * note_mod.octave_cents + 386.314, Note.r(5, 1).cents(), 0.001);
+    try expectEqual(G, Note.r(3, 1).cell());
+    try expectEqual(E, Note.r(5, 1).cell());
+}
+
+test "the-pulse: the other anchor" {
+    try approx(@as(f64, 307.2), 72.0 / 60.0 * pulse.slowed, 1e-9);
+    try expectEqual(Note.r(5, 4), Note.r(90, 72));
 }

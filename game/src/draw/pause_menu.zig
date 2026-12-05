@@ -133,6 +133,7 @@ const bench_knobs = [_]Knob{
     .{ .name = "Soft footing (A/B)", .unit = "m/s", .min = 0.00, .max = 2.40, .step = 0.10, .alt_a = 1.20, .alt_b = 0.00 },
     .{ .name = "Fork melody (A/B)", .unit = "fork", .min = 0.0, .max = 1.0, .step = 1.0, .alt_a = 0.0, .alt_b = 1.0 },
     .{ .name = "Chord bodies (A/B)", .unit = "body", .min = 0.0, .max = 1.0, .step = 1.0, .alt_a = 0.0, .alt_b = 1.0 },
+    .{ .name = "The third (A/B)", .unit = "third", .min = 0.0, .max = 1.0, .step = 1.0, .alt_a = 0.0, .alt_b = 1.0 },
     .{ .name = "Lift gravity (A/B)", .unit = "x", .min = 0.25, .max = 1.00, .step = 0.02, .alt_a = 0.55, .alt_b = 2.0 / 3.0 },
     .{ .name = "Lean speed (A/B)", .unit = "x", .min = 1.00, .max = 2.00, .step = 0.02, .alt_a = 1.3, .alt_b = 4.0 / 3.0 },
     .{ .name = "Full-close launch", .unit = "m", .min = 2.0, .max = 14.0, .step = 0.5 },
@@ -163,17 +164,18 @@ fn knobPtr(index: usize) *f32 {
         7 => &feel.now.soft_sink,
         8 => &feel.now.fork_melody,
         9 => &feel.now.body_mode,
-        10 => &feel.now.lift_pull,
-        11 => &feel.now.lean_speed,
-        12 => &feel.now.launch_far,
-        13 => &feel.now.run_speed,
-        14 => &feel.now.sprint_speed,
-        15 => &feel.now.jump_height,
-        16 => &feel.now.view_run_ease,
-        17 => &feel.now.wake_ease,
-        18 => &feel.now.rise_ease,
-        19 => &feel.now.settle_ease,
-        20 => &feel.now.tilt_full,
+        10 => &feel.now.third_found,
+        11 => &feel.now.lift_pull,
+        12 => &feel.now.lean_speed,
+        13 => &feel.now.launch_far,
+        14 => &feel.now.run_speed,
+        15 => &feel.now.sprint_speed,
+        16 => &feel.now.jump_height,
+        17 => &feel.now.view_run_ease,
+        18 => &feel.now.wake_ease,
+        19 => &feel.now.rise_ease,
+        20 => &feel.now.settle_ease,
+        21 => &feel.now.tilt_full,
         else => &feel.now.land_kick,
     };
 }
@@ -190,17 +192,18 @@ fn knobDefault(index: usize) f32 {
         7 => feel.defaults.soft_sink,
         8 => feel.defaults.fork_melody,
         9 => feel.defaults.body_mode,
-        10 => feel.defaults.lift_pull,
-        11 => feel.defaults.lean_speed,
-        12 => feel.defaults.launch_far,
-        13 => feel.defaults.run_speed,
-        14 => feel.defaults.sprint_speed,
-        15 => feel.defaults.jump_height,
-        16 => feel.defaults.view_run_ease,
-        17 => feel.defaults.wake_ease,
-        18 => feel.defaults.rise_ease,
-        19 => feel.defaults.settle_ease,
-        20 => feel.defaults.tilt_full,
+        10 => feel.defaults.third_found,
+        11 => feel.defaults.lift_pull,
+        12 => feel.defaults.lean_speed,
+        13 => feel.defaults.launch_far,
+        14 => feel.defaults.run_speed,
+        15 => feel.defaults.sprint_speed,
+        16 => feel.defaults.jump_height,
+        17 => feel.defaults.view_run_ease,
+        18 => feel.defaults.wake_ease,
+        19 => feel.defaults.rise_ease,
+        20 => feel.defaults.settle_ease,
+        21 => feel.defaults.tilt_full,
         else => feel.defaults.land_kick,
     };
 }
@@ -700,13 +703,16 @@ fn drawBench(self: *const State, sk: *songbook.Sketch, words: *room.Type, tel: *
             const is_mode = std.mem.eql(u8, k.unit, "mode");
             const is_fork = std.mem.eql(u8, k.unit, "fork");
             const is_body = std.mem.eql(u8, k.unit, "body");
-            const is_toggle = is_mode or is_fork or is_body;
+            const is_third = std.mem.eql(u8, k.unit, "third");
+            const is_toggle = is_mode or is_fork or is_body or is_third;
             const vs = if (is_mode)
                 (if (val >= 0.5) "[ DYN ]" else "[FIXED]")
             else if (is_fork)
                 (if (val >= 0.5) "[MOTN ]" else "[NEAR ]")
             else if (is_body)
                 (if (val >= 0.5) "[ELEV ]" else "[6BOD ]")
+            else if (is_third)
+                (if (val >= 0.5) "[FOUND]" else "[OPEN ]")
             else if (k.step >= 1.0)
                 (std.fmt.bufPrint(&vbuf, "{d:>4.0}{s}", .{ val, k.unit }) catch "")
             else
