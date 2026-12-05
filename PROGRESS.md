@@ -21,16 +21,19 @@ Where the build stands, so a new session can pick it up. Newest first.
   the same on the laptop and the black, line for line (77 lines). On the black's screen, 900 frames
   of the scripted evening: 8.60 ms of work a frame, 4 late, slowest sound buffer 0.87 ms, 30 cues
   late.
-- **Found while measuring: the black is not at 60.** A frame was shown every 18.26 ms, and 113 of
-  the 900 ran two steps. Yesterday's build does the same (18.11 ms, 101 of 900), so it is not
-  today's change. The game asks for its 60 Hz mode and logs that it switched, but the kernel still
-  shows the 58.50 Hz mode (30 MHz, 990 by 518). The black's new system (dArkOS4Clone 20261126,
-  kernel 5.10.252, put there on 2026-12-04) lists thirteen modes under one name, and the switch that
-  worked on the older system no longer takes. This is the judder fixed on 2026-11-20
-  (`docs/hardware-target.md`), back. It is owed a fix before anything is judged by feel on the
-  black.
+- **Found while measuring: the evening's opening is over a frame's budget on the black.** A frame
+  was shown every 18.26 ms, and 113 of the 900 ran two steps. Yesterday's build does the same
+  (18.11 ms, 101 of 900), so it is not today's change. The screen is right: the game's switch takes,
+  to a mode of 35.92 MHz, 999 by 602, which is 59.73 Hz, and the line bench holds 16.74 ms a frame
+  there up to 30,000 lines (19,960 drawn in 10.70 ms; 29,996 in 13.68 ms; 39,932 in 16.35 ms and
+  late). What is over is the two together: 8.60 ms of the processor's work a frame (the world's
+  step 2.58 ms, the pools' lines 2.05 ms) and then about 24,000 lines to draw. (An earlier version
+  of this entry, in commit `5f561ba`, said the switch to 60 did not take. That was wrong: the
+  kernel's state had been read before the game had switched.)
 - **Owed next, in order:**
-  1. The 60 Hz mode on the black's system, or the game's own way of setting it.
+  1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
+     step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
+     the four it lists near 60.
   2. The Garden rebuilt to part four: the hose out and the spigot on a rise; the arch of stones, the
      pot, and the bridge and perch that run on timers out; left and right on the D-pad freed; the
      leaf, the run and the high landing as data on the shared reactions (steps 0.3 and 0.11).

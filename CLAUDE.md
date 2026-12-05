@@ -64,9 +64,11 @@ that grant.
 ## The hardware, measured (`docs/hardware-target.md`)
 
 - RK3326: four Cortex-A35 cores, 918 MiB of memory, 640×480, one mono speaker.
-- The screen has a 58.5 Hz mode and a 60 Hz mode. The world steps 60 times a second, so the game
-  needs the 60. On the black's system of 2026-12-04 the switch to it does not take (`PROGRESS.md`,
-  "Now"): check "the screen: a frame shown every" in a run's log before trusting any feel.
+- The screen starts at 58.5 Hz and the game switches it to a mode near 60, because the world steps
+  60 times a second. On the black's system of 2026-12-04 that mode is 59.73 Hz. A run's log says
+  what the screen really did ("the screen: a frame shown every ... ms"): read it before trusting
+  any feel. On 2026-12-05 the evening's opening showed a frame every 18.26 ms there, which is over
+  budget (`PROGRESS.md`, "Now").
 - Three cores for the game; the fourth takes the storage interrupts.
 - One core renders about 2,100 overtones in half a 2.67 ms sound buffer.
 - Each render pass costs a fixed amount: three passes at most.
