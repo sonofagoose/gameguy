@@ -1,29 +1,44 @@
 # gameguy
 
 An original musical game for two R36S-clone handhelds. What the game is: `design/the-game.md`, then
-its parts two and three, `design/the-depths.md` and `design/the-wormhole.md`. The order it gets
-built in: `ROADMAP.md`. How its engine is shaped: `docs/engine.md`. What the build does today:
-`PROGRESS.md`.
+its parts two, three and four: `design/the-depths.md`, `design/the-wormhole.md` and
+`design/the-pulse.md`. The order it gets built in: `ROADMAP.md`. How its engine is shaped:
+`docs/engine.md`. What the build does today: `PROGRESS.md`. The consoles themselves, and their plan:
+`../r36s-cradle/`.
+
+A session starts already holding the game: `.claude/settings.json` runs `.claude/ground.sh` when a
+session starts and again after a conversation is compacted, and that prints `design/in-one-page.md`
+and where the road stands. That page is a digest. When the direction changes, change it too.
 
 ## The direction
 
-On 2026-11-26 Morgan said of those three documents: "this is absolutely 100% the direction".
+On 2026-11-26 Morgan said of the first three documents: "this is absolutely 100% the direction". On
+2026-12-05 he said: "whatever is best for the game and player, holistically... and I mean that, I
+grant you creative and architectural decision making - be ambitious." Part four was written under
+that grant.
 
-- Read them in order. A later part corrects an earlier one, and each correction is marked where it
-  stands.
-- `the-game.md`, "What is sure, and what is still a bet", says which parts his hands and ears have
-  tested and which are still bets. Anything marked a candidate or a proposal is to be tried, not
-  built as settled.
+- Read the four in order. A later part corrects an earlier one, and each correction is marked where
+  it stands.
+- **The creative and architectural calls are Claude's to make,** by that grant. Make them, say why,
+  mark them as Claude's where they land, and keep them his to change. Do not hand him a list of
+  questions in place of a decision.
+- **Morgan decides what the game is.** His word in a session outranks every file, including one
+  Claude wrote under the grant.
+- **His own layer is never decided for him:** the name of the game; who the vine is, who sat on the
+  pool's edge and in the chair; who first sings the third with Hum; the odd and even passage. JJ's
+  idea, a secret in each place, is JJ's.
+- **Building a thing does not make it tested.** Each part has a table, "What is sure, and what is
+  still a bet". A thing counts as tested when his hands or ears have said so, and his words are
+  quoted where they land.
 - `the-game.md`, "What the older notes had, and where each stands", gives the status of every piece
-  of the older design: kept, changed, dropped, or open. Open means not decided: ask Morgan.
-- Morgan decides what the game is. His word in a session outranks every file.
+  of the older design: kept, changed, dropped, or open.
 
 ## Which source wins
 
 1. Morgan, in the session.
-2. `design/the-game.md`, `design/the-depths.md`, `design/the-wormhole.md`.
+2. The four parts of the direction.
 3. Measured facts: `docs/hardware-target.md`, the room's logs and takes in `game/results/`, the
-   toys' measurements.
+   toys' measurements, and what `../r36s-cradle/library/hardware-facts.md` records.
 4. Morgan's own words, as material: `material/`, his answers inline in `SCRATCH.md`, the poem
    (Appendix A of `r36s-game-brainstorm.md`), his answers in the room.
 5. History: `SPEC.md`, `spec/`, `DECISIONS.md`, the rest of `design/`, `r36s-game-brainstorm.md`.
@@ -32,53 +47,58 @@ On 2026-11-26 Morgan said of those three documents: "this is absolutely 100% the
 
 ## The build is not the design
 
-- The code in `game/` was built to `SPEC.md` (2026-11-19 to 23). Its comments cite `SPEC.md`,
-  `spec/` and older design documents; those are history now. Building the direction is the work
-  ahead, in the order `ROADMAP.md` gives: nine legs, numbered 0 to 8, each a list of numbered
-  steps. Leg 0 makes the world solid before anything is built on it.
-- On 2026-11-26, after his first go on the try-out, Morgan said: "in order to fully feel what this
-  game could be and feel the world... we just gotta build the damn thing eh?" So the build goes
-  forward along the road without waiting for a verdict on each step. Each step still goes in alone,
-  is measured, and reaches the purple playable, and what his hands and ears say can change anything
-  after it. Building a thing does not make it tested: `the-game.md`, "What is sure, and what is
-  still a bet", still says which parts are.
+- The build goes forward along `ROADMAP.md` (nine legs, 0 to 8) without waiting for a verdict on
+  each step. Morgan, 2026-11-26: "we just gotta build the damn thing eh?" Each step still goes in
+  alone, is measured, and reaches a handheld playable, and what his hands and ears say can change
+  anything after it.
+- **The whole world small before any of it large** (the road's rule 11, Morgan's). It exists so the
+  whole vision is held at once. The systems are never built small; ground and count start small.
 - `ROADMAP.md` gives the order and never says what the game is. Where it and the direction
-  disagree, the direction wins and the roadmap is corrected. What stands in for each of Morgan's
-  open calls until he makes it is in the roadmap's "Morgan's calls".
-- `docs/engine.md` is the engine's shape, with the audit of 2026-11-26 it answers. Its technical
-  calls are Claude's to make and explain. Measured facts outrank it, and it never says what the game
-  is.
-- Before saying what the game does, run it and read the path in the code. "Done" in `PROGRESS.md`'s
-  older entries meant done as a work order described it, not reachable by playing.
+  disagree, the direction wins and the roadmap is corrected.
+- `docs/engine.md` is the engine's shape. Measured facts outrank it.
+- **Before saying what the game does, run it and read the path in the code.** `PROGRESS.md` is not
+  evidence that a thing can be reached by playing. From 2026-11-27 to 2026-12-04 other models built
+  and wrote here; `PROGRESS.md`, "The audit of 2026-12-05", says what of that held. Their entries'
+  own claims of checking are theirs.
 
 ## The hardware, measured (`docs/hardware-target.md`)
 
-- RK3326: four Cortex-A35 cores, 918 MiB of memory, 640×480 at 58.46 or 60.02 Hz, one mono speaker.
+- RK3326: four Cortex-A35 cores, 918 MiB of memory, 640×480, one mono speaker.
+- The screen has a 58.5 Hz mode and a 60 Hz mode. The world steps 60 times a second, so the game
+  needs the 60. On the black's system of 2026-12-04 the switch to it does not take (`PROGRESS.md`,
+  "Now"): check "the screen: a frame shown every" in a run's log before trusting any feel.
 - Three cores for the game; the fourth takes the storage interrupts.
 - One core renders about 2,100 overtones in half a 2.67 ms sound buffer.
 - Each render pass costs a fixed amount: three passes at most.
-- Develop and measure day-to-day on the **black (unit 134, `10.36.134.1`, `r36s-cradle` `5.10.252`)**; keep a **15% CPU thermal headroom** margin against the **purple (unit 164, JJ's stable player unit)**, which throttles harder under sustained load.
-- Never push unproven dev builds onto JJ's purple (unit 164) without Morgan's explicit go-ahead.
+- Two units: the black (134, Morgan's) and the purple (164, JJ's). Both are development units until
+  the consoles are settled (Morgan, 2026-12-05). The black is on the cable day to day. Under long
+  load the purple's cores average about 1,010 MHz against the black's 1,190, so a step with less
+  than 15% to spare on the black is measured on the purple too.
 - Never switch a port's 5 V on with a computer on that port.
 
 ## Commands
 
 ```
-game/build.sh                                         # tests, laptop build, handheld build, pack
-game/build.sh dev                                     # the laptop build only
-game/build.sh handheld                                # the handheld build only, into game/dist/
-../r36s-cradle/tools/cradle-host list                              # which handhelds are connected
-game/build.sh push                                                 # build & push Gameguy to Black 134 (/opt/cradle/apps/)
-../r36s-cradle/tools/cradle-host run 134 /opt/cradle/apps/Gameguy.sh # run it on Black 134's screen
+game/build.sh                 # everything: tests, laptop runs, handheld build, pack
+game/build.sh test            # the unit tests only
+game/build.sh dev             # the laptop build only
+game/build.sh laptop          # tests and every laptop run (the scripted evening, ears, take, save)
+game/build.sh push            # the handheld build, pushed to the unit on the cable (UNIT=134)
+../r36s-cradle/tools/cradle-host list
+../r36s-cradle/tools/cradle-host ssh 134 'COMMAND'
+../r36s-cradle/tools/cradle-host run 134 /opt/cradle/apps/Gameguy.sh --bot --frames 900
 ../r36s-cradle/tools/cradle-host pull 134 /roms/ports/gameguy/results/ game/results/
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy game/build/gameguy-x86_64 --headless --dump DIR
-game/build/ears FILE.wav                              # roughness of a sound (48 kHz input)
-python3 spec/tools/wrapmd.py FILE FILE                # wrap a document to 100 columns
+SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy game/build/gameguy-x86_64 --headless --pause-dump DIR
+game/build/ears FILE.wav      # roughness of a sound (48 kHz input)
+python3 spec/tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 ```
 
-- The try-out of the direction's first step runs with `--chords`. On the purple it is its own Ports
-  entry, `GameguyChords`, with its own program and start; the game beside it is untouched.
-- Zig is at `.tools/zig/zig`. `.tools/` is never committed.
+- The same-take check on a handheld: `cd /roms/ports/gameguy && ./same-take-aarch64 10`. It writes
+  to the error stream. Compare it with `game/build/same-take-x86_64.txt`, and keep a matching run as
+  `game/results/same-take-aarch64.txt`.
+- A run on a handheld leaves its log in `/roms/ports/gameguy/results/`, newest last.
+- Zig is at `.tools/zig/zig`. `.tools/` is never committed: it holds the handhelds' key and images.
 - `spec/tools/promises.py` and `spec/tools/check_numbers.py` belong to the retired specification.
   The build still runs `promises.py --zig` to write the list the game's witness code reads. Don't
   extend either.
@@ -92,10 +112,12 @@ python3 spec/tools/wrapmd.py FILE FILE                # wrap a document to 100 c
   it and is never passed through, by Hum or by the eye (`docs/engine.md`, 7 to 10).
 - **One way of reacting.** Morgan, the same day: the way the world's parts react must be
   "canon/shared/modular" and "established and solid". A kind of thing is data made from the shared
-  reactions. No kind gets code of its own (`docs/engine.md`, 4 to 6).
-- **Never start the game with a window by accident.** Every run from a session takes
+  reactions. No kind gets code of its own, and a thing answers the chord under it now, never a
+  timer (`docs/engine.md`, 4 to 6; `the-pulse.md`, "Calling home, at three sizes").
+- **Never start the game with a window by accident.** Every run from a session on the laptop takes
   `SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy` and `--headless`. `--help` starts the game.
-- **Never call a thing done, or written, that isn't.**
+- **Never call a thing done, written, checked or played that isn't.** Say what was run and what was
+  only read.
 - **Nothing rests on rumble, a microphone, or two unlinked speakers.** There is no motor.
 - **Thumbs.** Nothing may need the right stick and a face button at once. Before calling a control
   done, name the digit that performs each of any two things done together.
@@ -105,21 +127,20 @@ python3 spec/tools/wrapmd.py FILE FILE                # wrap a document to 100 c
   hear: measure with `game/build/ears`, and ask Morgan.
 - **Every cue has a sound and a light.**
 - **Music theory must be right,** with ratios or cents shown when it matters, and stated at exactly
-  the size it is true.
-- **Morgan's own layer stays his:** the name of the game; who the vine is, who sat on the pool's
-  edge and in the chair; who first sings the third with Hum; the odd and even passage.
+  the size it is true. A table of theory in the code gets a test that checks every case.
 - **Never estimate how long work will take, and never trim scope to save effort.**
 - **Don't stop while work is still owed.** Ordinary obstacles are yours to work through.
-- **Needs his word first:** pushing to JJ's purple (unit 164); changing the
-  repository's visibility; switching a port's 5 V on; anything that would erase a card or a unit's
-  storage.
+- **Needs his word first, each time:** switching a port's 5 V on; anything that would erase a card
+  or a unit's storage. A general go-ahead is not that word.
 
 ## Working
 
-- Commit and push each finished step. Keep `PROGRESS.md` true: it says which steps of the road are
-  in, by number.
+- One step at a time. Commit and push each finished step, with a plain message and no attribution
+  lines. Keep `PROGRESS.md` true: its "Now" says what is in, what was measured and what is owed.
 - Every few tool calls, one line on where things stand.
 - Documents are in plain words, wrapped at 100 columns. A number is either measured, with its
   source, or marked as an estimate.
-- A new idea goes into the direction marked as a proposal until Morgan says yes; his yes is quoted
-  where it lands. A correction to the direction is marked where it stands, as the three parts do.
+- A decision of Claude's goes into the direction marked as Claude's, with what would settle it in
+  that part's table of bets. A correction to the direction is marked where it stands, as the four
+  parts do. Morgan's words are quoted where they land.
+- The repository is public (Morgan, 2026-12-05: "yes public repo is fine").

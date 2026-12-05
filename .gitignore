@@ -17,3 +17,6 @@ __pycache__/
 *.swp
 *~
 .DS_Store
+
+# what a stray run of the game leaves when started from the repository root
+/keep/

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/ground.sh\" 2>/dev/null || true",
+            "timeout": 10,
+            "statusMessage": "Reading the game on one page"
+          }
+        ]
+      }
+    ]
+  }
+}

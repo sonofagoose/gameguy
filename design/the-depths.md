@@ -1,7 +1,8 @@
 # The depths
 
 > **Status, 2026-11-26: the direction,** with `the-game.md` and `the-wormhole.md` (Morgan: "this is
-> absolutely 100% the direction"). Read `the-game.md` first.
+> absolutely 100% the direction"). Read `the-game.md` first. Part four, `the-pulse.md` (2026-12-05),
+> corrects three things here; each is marked where it stands.
 
 _Part two of `the-game.md`, written 2026-11-25 by Claude under the same permission. Morgan was
 watching a video about the chord on the third note of a key, sent three pictures from it, and asked:
@@ -254,7 +255,10 @@ it.
   a second, which is 3 to 4 to 5.
 - **What that needs.** Today a jump lasts 0.68 s and Drip ticks every 0.833 s, so the two don't fit.
   Either Drip ticks 88 to 90 times a minute and the jump stays snappy, or the jump stretches to
-  Drip's 72. Morgan asked for snappy, so my call is the first. Hands decide.
+  Drip's 72. Morgan asked for snappy, so my call is the first. Hands decide. (Changed in part
+  four. His hands tried 72 and 90 and liked both. The pulse is now the Garden's own note slowed
+  down, 61.32 a minute, with the lean's pulse at 91.98 over it; his jump is two thirds of a beat
+  and the lift's is one whole beat.)
 - **His legs are the drum kit.** Each ground cover already has its own step sound, and in the room
   Morgan could tell what he was walking on by ear. If his stride falls on the beat's halves at a run
   and its thirds at a sprint, then where he runs is the drum part.
@@ -323,7 +327,7 @@ They stand. What each is the place to learn, in this design:
 
 | land | its great instrument, from the notebook | the place to learn |
 |---|---|---|
-| C, the Garden | the Hose, a pipe stopped by its own knot | the pulse; three against two; the three chords and the two ways home |
+| C, the Garden | the Spigot, a standing pipe, shut (part four; this was the Hose, a pipe stopped by its own knot) | the pulse; three against two; the three chords and the two ways home |
 | G, the Alfalfa | the Wind Harp, strings between stalks | the ladder of overtones, and the third inside the note |
 | F, the Porch | the Guitar, entered by the sound hole | one chord in many shapes: what is underneath; the strum |
 | D, the Glass Hills | the Armonica, glass bowls turning in water | notes that won't stop: holding one over a change and letting it settle |
@@ -436,7 +440,8 @@ Of when:
 
 - **In part one:** L1 and L2 fall and rise a fifth inside the day's key, round its ring of seven,
   and dark cells are for the wheel. The third is found in Hum's own voice, singing with someone.
-  Both are corrected there.
+  Both are corrected there. (Part four sets the ring of seven aside again: the triggers go cell to
+  cell, as Morgan agreed with an earlier session.)
 - **In the try-out on the purple:** nothing. Its three cells are the middle of the day's ring, and
   it is right as it stands.
 - **Its two numbers** are still my first guesses: the ground pulls 0.55 as hard on the lift, and the

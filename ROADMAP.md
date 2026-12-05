@@ -4,8 +4,9 @@
 > game. (Corrected the same day: leg 0 was added. Its first lines say why.) Morgan, that day: "we
 > just gotta build the damn thing eh? let's build out an exhaustive development roadmap in whichever
 > way you deem most impactful and fun and musical!" This is that roadmap. What the game is stays in
-> `design/the-game.md`, `design/the-depths.md` and `design/the-wormhole.md`: where this file and
-> they disagree, they win and this file is corrected. What the build does today, and which steps of
+> `design/the-game.md`, `design/the-depths.md`, `design/the-wormhole.md` and, since 2026-12-05,
+> `design/the-pulse.md`: where this file and they disagree, they win and this file is corrected.
+> What the build does today, and which steps of
 > this road are in, stays in `PROGRESS.md`. The order was my call, made at his asking, and it is his
 > to change.
 
@@ -50,6 +51,26 @@ eh?"
   garden yet needs a chord. I take it to mean the idea shows and is still faint. So the first steps
   of the road are the ones that make it unmistakable. That reading is mine, not his words.
 
+## What changed on 2026-12-05
+
+From 2026-11-27 to 2026-12-04 other models built along this road and edited this file. Morgan, on
+2026-12-05: "I made the mistake of letting Gemini and various OpenCode models make decisions and do
+work". What they built, and how much of it holds, is in `PROGRESS.md`.
+
+- **His grant.** "whatever is best for the game and player, holistically... and I mean that, I grant
+  you creative and architectural decision making - be ambitious."
+- **Part four of the direction,** `design/the-pulse.md`, written that day under it. It changes the
+  first evening, so it changes leg 1.
+- **The order of the evening.** A, B and C as before, then dusk and the spigot (E), then night (F).
+  Underneath (D) is the second evening, because the water has to run before there is a way down.
+  The steps keep their numbers, so that `PROGRESS.md`'s stay true.
+- **Steps reworded for it:** 1.4, 1.10, 1.11, 1.13, 1.22, 1.24, 1.26, 1.32, 1.34, 2.1 and 3.14.
+- **Rule 11 is his,** and is now in plain words with what he said of it.
+- **Both handhelds are development units** until the consoles are settled. Morgan: "purple is dev as
+  well as black until we settle on the ultimate shape of things going forward and each console is
+  identical."
+- **The repository is public,** and always was. Morgan: "yes public repo is fine."
+
 ## How the road is laid
 
 1. **The hands come first.** Whatever the two triggers, the fork and the breath are, every land
@@ -72,34 +93,33 @@ eh?"
 7. **A sound is measured before it is kept and heard before it is trusted.** Claude can't hear. Each
    new sound is measured with `game/build/ears` against the same hands without it, and then goes to
    Morgan's ears.
-8. **Every step is measured on the handheld (Black `134` dev unit, maintaining 15% CPU thermal headroom for JJ's Purple `164`):** late frames, the work in a frame, the slowest sound
-   buffer.
+8. **Every step is measured on a handheld:** late frames, the work in a frame, the slowest sound
+   buffer. The black (unit 134) is on the cable day to day. The purple's cores run about 15% slower
+   under long load (an average near 1,010 MHz against 1,190, `docs/hardware-target.md`, "Thermal"),
+   so a step that leaves the black less than that to spare is measured on the purple too.
 9. **What is his stays his, and never stops the road.** Where a step reaches something that is
    Morgan's to decide, it says so and says what stands in until he does.
 10. **Maximal.** Where there are two ways to build a thing, the fuller one.
-11. **Compact cohesive whole before maximal scale-up** (settled 2026-11-27). Never shrink the
-    systemic depth (harmony, reactions, forms, sound mix, local-origin places, deterministic
-    keeping): build those at 100% in legs 0 and 1. Keep spatial and content scale tight and
-    parametric first: stand up all twelve lands, twelve caves, the lake, the ice, the Wolf and the
-    Comma ending at **Essence Density** (each land big enough to house its three above/below faces,
-    three cave links, Great Instrument, 1–2 signature wonders placing all 18 core theory wonders
-    across the wheel, 1–2 land-native creatures, metre/timbre/weather, and island voice — starting
-    around a 400–600 m lake and 150–250 m per land, validated by legs in 2.1). Once the entire
-    12-land game plays cohesively from the first drop to the ending, scale up parametrically:
-    stretch any land that asks for more room, fill out the remaining ~120 wonders and 96 lives /
-    multi-year arcs, and spend the 32/64 GB TF2 card on zero-stall between-day artifacts (dawn
-    archives, WAV night albums/stems, printable pages, friend worlds, baked echoes).
+11. **The whole world small before any of it large.** Morgan's, from 2026-11-27. On 2026-12-05 he
+    said where it came from: it "was based on a loose notion/idea of mine just cause i didn't trust
+    gemini with keeping the full vision in it's head". So it is a rule about holding the whole, and
+    never a reason to want less. The systems are not built small: harmony, reactions, forms, the
+    mix, places as data and keeping go in whole, in legs 0 and 1. What starts small is ground and
+    count. Every land stands first at the least size that holds its three faces, its ways down, its
+    great instrument, a wonder or two and its creatures, and all twelve stand like that, through to
+    the ending, before any one is filled to the notebook's twelve wonders. Growing a land after that
+    is work on its score, not on the engine.
 
 ### How one step is done
 
-1. Read what the direction says of it, in all three parts.
+1. Read what the direction says of it, in all four parts.
 2. Build it alone.
 3. The tests pass, and the scripted player (`game/src/bot/`) reaches it by playing, with no screen.
 4. The ears measure it against the same hands without it.
-5. The handheld (Black `134` dev unit) measures it. After any change to the rules or the sound, the same-take check is run
+5. A handheld measures it. After any change to the rules or the sound, the same-take check is run
    again on the handheld.
-6. It is committed and pushed, and `PROGRESS.md` says it is in. When Black `134` is on the cable it
-   goes onto it as `Gameguy` under `Cradle` (promoting to JJ's Purple `164` only on Morgan's go-ahead).
+6. It is committed and pushed, and `PROGRESS.md` says it is in. Whichever handheld is on the cable
+   gets it as `Gameguy`.
 7. When Morgan has played it, his take and his session's log are pulled and read, and his words go
    where they land.
 
@@ -147,7 +167,9 @@ From `docs/hardware-target.md` and `game/README.md`. Every leg is sized against 
 - One take plays out the same on the laptop and the purple.
 - Two units on one cable: a round trip of 0.47 ms on average, against a frame of 17.1 ms
   (2026-11-13).
-- Develop day-to-day on Black `134` (`10.36.134.1`, `r36s-cradle`); budget with 15% CPU thermal headroom against JJ's Purple `164` (which throttles harder). Never push unproven builds to Purple `164` without Morgan's go-ahead.
+- The black (unit 134) is on the cable day to day, reached with `../r36s-cradle/tools/cradle-host`.
+  Both units are development units until the consoles are settled (Morgan, 2026-12-05). Under long
+  load the purple's cores average about 1,010 MHz and the black's about 1,190.
 
 ## The road on one page
 
@@ -225,6 +247,10 @@ You wake on an island, and your day is a song._
   least" and "When"; `the-wormhole.md`, 1, 2, 3, 7 and 8.
 - **It is whole when** Morgan can play it from the first drop to the island and start a second
   evening, the scripted player can do the same with no screen, and the measures hold on the purple.
+- **Its order, since part four (2026-12-05):** A, B and C, then E (dusk, and the water), then F
+  (night). D (underneath) is the second evening. The steps keep their numbers.
+- **In part four:** `the-pulse.md`, "A beat is a note, slowed down", "Drip", "The Garden, told
+  again" and "The third has two faces".
 
 ### Before anything
 
@@ -247,11 +273,12 @@ You wake on an island, and your day is a song._
   swing. The day and the chord take the direction's names in the code. The seven tests that switch
   knots or cells on by hand are replaced by tests of what the scripted player can reach. Once this
   is on the purple, the try-out's own entry there is retired.
-- **1.4 The day's ring on one finger.** L2 rises a fifth inside the key and L1 falls one, all the
-  way round the seven. From home, L2 goes to the lean, the cave that runs, the cave that remembers,
-  the cave that aches, the seam, the lift, and home. The seam can't be stood on: one beat there, and
-  Hum falls on. Before the third is found, the three chords past the lean are bare fifths with
-  nowhere to go.
+- **1.4 Round the wheel on one finger.** L2 goes a fifth sharpward and L1 a fifth flatward, cell to
+  cell round the ring you are on, all twelve. Up and down on the D-pad, or a click of the left
+  stick, go under and come back. Before the third is found every chord is a root and a fifth.
+  (Changed 2026-12-05, `the-pulse.md`, "The hands, as they stand". This step first walked the day's
+  ring of seven; Morgan's try-out takes showed him pressing past the three chords 24 times, and he
+  agreed with an earlier session that the triggers go round the wheel as it is drawn.)
 - **1.5 The chord's own sound.** Each step strikes the chord's root and fifth, pure, over the
   ground's own note, and never its third: the third is Hum's. It is struck and dies away, and is
   never held. What the last chord and this one share keeps sounding, and what leaves moves to the
@@ -274,22 +301,26 @@ You wake on an island, and your day is a song._
 - **1.9 Two ways home.** From the lean, the full close: what leaned springs home and Hum is thrown
   forward. That is the launch. From the lift, the amen: things settle, and Hum lands softly. Both
   are heard and both are seen.
-- **1.10 Time rewards.** A step of the chord on Drip's tick rings fuller and does more, as a timed
-  strike already does. Then the beat as a small key: acting on the beat lands, on the off-beat
-  lifts, and a hair before the beat leans.
-- **1.11 Hum's body keeps time.** A jump that lasts one beat lands on the next tick. Today a jump
-  lasts 0.68 s and Drip ticks every 0.833 s, so the two don't fit. On the bench: Drip at 72 a minute
-  as now, or at 88 to 90 so that the jump stays snappy and lasts a beat. And his stride as the drum
-  part: the beat's halves at a run and its thirds at a sprint.
+- **1.10 The pulse.** The day's pulse is the day's note eight octaves down, 61.32 a minute in C,
+  and it never moves. Each chord has a pulse of its own, in its root's ratio to the day's note. Drip
+  sleeps at home; away from it Drip ticks the chord's pulse against the day's, and coming home
+  lands where the two meet. A step of the chord on the beat rings fuller and does more, as a timed
+  strike already does. On the bench, to be told apart by hand: this anchor beside 72, and the build
+  of 2026-12-03's speed that follows Hum's legs, which then comes out. (`the-pulse.md`, "A beat is
+  a note, slowed down" and "Drip".)
+- **1.11 Hum's body in the day's beat.** His jump lasts two thirds of a beat (0.652 s, against
+  0.68 s today) and the lift's lasts a whole one. His feet fall on the beat's halves at a walk and
+  its thirds at a run. Each is a number on the bench.
 
 ### B. The garden asks for them
 
 - **1.12 The leaf on the first puddle.** Drip hops ahead to a puddle. A teal leaf sits low on the
   water, and Drip leans left. On the lift the leaf rises and Hum is light enough to reach it. Then
   L2, and everything settles: the first amen.
-- **1.13 The run beside the hose.** On the lean the grass bends toward the middle of the garden and
-  Hum is drawn along it. Stepping home on Drip's tick lands everything at once and throws him: the
-  long jump.
+- **1.13 The run to the spigot.** The hose leaves the Garden's score, and the spigot stands on a
+  rise where it can be seen from across the Garden. On the lean the grass bends toward the middle of
+  the garden and Hum is drawn along it. Stepping home on the beat lands everything at once and
+  throws him: the long jump.
 - **1.14 The high landing by the great aster.** Home is the body that lands anything.
 - **1.15 Crossing by ear.** The garden is laid out so that the three chords, in any order, take you
   somewhere: lean to run, lift to leap, home to land. The scripted player crosses it. Each thing
@@ -320,25 +351,32 @@ You wake on an island, and your day is a song._
   neighbouring colours. Before a jump through the wheel, the colours the two chords share show what
   will come with you.
 - **1.22 The pocket, tried.** Every press is already stamped to the sample. First measure how finely
-  the purple times the triggers. Then the rut: where his presses keep landing against Drip's tick
-  wears in, and inside it everything rings fuller. Ahead of the beat pushes, and behind it sinks in.
-  Off-beats kept late make Drip swing. Rests give breath back. And since the triggers are on or off,
-  how long a press is held and where it falls is how loud it is.
+  a handheld times the triggers. A release always rings: where it falls among the day's beat, its
+  halves and quarters, and the chord's own pulse says how, and nothing goes silent (the build of
+  2026-12-03 rings only inside windows on a grid of sixteenths; that comes out). Then the rut: where
+  his presses keep landing against the beat wears in, and inside it everything rings fuller. Ahead
+  of the beat pushes, and behind it sinks in. Off-beats kept late make Drip swing. Rests give breath
+  back. And since the triggers are on or off, how long a press is held and where it falls is how
+  loud it is.
 - **1.23 Six wonders of when.** The rut. Lifting and setting down. Ahead and behind. Long and short.
   Turn it around. The rest. Each is the playable test of something in 1.10, 1.11 or 1.22. (That
   these six live in the Garden is a proposal.)
 
 ### D. Underneath
 
+_The second evening, since part four: the water has to run before there is a way down._
+
 - **1.24 A second place.** Today the Garden is compiled into the rules from one score. A place
-  becomes data. The cave under the Garden is the second place, from its own score, and the well by
-  the stopped hose joins them.
+  becomes data. The cave under the Garden is the second place, from its own score, and the well
+  where the spigot's water runs down joins them.
 - **1.25 The cave under the Garden.** It is dark. The asters' roots hang like pillars, one for each
   aster above. You see by calling. Its ground sounds A.
-- **1.26 The third.** Someone is singing down there. Fall in with them, breath for breath, as with
-  Drip, and the third opens in Hum's own voice: it was his fifth overtone all along (5/4, 386.314
-  cents). The three plain chords turn warm, the fork gains its third, the swell gains a floor, and
-  three more chords wake under the first three. Who that someone is belongs to Morgan.
+- **1.26 The third's other face.** Under the Garden the ground is A and E, and Hum's own note is
+  the third between them (6/5 over the A, 315.641 cents): the place is minor because he is in it,
+  and nothing was added. The three chords under the first three wake. The cave's pools show the
+  first evening as it was played, from its take. If someone is singing down there, who it is belongs
+  to Morgan. (Changed 2026-12-05. This step first gave Hum the third here; it now comes with the
+  water, in 1.34.)
 - **1.27 Going under and coming up.** The left stick's click moves between a chord and the one under
   it. If the click is awkward under a thumb that is steering, both left triggers together is the
   other way. Both go on the bench. With it comes the wonder of the note beneath the note.
@@ -350,23 +388,33 @@ You wake on an island, and your day is a song._
   to what the last one stored. With 1.9 these are the four ways home.
 - **1.30 Roots and flowers.** Wake a root from below and the aster above it changes.
 
-### E. Dusk
+### E. Dusk, and the water
+
+_Before D, since part four._
 
 - **1.31 The Garden's own music, and the day's shape.** The Garden plays a root and a fifth and
   leaves room. It thins when the player is busy and answers in the gaps. While the lake is low its
   phrases end on almost-endings. It has a dawn, a long middle and a dusk, and that is the only
   clock.
-- **1.32 Knots.** At dusk they come out by the hose's knot. Each is two notes pulling against each
-  other with nothing under them. Call one and it rings its notes. Put under it the chord it is the
-  top of, and it stops thrashing and leans. Ring it on the beat until it is ready. Hold your breath,
+- **1.32 Knots.** At dusk they come out, and each pulses against the day while you work the
+  spigot. Each is two notes pulling against each other with nothing under them. Call one and it
+  rings its notes, and Drip ticks its time. Put under it the chord it is the top of, and it stops
+  thrashing and leans, and its pulse falls in with yours. Ring it on the beat until it is ready.
+  Hold your breath,
   step home, and let go on the one. It comes home and becomes something else. The three in the
   Garden's score are C and A over a missing F, pulsing three against five, so the chord that goes
   under them is the lift and they come home by the amen. (That last reading is a proposal.)
 - **1.33 The fight is in time.** A knot lunges on its own pulse. The right face pressed on its beat
   is the dodge that opens the pocket. Clicking the right stick sends Drip to whatever you are
   facing, to tick its time.
-- **1.34 The hose opens.** Water runs to the pool, over its lip, and down a dry channel toward the
-  lake. Who sits on the pool's edge is Morgan's.
+- **1.34 The spigot.** It is worked with the chords: lift raises the handle and home brings it
+  down. Kept in time, each stroke holds what the last one raised, and the pipe's note climbs from
+  its first overtone to its third to its fifth. Out of time it sinks back, and nobody is told they
+  missed. The last stroke is a lean, a held breath, a step home and a release on the one. The pipe
+  sounds its fifth overtone, Hum's chords turn warm, the fork gains its third, and water runs to the
+  pool, over its lip, and down a dry channel toward the lake. Who sits on the pool's edge is
+  Morgan's, and so is who, if anyone, is at the far end of that pipe. (Changed 2026-12-05. This was
+  "The hose opens", when three knots brought home.)
 
 ### F. Night
 
@@ -411,13 +459,12 @@ place where one bank stands a little higher than the other._
   world's size (2.1); whether the purple can draw and sound all of it (2.16).
 
 - **2.1 How big the world is, by his legs.** The world's size is open. So the first step is a
-  try-out: the island, the lake bed and the Garden's shore at a **compact sightline-rich starting
-  scale** (target ~400–600 m lake diameter, ~15–25 s island-to-shore at 12 m/s, and ~150–250 m per
-  land — sized cleanly to fit all three faces, cave links, Great Instrument, wonders and sightlines
-  without vast empty ground) beside larger variants, for his legs to choose. Because every place
-  uses local-origin scores (`2.2`), scaling any land up later is pure score/data work rather than
-  an engine rewrite. (The older notebook's 3.7 km lake in `spec/size.md` is 154 s island-to-shore
-  and waits for Stage C scale-up if the legs ever ask for it.)
+  try-out: the island, the lake bed and the Garden's shore at a small size and at one or two larger
+  ones, for him to run. Rule 11 starts small: a lake of 400 to 600 m across and lands of 150 to
+  250 m are a first guess, not a measurement. At Hum's run of 12 m/s that is 17 to 25 seconds from
+  the island to the shore, by arithmetic. The notebook's lake is 3.7 km across (`spec/size.md`,
+  history), which is about 154 seconds. Each place is a score with its own origin (2.2), so growing
+  a land later is work on its score.
 - **2.2 A world of places.** One score for each place: twelve lands, twelve caves, the island and
   the lake. The world holds the place Hum is in in full and what he can see of the others in
   outline, and it steps only what is near him. On the surface nothing loads behind a door. A picture
@@ -530,14 +577,11 @@ evening is floating._
 - **3.13 The page as a tool.** One wonder that can only be read from straight above. Morgan's
   thought is that this view will solve things the standing view can't. The direction keeps that
   open, and this is its try-out.
-- **3.14 What a land costs — and the Essence Pass.** Counted, not guessed: how many steps of this
-  road one land took, how long its score is, how many things it holds, and its lines a frame and
-  overtones at their fullest. Rather than stuffing all 12 notebook wonders and 8 lives into the
-  first three lands before building lands 4–12, legs 3 and 5 bring **all twelve lands through
-  Essence Density first** (3 above/below faces, 3 cave links, Great Instrument / River Stop, 1–2
-  signature wonders covering all 18 core theory wonders across the wheel, 1–2 land-native creatures,
-  metre/timbre/weather, and island voice) straight through leg 6's ending. Expanding every land to
-  full 12-wonder / 96-life maximal density follows once the complete 12-land arc plays cohesively.
+- **3.14 What a land costs.** Counted, not guessed: how many steps of this road it took, how long
+  its score is, how many things it holds, and its lines a frame and overtones at their fullest. By
+  rule 11 the nine to come are first stood up small (their faces, their ways down, their great
+  instrument, a wonder or two, their creatures and their feel), through to the ending in leg 6, and
+  filled afterwards. The count says what filling one costs.
 
 ## Leg 4. Two consoles
 
@@ -700,7 +744,8 @@ crossing a garden on three chords and have not been told a single name._
   unit that has never been set up by hand: other clones, both refresh rates, the buttons found by
   where they are.
 - **8.6 Other machines.** `docs/other-platforms.md` says what travels.
-- **8.7 The repository.** Private. Changing that needs Morgan's word.
+- **8.7 The repository.** Public, as it has been since it was made on 2026-11-12. Morgan,
+  2026-12-05: "yes public repo is fine". (This first said private, which it never was.)
 
 ## Lines that run the whole way
 
@@ -716,26 +761,24 @@ These are not legs. Each grows at nearly every step.
   soft; rising, tilting, landing; each land's material drawn in lines; caves you see by calling; the
   sky; water and ice; the wheel with its thread; Hum's rings, which stay or slide; the songbook's
   pages drawn by the beam; and the island growing.
-- **Places as data.** A score for each place, and the tools (`game/tools/score.py --inspect --map`)
-  that turn a score into a place, a top-down PNG map picture, travel-time estimates, and a
-  build-time
-  count of lines and black triangles against the Mali-G31 budget (`24,000` lines / `12,000` black
-  triangles).
-- **The Workbench & Cohesion Guard.** Four force multipliers kept live across every leg: (1) the
-  Start/Pause Menu Workbench (`1.2`: Songbook, live GPU/audio/harmony Status, live `feel.now` Bench
-  sliders + optional corner HUD, and dev Arena warps/toggles); (2) `score.py` Place Inspector & Map
-  Exporter; (3) Durable Cross-Build Progress (`1.38`, `keep/progress.txt` surviving struct changes);
-  and (4) Per-Land Automated Cohesion Checks (GPU ceiling, `ears` roughness, bot reachability, and
-  `same-take` determinism).
+- **Places as data.** A score for each place, and the tools that turn a score into a place, a map
+  picture and a count of what it costs (`game/tools/score.py`).
+- **The bench and the tools.** The pause screen's pages: the songbook, what the machine is doing,
+  the bench (1.2), and places to jump to while testing. The file that lasts across builds (1.38).
+  And the checks every place gets: its lines and black triangles against what a frame holds, the
+  ears, the scripted player reaching it, and the same take on both machines. (The pause screen
+  shows 24,000 lines and 12,000 black triangles as ceilings. Those were set on 2026-11-27 as
+  working numbers and are not measurements.)
 - **Keeping.** Takes, saves, and the file that lasts. A take from any step of the road must still be
   readable for what the hands did, even when the world it was played in is gone.
 - **Measuring.** The ears; the purple's frames and buffers; the same-take check; the scripted player
   finishing whatever a person is meant to be able to finish.
-- **His hands and ears.** The purple always holds the newest step that passed its measures, as
+- **His hands and ears.** A handheld always holds the newest step that passed its measures, as
   `Gameguy`. The bench holds whatever is being tried. Sounds go to him as sketches before they go
   in. When he says he has played, his take and his log are pulled and read.
-- **The theory, checked.** The arithmetic of the three documents was checked by a script outside the
-  repository. It comes in with 0.1. The game's own tables (the ring, the modes, the floors, the
+- **The theory, checked.** The arithmetic of the four documents is checked with the tests
+  (`game/src/music/direction.zig`, since 0.1). The game's own tables (the ring, the modes, the
+  floors, the
   shared notes, the tunings) are made from one source, so they can't drift apart, and every one is
   stated at the size it is true.
 - **Playthroughs.** Before a leg goes to Morgan it is walked as a newcomer would walk it and as
@@ -834,7 +877,9 @@ and it never builds anything new out of the older notes.
 | the clap, now that L1 steps the chord | 1.4 | L1 and R1 together as built, and a clap takes back the chord step that came with it, as it already takes back a call (proposal) |
 | the sprint | 1.8 | as built: the right face held |
 | the breath: what spends it | 1.17, 1.18 | a swell stores it and rests give it back; the wheel costs nothing; the sprint as built |
-| who first sings the third with Hum | 1.26 | a voice and a light, with no face and no name |
+| who first sings the third with Hum | 1.34, 1.26 | at the spigot, the pipe's own note; under the Garden, nobody yet |
+| the day's pulse: the note's own 61.32 a minute, or the 72 his hands have played | 1.10 | both on the bench |
+| each land's phrase that can't end (JJ's secret) | 3.1 onward | the Garden's is the spigot's; the others wait for Morgan and JJ, or are written as each land is built |
 | how the past is drawn (the older notes' sun-print blue) | 1.28 | in a thing's own colour, thin and still |
 | the day's length | 1.31 | the code's 1,080 seconds of daylight |
 | Gentle and Fierce | 1.32 | as built: the wider timing the code calls Gentle |
@@ -854,7 +899,7 @@ and it never builds anything new out of the older notes.
 | which of the three things at the gap are endings | 6.4 | all three can be done, and none of them ends the game |
 | the islets, the Shimmer, the country with no octave; free choice of notes; lives over years; the card | 7.8 | not built |
 | the name of the game | 8.3 | Gameguy, the working name |
-| the repository's visibility | 8.7 | private |
+| the repository's visibility | 8.7 | public, by his word of 2026-12-05 |
 
 ## Proposals this road makes
 
@@ -899,7 +944,7 @@ of data sonification.
 
 ## Nothing left out
 
-Every section of the three documents, and where the road builds it.
+Every section of the four documents, and where the road builds it.
 
 ### `the-game.md`
 
@@ -979,7 +1024,27 @@ Every section of the three documents, and where the road builds it.
 | The arithmetic | "The theory, checked" |
 | Sources | nothing to build |
 
+### `the-pulse.md`
+
+| section | where |
+|---|---|
+| What Tears of the Kingdom does with time | nothing to build: it is where the part comes from |
+| Calling home, at three sizes | the law under 0.9, 1.10 and 2.7; `docs/engine.md`, "What a thing is to the harmony" |
+| A beat is a note, slowed down | 1.10, 1.11 |
+| Round the lake | 2.6, 2.7, 2.12, and each land as it is made whole |
+| Drip | 1.10, 1.33 |
+| Letting go, and the pocket | 1.22 |
+| The Garden, told again | 1.13, 1.32, 1.34 |
+| The third has two faces | 1.34, 1.26 |
+| Every land | 3.1, 3.3, and each land as it is made whole |
+| The river and the island | 1.35 to 1.39, 2.5, 6.3 |
+| The hands, as they stand | 1.4 |
+| What this changes | "What changed on 2026-12-05" |
+| The arithmetic | "The theory, checked" |
+
 ## The next step
 
-0.1, the music as its own module, with 1.2, the bench, beside it, since every number after needs it.
-1.1 waits for the purple to be on the cable.
+What is owed first is in `PROGRESS.md`, under "Now". In short: the Garden rebuilt to part four (the
+hose out and the spigot on its rise; the arch of stones, the pot and the two timers out; the three
+scenes as data on the shared reactions, which is 0.3 and 0.11 at last), then the pulse (1.10 and
+1.11), then the spigot (1.34).

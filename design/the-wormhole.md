@@ -1,7 +1,8 @@
 # The wormhole
 
 > **Status, 2026-11-26: the direction,** with `the-game.md` and `the-depths.md` (Morgan: "this is
-> absolutely 100% the direction"). Read `the-game.md` first.
+> absolutely 100% the direction"). Read `the-game.md` first. Part four is `the-pulse.md`
+> (2026-12-05).
 
 _Part three of `the-game.md`, written 2026-11-25 by Claude. Morgan: "my absolute favorite teacher
 I've ever watched is Jaron Lopez, he talks about the 'wormhole' method and does the 'chords that

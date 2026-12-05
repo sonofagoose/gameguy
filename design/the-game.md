@@ -1,7 +1,9 @@
 # The game
 
 > **Status, 2026-11-26: the direction.** Morgan, of this document and its parts two and three: "this
-> is absolutely 100% the direction". The rest of the repository has been aligned to them:
+> is absolutely 100% the direction". Part four, `the-pulse.md`, was added on 2026-12-05 under his
+> grant of that day, and corrects five things here; each is marked where it stands. The rest of the
+> repository has been aligned to them:
 > `CLAUDE.md`, `README.md` and `PROGRESS.md` point here, and every older document says at its top
 > what of it the direction keeps. Within the direction, "What is sure, and what is still a bet" says
 > which parts his hands and ears have tested, and anything marked a candidate or a proposal is to be
@@ -69,11 +71,15 @@ In this design harmony is in every press. Tuning is a story and five places (see
 6. **Underneath.** By the stopped hose a well goes down. Under the garden it is dark, the roots of
    the asters hang like pillars, and you see by calling. Someone is singing down there, a note you
    have never heard in your own voice. When you fall in with them you find it there, your three
-   plain chords turn warm, and three more wake under them.
+   plain chords turn warm, and three more wake under them. (Changed in part four. There is no hose:
+   the Garden's spigot stands on a rise, shut, and the well is where its water runs down. The third
+   comes with that water, at the spigot, and under the Garden you find its other face: Hum's own
+   note is the third there.)
 7. **Dusk.** The knots come out. Each is two things pulling against each other with nothing under
    them. You put the right chord under one, ring it until it leans, hold your breath and let go on
    the one, and it comes home. The hose opens and water runs to the pool, and over its lip, and down
-   a dry channel toward the lake.
+   a dry channel toward the lake. (Changed in part four. The knots open nothing. They pull at the
+   pulse while you work the spigot with lift and home, in time, and that is what brings the water.)
 8. **Night.** You lie down in the running water. The river carries you, and the day comes back as a
    short song made of what you played. You wake on an island in the middle of a low lake, with
    twelve posts round its shore and one of them lit.
@@ -155,7 +161,8 @@ Every land and every cave has these three days. On the other nine it sleeps.
 ### The lake, the ice and the rivers
 
 - **The lake is low because the rivers don't reach it.** Each land's river is stopped by something.
-  In the garden it is the knot in the hose.
+  In the garden it is the knot in the hose. (Changed in part four: it is the spigot, shut, for a
+  reason nobody gives.)
 - **Freeing a river joins that land to the island,** and it does three things. The lake rises. That
   land's post on the island lights, so you can wake in its key. And its voice joins the island's
   song.
@@ -232,7 +239,11 @@ central reality" is a dream or sleep.
   This first said they stepped from cell to cell round the wheel's outer ring.) That puts the three
   chords everyone knows under one finger while both thumbs are busy. The wheel is for everything
   further, and it thickens time enough to think. If the stick's click is awkward on this handheld,
-  both left triggers together is the other way to go under; hands decide.
+  both left triggers together is the other way to go under; hands decide. (Changed in part four,
+  back to what this first said. After his try-out takes showed him pressing past the three chords
+  24 times, Morgan agreed with an earlier session that the triggers go round the ring you are on,
+  cell to cell, all twenty-four, and that the D-pad's up and down go under and come back. The walk
+  of falling fifths inside the key is still there, by going under on the way.)
 - **Why it is this way.** Super Mario Sunshine hangs a whole game on one device with a few nozzles.
   This is ours. Lift is the hover, lean is the turbo, and the step home is the launch.
 - **Thumbs.** Moving and going under are the left thumb. Jumping, striking and dashing are the right
@@ -442,7 +453,9 @@ wheel, and each is a body of theory.
   quiet to hear in a closed hum. He finds it the first time he sings with someone who has it. Who
   that someone is belongs to Morgan. (Corrected in part two. This first said no stack of fifths
   makes a third, so Hum could not find it alone. What is true is narrower: going round the ring of
-  fifths never arrives at the sweet third. It misses by 21.506 cents.)
+  fifths never arrives at the sweet third. It misses by 21.506 cents.) (Changed in part four: he
+  finds it in the spigot's pipe, whose own note holds it, at the moment the water comes. Who sings
+  it with him first is still Morgan's.)
 - **The band grows.** Each voice that joins adds a part to everything you play, for the rest of the
   game: time, a bass, a tune, an inside line, a light on top.
 - **The keys grow.** Each river adds a morning.
