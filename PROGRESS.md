@@ -132,6 +132,16 @@ Where the build stands, so a new session can pick it up. Newest first.
   both, with the Rust's four abreast a plain array and no `unsafe`. Every sample is the same in
   both, on both machines (`game/results/rust/modes-bench-2026-12-06.txt`). From here a maths routine
   is carried when something being carried calls it, and not before.
+- **Sonido's own modal bank, measured (2026-12-06),** after Morgan asked whether Sonido was weighing
+  in. It is the reason for the move, and nothing carried so far uses it, on purpose: until the
+  cut-over the Rust must be the Zig's bank and the Zig's maths, bit for bit. But its cost on the
+  handheld could be measured now without touching it. Its bank gives the same samples on the laptop
+  and the black. On the black it costs 1.7 to 2.7 times the game's (6.3 to 10.4 ns for a mode's
+  sample against 3.8), though on the laptop it is the faster of the two: it works a sample at a time
+  across every mode, which a small cache punishes
+  (`game/results/rust/sonido-modal-bench-2026-12-06.txt`). So when Sonido's instruments come in
+  (0.20), its bank wants a way to work a whole buffer a group at a time, as the game's does. That is
+  a change in Sonido, and Morgan's to make or ask for.
 - **Owed next:** the sound engine itself (0.15), which needs only the maths already carried and the
   rule for min and max, and is the first test of the method on the game's own code. Then, as their
   callers come: the arc tangents and the arc sine for an f32; all of the maths again for a double;

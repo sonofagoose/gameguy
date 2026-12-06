@@ -1,0 +1,25 @@
+Sonido's own modal bank on the machines, 2026-12-06.
+
+crates/gg-bench-sonido (outside the workspace) builds sonido_synth::modal::ModalBank from
+../sonido as it stood that day, uncommitted changes and all, and drives it through its own doors
+(set_partials, process_add), with the modes spread as game/bench/modes.zig spreads them. Nothing in
+../sonido was changed. One core of the black (Cortex-A35 at 1,200 MHz), two runs, 3,000 buffers of
+128 frames timed in each line.
+
+                         ns for one mode's sample    fit in half a buffer
+  Sonido,    256 modes   6.52  6.52                  1,497  1,483
+  Sonido,  1,024 modes   6.33  6.33                  1,560  1,566
+  Sonido,  2,048 modes   7.44  7.67                  1,355  1,317
+  Sonido,  4,096 modes   9.23  10.38                 1,102    979
+  the game's bank, 1,024 to 4,096 (the same hour)    3.80 to 3.85 ns; 2,516 to 2,633 fit
+
+On the black Sonido's bank costs 1.7 times the game's at a thousand modes and 2.4 to 2.7 times at
+four thousand. On the laptop it is the other way about: 0.40 to 0.46 ns for Sonido against about
+1.1 for the game's. The likely cause (read in the code, not measured apart): Sonido works one
+sample at a time across every mode, so each sample sweeps all the bank's memory, which the
+laptop's large cache forgives and the handheld's small one does not. The game works one group of
+four modes through a whole buffer before the next.
+
+The same on two machines: the mark of every sample rendered is the same on the laptop and on the
+black at all four sizes (256: 5b954008b17d7354; 1,024: aa18f49ac8436109; 2,048: 071d6c2f303e2db0;
+4,096: 51124ef3ee032795). Sonido's filters are set up with the libm crate's maths.

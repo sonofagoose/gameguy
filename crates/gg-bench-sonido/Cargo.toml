@@ -1,0 +1,18 @@
+# A measure of Sonido's own modal bank on the machines. It stands outside the workspace on purpose:
+# it builds from ../sonido beside this repository (Morgan's DSP library, read and never changed
+# from here), which someone who has only this repository does not have.
+#
+#   cd crates/gg-bench-sonido && cargo build --release --target-dir ../../target/sonido
+[package]
+name = "gg-bench-sonido"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+sonido-synth = { path = "../../../sonido/crates/sonido-synth" }
+
+[profile.release]
+overflow-checks = true

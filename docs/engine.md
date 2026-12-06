@@ -805,8 +805,12 @@ the queue of cues, where `Cue` is already laid out for C. Step 0.13 is worth hav
 
 **Open.**
 
-- **Sonido has never been built for the handheld's Linux, or tested for equal bits on two
-  machines.** Open until step 0.20.
+- **Sonido on the handheld.** (Corrected 2026-12-06: this said Sonido had never been built for the
+  handheld's Linux. Handy builds it for the black.) Measured that day, for its modal bank alone: it
+  gives the same samples on the laptop and on the black; and on the black it costs 6.3 to 10.4 ns
+  for a mode's sample against 3.8 for the game's bank, because it works a sample at a time across
+  every mode (`game/results/rust/sonido-modal-bench-2026-12-06.txt`). Its other kernels are not yet
+  measured for either. Open until step 0.20.
 - **Lines that nothing reaches.** The takes and the scripted player cover the first evening only.
   Lines of the world that neither they nor random hands reach are carried across unproved, and are
   listed.
