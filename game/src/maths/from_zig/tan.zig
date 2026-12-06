@@ -27,7 +27,6 @@ const arch = builtin.cpu.arch;
 const compiler_rt = @import("rt.zig");
 const symbol = compiler_rt.symbol;
 
-
 fn __tanh(x: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(tan_f16(compiler_rt.f16.fromAbi(x)));
 }

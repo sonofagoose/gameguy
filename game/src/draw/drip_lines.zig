@@ -21,7 +21,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
     // the ground from Hum toward the next landmark in Drip's colour, fading as it goes
     if (w.drip_met and w.lead_step > 0 and w.step >= w.lead_step and w.step - w.lead_step < 60) {
         const f = @as(f32, @floatFromInt(w.step - w.lead_step)) / 60.0;
-        const way = std.math.atan2(w.lead_z - w.hum_z, w.lead_x - w.hum_x);
+        const way = maths.atan2(w.lead_z - w.hum_z, w.lead_x - w.hum_x);
         for (0..3) |wave| {
             const d = 3.0 + 16.0 * f + @as(f32, @floatFromInt(wave)) * 2.5;
             const alpha = (1.0 - f) * (0.75 - 0.2 * @as(f32, @floatFromInt(wave)));
@@ -212,7 +212,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
     // 4. The answer ripple: for two seconds after its answer arrives, arcs on the ground toward it
     if (w.answered and w.step - w.answered_at < 130 and far > 1.0) {
         const age = @as(f32, @floatFromInt(w.step - w.answered_at)) / 130.0;
-        const way = std.math.atan2(dz, dx);
+        const way = maths.atan2(dz, dx);
         for (0..3) |arc| {
             const r = 3.0 + 2.2 * @as(f32, @floatFromInt(arc)) + age * 2.0;
             const r_tint = col8(teal, (1.0 - age) * (0.9 - 0.2 * @as(f32, @floatFromInt(arc))));

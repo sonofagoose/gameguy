@@ -59,11 +59,17 @@ Where the build stands, so a new session can pick it up. Newest first.
   and `game/build.sh laptop` fails if a build departs from it. On the black's screen, three runs of
   900 frames each: 8.67 ms of work a frame before and 8.81 after, with the ranges overlapping; if
   the difference is real it is about 0.14 ms.
-- **Still to do in 0.13:** min, max and clamp defined once; `pow`, `atan2` and `asin` carried into
-  the tree beside the rest (they are plain functions already, in the compiler's library); the
-  sound's raw samples and the graphics chip's inputs as tools; then the tag. Running as this is
-  written: every f32 there is through each of the seven functions, both ways
-  (`game/tools/maths_check.zig`).
+- **`pow`, `atan2` and `asin` are carried too (2026-12-06).** They were plain functions already, in
+  the compiler's library, but its `pow` asks for an exponential and a logarithm by the builtins
+  inside itself, so it had the same weakness. The carried one asks the game's plain ones. 47 uses in
+  11 files. The whole world is still the reference's after every step, on the laptop and on the
+  black, and the 77 lines have not moved. 244 tests pass. Found on the way, for step 0.14: the
+  compiler's arc tangent and arc sine fuse a multiply and an add on purpose (`@mulAdd`, 49 times).
+  That is exact wherever it is done properly, and the two machines agree, but the Rust has to do the
+  same.
+- **Still to do in 0.13:** min, max and clamp defined once; the sound's raw samples and the graphics
+  chip's inputs as tools; then the tag. Running as this is written: every f32 there is through each
+  of the seven first functions, both ways (`game/tools/maths_check.zig`).
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

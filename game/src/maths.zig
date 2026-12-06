@@ -11,7 +11,8 @@
 //! law/mix.zig came out a unit apart on the laptop and the handheld
 //! (game/results/whole/first-run-2026-12-06.txt; docs/engine.md, "The language", row 6).
 //!
-//! Use these and never the builtins: `maths.sin(x)`, not `@sin(x)`. Square roots, rounding, `@abs`,
+//! Use these and never the builtins or the standard library's: `maths.sin(x)`, not `@sin(x)`;
+//! `maths.pow`, `maths.atan2` and `maths.asin`, not `std.math`'s. Square roots, rounding, `@abs`,
 //! `@min` and `@max` are exact by their definition and stay builtins. A number written out in the
 //! source (a `comptime_float`) is still worked by the compiler, at its full width, once: that is
 //! the same on every machine, because it is the same compiler.
@@ -24,6 +25,10 @@ const z_exp = @import("maths/from_zig/exp.zig");
 const z_log = @import("maths/from_zig/log.zig");
 const z_log2 = @import("maths/from_zig/log2.zig");
 const z_log10 = @import("maths/from_zig/log10.zig");
+const z_pow = @import("maths/from_zig/pow.zig");
+const z_atan2 = @import("maths/from_zig/atan2.zig");
+const z_atan = @import("maths/from_zig/atan.zig");
+const z_asin = @import("maths/from_zig/asin.zig");
 
 fn refuse(comptime what: []const u8, comptime T: type) noreturn {
     @compileError("maths." ++ what ++ " takes an f32, an f64 or several abreast, and was given " ++ @typeName(T));
@@ -108,6 +113,25 @@ pub inline fn log10(x: anytype) @TypeOf(x) {
     };
 }
 
+/// `x` to the power `y`, for f32 and f64. (The compiler's own asks for an exponential and a logarithm
+/// by the builtins inside itself; the carried one asks this file.)
+pub inline fn pow(comptime T: type, x: T, y: T) T {
+    return z_pow.pow(T, x, y);
+}
+
+/// The angle whose tangent is `y / x`, in the right quarter.
+pub inline fn atan2(y: anytype, x: anytype) @TypeOf(x, y) {
+    return z_atan2.atan2(y, x);
+}
+
+pub inline fn atan(x: anytype) @TypeOf(x) {
+    return z_atan.atan(x);
+}
+
+pub inline fn asin(x: anytype) @TypeOf(x) {
+    return z_asin.asin(x);
+}
+
 const std = @import("std");
 
 test "maths: the plain functions give what the builtins give when the builtins are not second-guessed" {
@@ -144,4 +168,32 @@ test "maths: the exponential the two machines disagreed on" {
     try std.testing.expectEqual(@as(u32, 0x3f5b9ba6), @as(u32, @bitCast(decay)));
     const seen_at_build_time = exp(@as(f32, -(1.0 / 60.0) * 2.3 / 0.25));
     try std.testing.expectEqual(@as(u32, 0x3f5b9ba6), @as(u32, @bitCast(seen_at_build_time)));
+}
+
+test "maths: the carried power, arc tangent and arc sine give what the compiler's library gives" {
+    var seed: u32 = 0x1234_5678;
+    for (0..200_000) |_| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        var a: f32 = @bitCast(seed);
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        var b: f32 = @bitCast(seed);
+        std.mem.doNotOptimizeAway(&a);
+        std.mem.doNotOptimizeAway(&b);
+        if (a != a or b != b) continue;
+        try std.testing.expectEqual(@as(u32, @bitCast(std.math.atan2(a, b))), @as(u32, @bitCast(atan2(a, b))));
+        try std.testing.expectEqual(@as(u32, @bitCast(std.math.atan(a))), @as(u32, @bitCast(atan(a))));
+        // a power is asked of numbers of a sensible size, as the game asks: a stick's push, a ratio
+        const x = @abs(a) / (1.0 + @abs(a)) * 4.0;
+        const y = b / (1.0 + @abs(b)) * 8.0;
+        try std.testing.expectEqual(@as(u32, @bitCast(std.math.pow(f32, x, y))), @as(u32, @bitCast(pow(f32, x, y))));
+        const s = a / (1.0 + @abs(a));
+        try std.testing.expectEqual(@as(u32, @bitCast(std.math.asin(s))), @as(u32, @bitCast(asin(s))));
+        const d: f64 = @as(f64, x) * 1.0000001;
+        try std.testing.expectEqual(@as(u64, @bitCast(std.math.pow(f64, d, y))), @as(u64, @bitCast(pow(f64, d, y))));
+        try std.testing.expectEqual(@as(u64, @bitCast(std.math.atan2(d, @as(f64, y)))), @as(u64, @bitCast(atan2(d, @as(f64, y)))));
+    }
 }

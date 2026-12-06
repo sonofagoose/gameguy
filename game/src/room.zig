@@ -180,7 +180,7 @@ fn earSample(at: u32) f32 {
     const n: u32 = if (second) at - ear_pair - ear_gap else at;
     const pure = (second and !ear_first_pure) or (!second and ear_first_pure);
     const root: f64 = 261.63;
-    const fifth: f64 = root * 1.5 * (if (pure) 1.0 else std.math.pow(f64, 2.0, @as(f64, ear_cents) / 1200.0));
+    const fifth: f64 = root * 1.5 * (if (pure) 1.0 else maths.pow(f64, 2.0, @as(f64, ear_cents) / 1200.0));
     const seconds = @as(f64, @floatFromInt(n)) / 48000.0;
     var s: f64 = 0.0;
     for (1..6) |k| {

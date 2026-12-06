@@ -17,7 +17,6 @@ const maxInt = std.math.maxInt;
 const compiler_rt = @import("rt.zig");
 const symbol = @import("rt.zig").symbol;
 
-
 fn __log10h(a: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(log10_f16(compiler_rt.f16.fromAbi(a)));
 }

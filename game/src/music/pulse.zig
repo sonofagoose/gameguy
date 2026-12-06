@@ -5,6 +5,7 @@
 //! in the game is a ratio of 2, 3, 5 and 7 against one number: the Garden's note. Pure arithmetic,
 //! like the rest of the music. It knows no world, no thing and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const note_mod = @import("note.zig");
 const Note = note_mod.Note;
 
@@ -60,7 +61,7 @@ test "a tick sped up 256 times is its note" {
     const c_hz: f64 = 261.63;
     const per_second = aMinute(Note.c, c_hz) / 60.0;
     try approx(c_hz, per_second * slowed, 1e-9);
-    try expectEqual(@as(f64, 256.0), std.math.pow(f64, 2.0, octaves_down));
+    try expectEqual(@as(f64, 256.0), maths.pow(f64, 2.0, octaves_down));
 }
 
 test "folding keeps a pulse and changes only its register" {

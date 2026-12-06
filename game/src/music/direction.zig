@@ -184,7 +184,7 @@ test "the-game: the gaps" {
     try approx(@as(f64, 701.955), Note.fifth.cents(), 0.001);
     // the wolf of the tuning whose thirds are sweet: eleven fifths each a quarter of a comma
     // narrow, and what is left of seven octaves for the twelfth
-    const sweet_fifth = note_mod.octave_cents * maths.log2(std.math.pow(f64, 5.0, 0.25));
+    const sweet_fifth = note_mod.octave_cents * maths.log2(maths.pow(f64, 5.0, 0.25));
     const wolf = 7.0 * note_mod.octave_cents - 11.0 * sweet_fifth;
     try approx(@as(f64, 737.637), wolf, 0.001);
     try approx(@as(f64, 35.682), wolf - Note.fifth.cents(), 0.001);

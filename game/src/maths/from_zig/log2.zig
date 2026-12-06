@@ -18,7 +18,6 @@ const arch = builtin.cpu.arch;
 const compiler_rt = @import("rt.zig");
 const symbol = compiler_rt.symbol;
 
-
 fn __log2h(a: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(log2_f16(compiler_rt.f16.fromAbi(a)));
 }

@@ -2494,10 +2494,10 @@ pub fn run(window: plat.Window, options: Options) bool {
             renderer.ground_look = .{ fx, fz };
             // where on the screen the horizon is, and where the sun will come up
             const dy = (cam.at[1] - cam.eye[1]) / 10.0;
-            const pitch = std.math.asin(std.math.clamp(dy, -1.0, 1.0));
+            const pitch = maths.asin(std.math.clamp(dy, -1.0, 1.0));
             const half = cam.fov * 0.5 * std.math.pi / 180.0;
             const sun_at = world.sunPlace();
-            var turn: f32 = std.math.atan2(sun_at[0] - eye[0], -(sun_at[2] - eye[2])) - world.look_yaw;
+            var turn: f32 = maths.atan2(sun_at[0] - eye[0], -(sun_at[2] - eye[2])) - world.look_yaw;
             while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
             while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
             const across: f32 = if (@abs(turn) < 1.3) 0.5 + maths.tan(turn) / (2.0 * maths.tan(half) * aspect) else 9.0;

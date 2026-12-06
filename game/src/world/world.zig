@@ -372,7 +372,7 @@ pub fn foldWedge(k: i8) i8 {
 /// side to the right and the flat side to the left, a twelfth of a turn for each fifth; the five
 /// dark wedges are under the horizon. Up on the stick is negative y.
 pub fn wedgeAt(rx: f32, ry: f32) i8 {
-    const turn = std.math.atan2(rx, -ry); // 0 at the top, clockwise
+    const turn = maths.atan2(rx, -ry); // 0 at the top, clockwise
     const k: i32 = @intFromFloat(@round(turn / (std.math.pi / 6.0)));
     return foldWedge(@intCast(k));
 }
@@ -579,7 +579,7 @@ pub const lean_fov_least: f32 = 13.0;
 /// Hum's middle, above its feet: what the view goes round.
 pub const hum_mid: f32 = 0.5;
 /// The walking view's height round Hum's middle, as seen from it.
-pub const walk_rise: f32 = std.math.atan2(cam_up - hum_mid, cam_back);
+pub const walk_rise: f32 = maths.atan2(cam_up - hum_mid, cam_back);
 /// The view's dial, the right stick up and down (spec/engine.md, "The view goes round Hum"): from
 /// low at Hum's feet looking up (-1), through the walking view (0, intimate TotK-inspired framing
 /// so Hum's breathing and Drip's state read clearly on the 3.5" screen), to high over Hum looking
@@ -644,14 +644,14 @@ pub const orbit_soft: f32 = 0.15;
 pub fn lookRate(push: f32) f32 {
     const t = std.math.clamp((@abs(push) - look_dead) / (1.0 - look_dead), 0.0, 1.0);
     if (t <= 0.0) return 0.0;
-    const r = std.math.pow(f32, t, look_power);
+    const r = maths.pow(f32, t, look_power);
     return if (push < 0.0) -r else r;
 }
 
 /// The push that asks for a rate (from nought to one): the scripted player's way of turning.
 pub fn pushFor(rate: f32) f32 {
     const r = std.math.clamp(@abs(rate), 0.0, 1.0);
-    const push = look_dead + (1.0 - look_dead) * std.math.pow(f32, r, 1.0 / look_power);
+    const push = look_dead + (1.0 - look_dead) * maths.pow(f32, r, 1.0 / look_power);
     return if (rate < 0.0) -push else push;
 }
 
@@ -1686,7 +1686,7 @@ pub const World = struct {
     /// together, and true once they have locked.
     pub fn dripHz(self: *const World) f32 {
         const left = 1.0 - @as(f32, @floatFromInt(@min(self.breaths, breaths_to_lock))) / @as(f32, breaths_to_lock);
-        return garden_hz * 1.5 * std.math.pow(f32, 2.0, drip_flat * left / 1200.0);
+        return garden_hz * 1.5 * maths.pow(f32, 2.0, drip_flat * left / 1200.0);
     }
 
     /// How many times a second the two notes beat: the third overtone of Hum's against the
@@ -1862,7 +1862,7 @@ pub const World = struct {
         // the stick's directions: the view's, taken when the stick is set and held while it stays
         // where it was set (latch_within)
         {
-            const stick_at = std.math.atan2(mx, -mz);
+            const stick_at = maths.atan2(mx, -mz);
             var off = stick_at - self.stick_set;
             if (off > std.math.pi) off -= 2.0 * std.math.pi;
             if (off < -std.math.pi) off += 2.0 * std.math.pi;
@@ -1897,7 +1897,7 @@ pub const World = struct {
                 const sine = rise / @sqrt(1.0 + rise * rise);
                 top = if (sine > 0.0) top * @max(0.0, 1.0 - uphill_pull * sine) else @min(@max(top, downhill_most), top * (1.0 - downhill_push * sine));
             }
-            const scale = std.math.pow(f32, push, stick_power) / size * top;
+            const scale = maths.pow(f32, push, stick_power) / size * top;
             want_x = wx * scale;
             want_z = wz * scale;
             // the wheel open: time thickens, and Hum's legs with it
@@ -1905,7 +1905,7 @@ pub const World = struct {
                 want_x *= thick;
                 want_z *= thick;
             }
-            var turn = std.math.atan2(wx, -wz) - self.hum_face;
+            var turn = maths.atan2(wx, -wz) - self.hum_face;
             if (turn > std.math.pi) turn -= 2.0 * std.math.pi;
             if (turn < -std.math.pi) turn += 2.0 * std.math.pi;
             self.hum_face += std.math.clamp(turn, -turn_most, turn_most);
@@ -1931,7 +1931,7 @@ pub const World = struct {
         if (!self.airborne and size > stick_dead and leg_sp > 0.5 and want_sp > 0.01) {
             // on its legs, Hum's speed and way are apart: a turn bends the way and keeps the speed,
             // and the speed comes in two stages
-            var leg_gap = std.math.atan2(want_x, -want_z) - std.math.atan2(self.hum_vx, -self.hum_vz);
+            var leg_gap = maths.atan2(want_x, -want_z) - maths.atan2(self.hum_vx, -self.hum_vz);
             if (leg_gap > std.math.pi) leg_gap -= 2.0 * std.math.pi;
             if (leg_gap < -std.math.pi) leg_gap += 2.0 * std.math.pi;
             if (!self.skidding and @abs(leg_gap) > skid_turn and leg_sp > skid_least) {
@@ -3165,7 +3165,7 @@ pub const World = struct {
         }
         if (nearest_k) |k| {
             const kn = self.knots[k];
-            self.hum_face = std.math.atan2(kn.x - self.hum_x, -(kn.z - self.hum_z));
+            self.hum_face = maths.atan2(kn.x - self.hum_x, -(kn.z - self.hum_z));
         }
         self.strike_anim = 1.0;
 
@@ -3739,7 +3739,7 @@ pub const World = struct {
         const h = self.sunHeight();
         const dx = self.sun_x - lake_x;
         const dz = self.sun_z - lake_z;
-        const shrink = 1.0 / std.math.pow(f32, 2.0, h / octave_m);
+        const shrink = 1.0 / maths.pow(f32, 2.0, h / octave_m);
         return .{ lake_x + dx * shrink, h, lake_z + dz * shrink };
     }
 
@@ -4682,7 +4682,7 @@ pub const World = struct {
                 var k = wedgeAt(rx, ry);
                 // Snap-and-hold angular hysteresis
                 if (self.wheel_point) |was| {
-                    var off = std.math.atan2(rx, -ry) - @as(f32, @floatFromInt(was)) * (std.math.pi / 6.0);
+                    var off = maths.atan2(rx, -ry) - @as(f32, @floatFromInt(was)) * (std.math.pi / 6.0);
                     while (off > std.math.pi) off -= 2.0 * std.math.pi;
                     while (off < -std.math.pi) off += 2.0 * std.math.pi;
                     if (@abs(off) < std.math.pi / 12.0 + wheel_hold) k = was;
@@ -4786,7 +4786,7 @@ pub const World = struct {
         const following = !self.wheel_open and self.stand >= 1.0 and self.looked_ago > follow_after and going > 0.5 and self.lean < 0.01 and self.water_view < 0.01;
         self.follow_in = if (following) @min(1.0, self.follow_in + 1.0 / follow_ease_in) else 0.0;
         if (following) {
-            var gap = std.math.atan2(self.hum_vx, -self.hum_vz) - self.look_yaw;
+            var gap = maths.atan2(self.hum_vx, -self.hum_vz) - self.look_yaw;
             while (gap > std.math.pi) gap -= 2.0 * std.math.pi;
             while (gap < -std.math.pi) gap += 2.0 * std.math.pi;
             const rate: f32 = if (self.sprinting) follow_sprint else follow_rate * @min(going / run_speed, 1.0);
@@ -4853,7 +4853,7 @@ pub const World = struct {
         if (leaning) {
             // turn to face it
             const tower = self.towers[self.near_tower];
-            var turn = std.math.atan2(tower.x - self.hum_x, -(tower.z - self.hum_z)) - self.look_yaw;
+            var turn = maths.atan2(tower.x - self.hum_x, -(tower.z - self.hum_z)) - self.look_yaw;
             while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
             while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
             self.look_yaw += turn * 0.05;
@@ -5086,8 +5086,8 @@ pub const World = struct {
             }
             best = .{ .lift = lift, .pull = p, .solid_blocked = solid_blocked };
             if (lift <= solid_lift + 1e-4) break;
-            const rise = std.math.atan2(by + lift, @sqrt(o.back * o.back + shoulder * shoulder) * p);
-            if (rise <= @max(lift_most_rise, std.math.atan2(by, o.back * p))) break;
+            const rise = maths.atan2(by + lift, @sqrt(o.back * o.back + shoulder * shoulder) * p);
+            if (rise <= @max(lift_most_rise, maths.atan2(by, o.back * p))) break;
             if (p <= pull_parts[pull_parts.len - 1]) break;
         }
         return best;
@@ -5107,7 +5107,7 @@ pub const World = struct {
         const up_before = o.up * self.eye_pull;
         const up = up_before + self.eye_lift;
         var eye = [3]f32{ self.hum_x - fx * back, hum_mid + up, self.hum_z - fz * back };
-        const pitch = o.pitch - (std.math.atan2(up, back) - std.math.atan2(up_before, back));
+        const pitch = o.pitch - (maths.atan2(up, back) - maths.atan2(up_before, back));
         const walking = [3]f32{ fx * maths.cos(pitch), maths.sin(pitch), fz * maths.cos(pitch) };
         var dir = walking;
         var fov = o.fov;
@@ -5120,7 +5120,7 @@ pub const World = struct {
             const far = @sqrt(gx * gx + gy * gy + gz * gz);
             const k = self.lean;
             dir = .{ walking[0] + (gx / far - walking[0]) * k, walking[1] + (gy / far - walking[1]) * k, walking[2] + (gz / far - walking[2]) * k };
-            const narrow = std.math.clamp(2.0 * std.math.atan2(lean_frame * 0.5, far) * (180.0 / std.math.pi), lean_fov_least, place_fov);
+            const narrow = std.math.clamp(2.0 * maths.atan2(lean_frame * 0.5, far) * (180.0 / std.math.pi), lean_fov_least, place_fov);
             fov = place_fov + (narrow - place_fov) * k;
         }
         if (self.pool_view > 0.0 and self.pool_seen < self.pool_count) {
@@ -5719,7 +5719,7 @@ test "the sun climbs the horn: each rung lights where it stands at once, and is 
     try std.testing.expectEqual(@as(u32, 6), w.rung_heard);
     // rung two is 100 m up: the sun reaches it a minute and a half after it rises
     const two = @as(f32, @floatFromInt(lit_at[2].?)) * dt;
-    try std.testing.expect(@abs(two - daylight_s * std.math.asin(@as(f32, 0.25)) / std.math.pi) < 0.1);
+    try std.testing.expect(@abs(two - daylight_s * maths.asin(@as(f32, 0.25)) / std.math.pi) < 0.1);
     // its light is there at once, and its note is heard as late as it is far from Hum
     const r = w.things[w.rung_first + 1];
     const far = @sqrt(r.x * r.x + r.z * r.z + r.y * r.y);
@@ -7109,7 +7109,7 @@ test "the hose is solid: walked at, Hum stops at its side; jumped, Hum goes over
     w.hum_x = p[0] + cx * 10.0;
     w.hum_z = p[1] + cz * 10.0;
     w.hum_ground = w.groundAt(w.hum_x, w.hum_z);
-    w.look_yaw = std.math.atan2(-cx, cz);
+    w.look_yaw = maths.atan2(-cx, cz);
     var step: u32 = 0;
     while (step < 180) : (step += 1) _ = w.stepOnce(.{ .ly = -127 }, &cues);
     // walked at it, it is still on the near side
@@ -7129,7 +7129,7 @@ test "the hose is solid: walked at, Hum stops at its side; jumped, Hum goes over
     w.hum_ground = w.groundAt(w.hum_x, w.hum_z);
     w.hum_vx = 0.0;
     w.hum_vz = 0.0;
-    w.look_yaw = std.math.atan2(-cx, cz);
+    w.look_yaw = maths.atan2(-cx, cz);
     step = 0;
     var jumped = false;
     while (step < 180) : (step += 1) {
@@ -7181,7 +7181,7 @@ test "everything solid has a top: Hum lands on the hose, stands a bore above the
     try std.testing.expect(!w.airborne);
     try std.testing.expectApproxEqAbs(land.hose_bore, w.hum_y, 0.1);
     // walked across it, Hum comes off its shoulder, falls, and stands on the ground beyond
-    w.look_yaw = std.math.atan2(az, ax);
+    w.look_yaw = maths.atan2(az, ax);
     for (0..90) |_| _ = w.stepOnce(.{ .ly = -127 }, &cues);
     try std.testing.expect(!w.airborne);
     try std.testing.expectEqual(@as(f32, 0.0), w.hum_y);
@@ -8021,7 +8021,7 @@ test "the eye stays clear of the great aster stalk and the hose (step 0.7)" {
     w.hum_z = hp[1] + nz * 3.0;
     w.hum_ground = w.groundAt(w.hum_x, w.hum_z);
     // look away from the hose so the camera sits across the hose behind Hum
-    w.look_yaw = std.math.atan2(nx, -nz);
+    w.look_yaw = maths.atan2(nx, -nz);
     w.orbit = -0.3;
     w.view_based = false;
     w.eye_lift = 0.0;

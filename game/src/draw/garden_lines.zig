@@ -341,7 +341,7 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         const rdx = st.x1 - st.x0;
         const rdz = st.z1 - st.z0;
         const rlen = @max(@sqrt(rdx * rdx + rdz * rdz), 0.001);
-        const dir_a = std.math.atan2(rdz, rdx);
+        const dir_a = maths.atan2(rdz, rdx);
         for (0..st.count) |i| {
             const b = features.stripBlade(st, i);
             const hue = if (b.cell < 12) colour.ofCell(b.cell) else blade_gold;

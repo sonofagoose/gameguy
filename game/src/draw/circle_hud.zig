@@ -186,7 +186,7 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         const bp = w.barPhase();
         const beat_frac = @mod(bp * 4.0, 1.0);
         const is_one = bp < 0.25;
-        const pulse = std.math.pow(f32, 1.0 - beat_frac, 3.0);
+        const pulse = maths.pow(f32, 1.0 - beat_frac, 3.0);
         const e_vis = std.math.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
         const p_rgb = [3]f32{
             0.14 + (amber[0] - 0.14) * e_vis,

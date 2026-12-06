@@ -750,7 +750,7 @@ pub fn stars(w: *const world_mod.World, eye: V, out: []Inst) usize {
     const night = 1.0 - w.skyLevel();
     if (night <= 0.01 or w.stand < 0.3) return 0;
     const seconds = @as(f32, @floatFromInt(w.step)) * world_mod.dt;
-    const base = std.math.atan2(world_mod.lake_z, world_mod.lake_x);
+    const base = maths.atan2(world_mod.lake_z, world_mod.lake_x);
     var n: usize = 0;
     var k: u32 = 12;
     while (k < 665) : (k += 1) {
@@ -764,8 +764,8 @@ pub fn stars(w: *const world_mod.World, eye: V, out: []Inst) usize {
         const far: f32 = 6000.0;
         const p = V{ eye[0] + far * maths.cos(up) * maths.cos(az), eye[1] + far * maths.sin(up), eye[2] + far * maths.cos(up) * maths.sin(az) };
         // its land's note, folded into the garden's octave
-        const ratio = std.math.pow(f32, 1.5, @floatFromInt(k % 12));
-        const folded = world_mod.garden_hz * ratio / std.math.pow(f32, 2.0, @floor(maths.log2(ratio)));
+        const ratio = maths.pow(f32, 1.5, @floatFromInt(k % 12));
+        const folded = world_mod.garden_hz * ratio / maths.pow(f32, 2.0, @floor(maths.log2(ratio)));
         const beat = 0.55 + 0.45 * maths.cos(seconds * folded * (6.2831853 / 256.0) + kf);
         out[n] = .{ .a = p, .b = .{ p[0], p[1] + 14.0, p[2] }, .half_width = -1.2, .body = 0.0, .col = col8(colour.ofNote(world_mod.garden_hz, folded), night * beat * 0.8) };
         n += 1;
@@ -1148,7 +1148,7 @@ pub fn swellLines(w: *const world_mod.World, out: []Inst) usize {
         const tint = colour.ofNote(world_mod.garden_hz, world_mod.wedgeHz(w.day_hz, k));
         const bright: f32 = 0.3 + 0.7 * coming;
         // screen-left is flatward, screen-right sharpward: round the ring from the side the view sees
-        const centre = std.math.atan2(rz * @as(f32, @floatFromInt(side)), rx * @as(f32, @floatFromInt(side)));
+        const centre = maths.atan2(rz * @as(f32, @floatFromInt(side)), rx * @as(f32, @floatFromInt(side)));
         for (0..5) |s| {
             if (n >= out.len) return n;
             const a0 = centre + (@as(f32, @floatFromInt(s)) - 2.5) * 0.18;

@@ -232,7 +232,7 @@ pub const Walker = struct {
 
     /// Turn the view toward a place with the right stick; true once it is facing it.
     fn face(w: *const World, h: *Hands, x: f32, z: f32) bool {
-        const want = std.math.atan2(x - w.hum_x, -(z - w.hum_z));
+        const want = maths.atan2(x - w.hum_x, -(z - w.hum_z));
         var turn = want - w.look_yaw;
         while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
         while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
@@ -260,8 +260,8 @@ pub const Walker = struct {
             const qx = w.hum_x + ax * t - p.x;
             const qz = w.hum_z + az * t - p.z;
             if (qx * qx + qz * qz > (p.r + 4.0) * (p.r + 4.0)) continue;
-            const here = std.math.atan2(w.hum_z - p.z, w.hum_x - p.x);
-            var gap = std.math.atan2(z - p.z, x - p.x) - here;
+            const here = maths.atan2(w.hum_z - p.z, w.hum_x - p.x);
+            var gap = maths.atan2(z - p.z, x - p.x) - here;
             while (gap > std.math.pi) gap -= 2.0 * std.math.pi;
             while (gap < -std.math.pi) gap += 2.0 * std.math.pi;
             const ang = here + std.math.clamp(gap, -0.3, 0.3);
@@ -503,7 +503,7 @@ pub const Walker = struct {
                 }
                 // then turn to the lake and watch the sky come up: the rungs light as the sun
                 // climbs, and each is heard when its note has crossed the water
-                const want = std.math.atan2(world_mod.lake_x - w.hum_x, -(world_mod.lake_z - w.hum_z));
+                const want = maths.atan2(world_mod.lake_x - w.hum_x, -(world_mod.lake_z - w.hum_z));
                 var turn = want - w.look_yaw;
                 while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
                 while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
@@ -554,13 +554,13 @@ pub const Walker = struct {
                 const p = &w.pools[0];
                 const f = &p.figs[0];
                 const m = world_mod.pools.modes[f.mode].m;
-                const here = std.math.atan2(w.hum_z - p.z, w.hum_x - p.x);
+                const here = maths.atan2(w.hum_z - p.z, w.hum_x - p.x);
                 if (m == 0) {
                     self.phase = 99;
                     return h;
                 }
                 // the spokes' ends lie at the turn plus an odd number of half-spacings
-                const turn = std.math.atan2(f.turn_s, f.turn_c);
+                const turn = maths.atan2(f.turn_s, f.turn_c);
                 const spacing = std.math.pi / @as(f32, @floatFromInt(m));
                 var goal: f32 = 0.0;
                 var nearest: f32 = 1e9;

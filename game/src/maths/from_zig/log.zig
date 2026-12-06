@@ -17,7 +17,6 @@ const expectApproxEqRel = std.testing.expectApproxEqRel;
 const compiler_rt = @import("rt.zig");
 const symbol = compiler_rt.symbol;
 
-
 fn __logh(a: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(log_f16(compiler_rt.f16.fromAbi(a)));
 }

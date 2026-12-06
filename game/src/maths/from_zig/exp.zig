@@ -20,7 +20,6 @@ const expectEqual = std.testing.expectEqual;
 const compiler_rt = @import("rt.zig");
 const symbol = compiler_rt.symbol;
 
-
 fn __exph(x: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(exp_f16(compiler_rt.f16.fromAbi(x)));
 }

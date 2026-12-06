@@ -50,7 +50,7 @@ fn tone(samples: []const f32, hz: f64) struct { size: f64, phase: f64 } {
         re += sample * window * maths.cos(a);
         im -= sample * window * maths.sin(a);
     }
-    return .{ .size = @sqrt(re * re + im * im) / n, .phase = std.math.atan2(im, re) };
+    return .{ .size = @sqrt(re * re + im * im) / n, .phase = maths.atan2(im, re) };
 }
 
 /// The pitch of a steady voice near `near_hz`: how far the phase there moves between two
@@ -389,7 +389,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
         var cents: f64 = -100.0;
         while (cents <= 100.0) : (cents += 10.0) {
             if (@abs(cents) < 15.0) continue;
-            rough = @max(rough, tone(pool_standing.samples[0..48000], c4 * std.math.pow(f64, 2.0, cents / 1200.0)).size);
+            rough = @max(rough, tone(pool_standing.samples[0..48000], c4 * maths.pow(f64, 2.0, cents / 1200.0)).size);
         }
         fact("ears.pool_near_note_db", 20.0 * maths.log10(@max(rough, 1e-12) / @max(both, 1e-12)));
     } else {
@@ -410,7 +410,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     // walking at its foot, is the crown above the top of the screen? The eye is cam_back behind
     // Hum, who is at_foot from the stalk, and the frame's top edge is half the view above the gaze.
     const top_edge = world_mod.walk_pitch + world_mod.place_fov * 0.5 * std.math.pi / 180.0;
-    const crown = std.math.atan2(great.tall * 0.74 - world_mod.cam_up, world_mod.at_foot + world_mod.cam_back);
+    const crown = maths.atan2(great.tall * 0.74 - world_mod.cam_up, world_mod.at_foot + world_mod.cam_back);
     fact("asters.top_out_of_frame", if (crown > top_edge) 1.0 else 0.0);
     // leaned back with the gaze at the crown, how many dots across is the smallest bell?
     world.hum_x = great.x;

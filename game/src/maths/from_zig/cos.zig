@@ -23,7 +23,6 @@ const rem_pio2 = @import("rem_pio2.zig").rem_pio2;
 const rem_pio2f = @import("rem_pio2f.zig").rem_pio2f;
 const rem_pio2l = @import("rt.zig").not_carried.rem_pio2l;
 
-
 fn __cosh(x: compiler_rt.f16.Abi) callconv(.c) compiler_rt.f16.Abi {
     return compiler_rt.f16.toAbi(cos_f16(compiler_rt.f16.fromAbi(x)));
 }
