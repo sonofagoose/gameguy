@@ -12,5 +12,8 @@ Run with: game/build.sh rust-proof (the laptop), or the test program sent to a h
   log2_f32    every f32 the same
   log10_f32   every f32 the same
 
-2026-12-06, the black (Cortex-A35), build ec71d78:
-  exp_f32     every f32 the same (316 s)
+2026-12-06, the black (Cortex-A35):
+  exp_f32     every f32 the same (316 s; build ec71d78)
+  sin_f32     every f32 the same
+  cos_f32     every f32 the same
+  tan_f32     every f32 the same (the three together, 2,712 s; build 7c19f4b)

@@ -110,8 +110,8 @@ Where the build stands, so a new session can pick it up. Newest first.
   a test), the scaling by a power of two for a double, and a floor. Each matches the Zig on a spread
   of four million numbers, great angles among them, on the laptop and on the black. The black has
   also confirmed the exponential for every f32 (316 s). The laptop has since put every f32 through
-  each of the three, with no difference (`game/results/rust/gg-math-against-zig.txt`); the black's
-  run was still going.
+  each of the three, with no difference (`game/results/rust/gg-math-against-zig.txt`); and so has
+  the black.
 - **The three logarithms for an f32 are in Rust (2026-12-06):** natural, to the base two and to the
   base ten. Each gives the Zig's bits for every f32 there is, on the laptop.
 - **Owed next in 0.14:** the power, the arc tangents and the arc sine for an f32; all of the maths
