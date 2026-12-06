@@ -75,3 +75,123 @@ fn ldexp_f32_a_spread() {
     }
     assert_eq!(wrong, 0);
 }
+
+fn sin_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::sin_f32(x).to_bits(), zig::sin_f32(x).to_bits())
+}
+
+fn cos_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::cos_f32(x).to_bits(), zig::cos_f32(x).to_bits())
+}
+
+fn tan_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::tan_f32(x).to_bits(), zig::tan_f32(x).to_bits())
+}
+
+#[test]
+fn sin_f32_a_spread() {
+    assert_eq!(differing("sin_f32", spread(), sin_f32_both), 0);
+}
+
+#[test]
+fn cos_f32_a_spread() {
+    assert_eq!(differing("cos_f32", spread(), cos_f32_both), 0);
+}
+
+#[test]
+fn tan_f32_a_spread() {
+    assert_eq!(differing("tan_f32", spread(), tan_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: some minutes"]
+fn sin_f32_every_one() {
+    assert_eq!(differing("sin_f32", 0..=u32::MAX, sin_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: some minutes"]
+fn cos_f32_every_one() {
+    assert_eq!(differing("cos_f32", 0..=u32::MAX, cos_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: some minutes"]
+fn tan_f32_every_one() {
+    assert_eq!(differing("tan_f32", 0..=u32::MAX, tan_f32_both), 0);
+}
+
+/// A spread of doubles: the special ones, and one in every great many of all the patterns.
+fn spread_f64() -> impl Iterator<Item = u64> {
+    let special = [
+        0u64, 1 << 63, 1, 0x000f_ffff_ffff_ffff, 0x0010_0000_0000_0000, 0x3ff0_0000_0000_0000, 0xbff0_0000_0000_0000,
+        0x3fe0_0000_0000_0000, 0xbfe0_0000_0000_0000, 0x3fef_ffff_ffff_ffff, 0xbfef_ffff_ffff_ffff, 0x4330_0000_0000_0000,
+        0xc330_0000_0000_0000, 0x432f_ffff_ffff_ffff, 0xc32f_ffff_ffff_ffff, 0x7fef_ffff_ffff_ffff, 0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000, 0x7ff8_0000_0000_0000, 0x4008_0000_0000_0001, 0xc008_0000_0000_0001,
+    ];
+    special.into_iter().chain((0..=u64::MAX).step_by(4_611_686_018_427_389))
+}
+
+#[test]
+fn floor_f64_is_exact() {
+    let mut wrong = 0u64;
+    // the spread, and a walk of small steps either side of nought where the fractions are
+    let near = (-200_000..=200_000).map(|k| (f64::from(k) * 0.000_731).to_bits());
+    for bits in spread_f64().chain(near) {
+        let x = f64::from_bits(bits);
+        let (rust, zig) = (gg_math::floor_f64(x).to_bits(), zig::floor_f64(x).to_bits());
+        if rust != zig {
+            if wrong < 8 {
+                eprintln!("   floor_f64({bits:#018x}): rust {rust:#018x}, zig {zig:#018x}");
+            }
+            wrong += 1;
+        }
+    }
+    assert_eq!(wrong, 0);
+}
+
+#[test]
+fn ldexp_f64_a_spread() {
+    let mut wrong = 0u64;
+    for bits in spread_f64() {
+        let x = f64::from_bits(bits);
+        for n in -2200..=2200 {
+            let (rust, zig) = (gg_math::ldexp_f64(x, n).to_bits(), zig::ldexp_f64(x, n).to_bits());
+            if rust != zig {
+                if wrong < 8 {
+                    eprintln!("   ldexp_f64({bits:#018x}, {n}): rust {rust:#018x}, zig {zig:#018x}");
+                }
+                wrong += 1;
+            }
+        }
+    }
+    assert_eq!(wrong, 0);
+}
+
+#[test]
+fn the_reduction_table_is_the_zig_file_s() {
+    // crates/gg-math/src/rem_pio2_table.rs was written by program from the Zig file; this reads both
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !here.join("src").is_dir() {
+        // on a handheld the tests run without the repository beside them: nothing to read
+        return;
+    }
+    let zig_file = std::fs::read_to_string(here.join("../../game/src/maths/from_zig/rem_pio2_large.zig")).unwrap();
+    let rust_file = std::fs::read_to_string(here.join("src/rem_pio2_table.rs")).unwrap();
+    let pieces = |text: &str, from: &str| -> Vec<u32> {
+        let at = text.find(from).unwrap();
+        let end = at + text[at..].find("};").or_else(|| text[at..].find("];")).unwrap();
+        text[at..end]
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter_map(|word| word.strip_prefix("0x"))
+            .map(|hex| u32::from_str_radix(hex, 16).unwrap())
+            .collect()
+    };
+    let zig_table = pieces(&zig_file, "const ipio2 = ");
+    let rust_table = pieces(&rust_file, "const IPIO2: ");
+    assert_eq!(zig_table.len(), 690);
+    assert_eq!(zig_table, rust_table);
+}

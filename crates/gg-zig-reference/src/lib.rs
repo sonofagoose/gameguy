@@ -11,6 +11,11 @@
 unsafe extern "C" {
     safe fn ggz_exp_f32(x: f32) -> f32;
     safe fn ggz_ldexp_f32(x: f32, n: i32) -> f32;
+    safe fn ggz_sin_f32(x: f32) -> f32;
+    safe fn ggz_cos_f32(x: f32) -> f32;
+    safe fn ggz_tan_f32(x: f32) -> f32;
+    safe fn ggz_ldexp_f64(x: f64, n: i32) -> f64;
+    safe fn ggz_floor_f64(x: f64) -> f64;
 }
 
 /// The Zig game's exponential (game/src/maths.zig, `exp`).
@@ -21,4 +26,29 @@ pub fn exp_f32(x: f32) -> f32 {
 /// Zig's own scaling by a power of two (`std.math.scalbn`), which its exponential ends with.
 pub fn ldexp_f32(x: f32, n: i32) -> f32 {
     ggz_ldexp_f32(x, n)
+}
+
+/// The Zig game's sine (game/src/maths.zig, `sin`).
+pub fn sin_f32(x: f32) -> f32 {
+    ggz_sin_f32(x)
+}
+
+/// The Zig game's cosine.
+pub fn cos_f32(x: f32) -> f32 {
+    ggz_cos_f32(x)
+}
+
+/// The Zig game's tangent.
+pub fn tan_f32(x: f32) -> f32 {
+    ggz_tan_f32(x)
+}
+
+/// Zig's own scaling of a double by a power of two.
+pub fn ldexp_f64(x: f64, n: i32) -> f64 {
+    ggz_ldexp_f64(x, n)
+}
+
+/// Zig's `@floor` of a double.
+pub fn floor_f64(x: f64) -> f64 {
+    ggz_floor_f64(x)
 }

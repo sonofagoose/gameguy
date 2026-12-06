@@ -18,3 +18,24 @@ export fn ggz_exp_f32(x: f32) f32 {
 export fn ggz_ldexp_f32(x: f32, n: i32) f32 {
     return std.math.scalbn(x, n);
 }
+
+export fn ggz_sin_f32(x: f32) f32 {
+    return maths.sin(x);
+}
+
+export fn ggz_cos_f32(x: f32) f32 {
+    return maths.cos(x);
+}
+
+export fn ggz_tan_f32(x: f32) f32 {
+    return maths.tan(x);
+}
+
+export fn ggz_ldexp_f64(x: f64, n: i32) f64 {
+    return std.math.scalbn(x, n);
+}
+
+/// The builtin: exact by its definition, and here so the Rust's own floor can be held to it.
+export fn ggz_floor_f64(x: f64) f64 {
+    return @floor(x);
+}

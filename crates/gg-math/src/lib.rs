@@ -18,7 +18,14 @@
 
 mod cast;
 pub mod exp;
+pub mod floor;
 pub mod ldexp;
+mod nan;
+mod rem_pio2;
+mod rem_pio2_table;
+pub mod trig;
 
 pub use exp::exp_f32;
-pub use ldexp::ldexp_f32;
+pub use floor::floor_f64;
+pub use ldexp::{ldexp_f32, ldexp_f64};
+pub use trig::{cos_f32, sin_f32, tan_f32};
