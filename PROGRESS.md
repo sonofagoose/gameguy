@@ -67,9 +67,19 @@ Where the build stands, so a new session can pick it up. Newest first.
   compiler's arc tangent and arc sine fuse a multiply and an add on purpose (`@mulAdd`, 49 times).
   That is exact wherever it is done properly, and the two machines agree, but the Rust has to do the
   same.
-- **Still to do in 0.13:** min, max and clamp defined once; the sound's raw samples and the graphics
-  chip's inputs as tools; then the tag. Running as this is written: every f32 there is through each
-  of the seven first functions, both ways (`game/tools/maths_check.zig`).
+- **Min, max and clamp are defined once (2026-12-06).** `maths.max`, `maths.min` and `maths.clamp`
+  follow the standard's own rule: a not-a-number loses to a number, and plain nought is greater than
+  minus nought. 452 uses in 42 files go through them, and the build refuses `@max`, `@min` and the
+  standard library's clamp. Measured with `game/tools/maths_check.zig`: the black's own instruction
+  keeps the rule in all of 267 million pairs tried, so there it is used as it is; the laptop's
+  breaks it in exactly the two cases of the two noughts, so there the rule is spelled out. The whole
+  world is still the reference's after every step on both machines, and the 77 lines have not moved.
+  245 tests pass, and so does the laptop's full run.
+- **The plain maths is the compiler's own, proved**
+  (`game/results/whole/maths-check-2026-12-06.txt`): every f32 there is, through each of the seven
+  functions both ways, with no difference; and 2,147,483,648 f64 through each, with none.
+- **Still to do in 0.13:** the sound's raw samples and the graphics chip's inputs as tools; then the
+  tag.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

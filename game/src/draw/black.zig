@@ -8,6 +8,7 @@
 //!
 //! No world in it and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const form = @import("../form/shape.zig");
 const V3 = form.V3;
 
@@ -19,7 +20,7 @@ pub const no_note: u8 = 255;
 
 /// A height in tenths of a metre, as a line and a black shape's corner carry it.
 pub fn tenths(metres: f32) u16 {
-    return @intFromFloat(std.math.clamp(metres * 10.0, 0.0, 65535.0));
+    return @intFromFloat(maths.clamp(metres * 10.0, 0.0, 65535.0));
 }
 
 /// What a corner of a black shape is to the chord, as a line says it of itself (draw/lines.zig,

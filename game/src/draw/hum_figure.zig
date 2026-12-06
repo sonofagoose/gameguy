@@ -41,11 +41,11 @@ pub const Oval = struct {
         const ex = w.hum_x - eye[0];
         const ey = (w.hum_ground + w.hum_y + world_mod.hum_middle) - eye[1];
         const ez = w.hum_z - eye[2];
-        const el = @max(@sqrt(ex * ex + ey * ey + ez * ez), 0.001);
+        const el = maths.max(@sqrt(ex * ex + ey * ey + ez * ez), 0.001);
         const down = -ey / el;
-        const flat = @max(@sqrt(ex * ex + ez * ez), 0.001);
+        const flat = maths.max(@sqrt(ex * ex + ez * ez), 0.001);
         // its stride: a small lift each step, as fast as it goes
-        const going = std.math.clamp(@sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz) / world_mod.run_speed, 0.0, 1.0);
+        const going = maths.clamp(@sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz) / world_mod.run_speed, 0.0, 1.0);
         // visual-sonic unity: subtle living bar-breath, call/chord bloom, and harmonic posture
         const bar_breath = maths.sin(w.barPhase() * (2.0 * std.math.pi));
         const breath_w: f32 = 1.0 + 0.032 * bar_breath;
@@ -63,7 +63,7 @@ pub const Oval = struct {
             .tip = w.lean_x * rx + w.lean_z * rz,
             .back_x = ex / flat * down,
             .back_z = ez / flat * down,
-            .upright = @sqrt(@max(1.0 - down * down, 0.0)),
+            .upright = @sqrt(maths.max(1.0 - down * down, 0.0)),
             .x = w.hum_x,
             .z = w.hum_z,
         };
@@ -83,7 +83,7 @@ pub const Oval = struct {
 
     /// The line across it at a height, from -1 at its feet to 1 at its top: one of its breaths.
     pub fn across(self: Oval, f: f32) [2]V3 {
-        const half = self.wide * @sqrt(@max(1.0 - f * f, 0.0));
+        const half = self.wide * @sqrt(maths.max(1.0 - f * f, 0.0));
         const sway = self.tip * (1.0 + f);
         const y = world_mod.hum_middle + self.lift + self.high * f;
         return .{

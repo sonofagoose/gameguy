@@ -191,7 +191,7 @@ fn earSample(at: u32) f32 {
     // in and out over 40 ms, so nothing clicks
     const edge: f64 = 1920.0;
     const from_end: f64 = @floatFromInt(ear_pair - n);
-    const env = @min(1.0, @min(@as(f64, @floatFromInt(n)) / edge, from_end / edge));
+    const env = maths.min(1.0, maths.min(@as(f64, @floatFromInt(n)) / edge, from_end / edge));
     return @floatCast(0.085 * env * s);
 }
 
@@ -250,7 +250,7 @@ fn loadClip(path: [*:0]const u8) ?[]f32 {
     while (at + 8 <= size) {
         const id = bytes[at .. at + 4];
         const len: usize = std.mem.readInt(u32, bytes[at + 4 ..][0..4], .little);
-        const body = bytes[at + 8 .. @min(size, at + 8 + len)];
+        const body = bytes[at + 8 .. maths.min(size, at + 8 + len)];
         if (std.mem.eql(u8, id, "fmt ") and body.len >= 16) {
             channels = std.mem.readInt(u16, body[2..4], .little);
             hz = @floatFromInt(std.mem.readInt(u32, body[4..8], .little));
@@ -266,8 +266,8 @@ fn loadClip(path: [*:0]const u8) ?[]f32 {
     const out = mem[0..out_frames];
     for (out, 0..) |*o, i| {
         const pos = @as(f32, @floatFromInt(i)) * hz / rate;
-        const lo: usize = @min(@as(usize, @intFromFloat(pos)), in_frames - 1);
-        const hi: usize = @min(lo + 1, in_frames - 1);
+        const lo: usize = maths.min(@as(usize, @intFromFloat(pos)), in_frames - 1);
+        const hi: usize = maths.min(lo + 1, in_frames - 1);
         const frac = pos - @as(f32, @floatFromInt(lo));
         const a: f32 = @floatFromInt(std.mem.readInt(i16, data[lo * 2 * channels ..][0..2], .little));
         const b: f32 = @floatFromInt(std.mem.readInt(i16, data[hi * 2 * channels ..][0..2], .little));
@@ -316,12 +316,12 @@ const Ear = struct {
         if (right) {
             self.streak += 1;
             if (self.streak == 2) {
-                self.cents = @max(0.5, self.cents / 1.41421);
+                self.cents = maths.max(0.5, self.cents / 1.41421);
                 self.streak = 0;
                 way = -1;
             }
         } else {
-            self.cents = @min(64.0, self.cents * 1.41421);
+            self.cents = maths.min(64.0, self.cents * 1.41421);
             self.streak = 0;
             way = 1;
         }
@@ -522,10 +522,10 @@ fn paragraph(words: *Type, text: []const u8, top: f32, col: [4]f32) void {
     var y = top;
     var rest = text;
     while (rest.len > 0 and y < 388.0) {
-        var take: usize = @min(rest.len, 40);
+        var take: usize = maths.min(rest.len, 40);
         if (take < rest.len) {
             while (take > 0 and rest[take] != ' ') take -= 1;
-            if (take == 0) take = @min(rest.len, 40);
+            if (take == 0) take = maths.min(rest.len, 40);
         }
         words.line(30.0, y, 1.2, col, rest[0..take]);
         rest = std.mem.trimStart(u8, rest[take..], " ");
@@ -723,8 +723,8 @@ pub fn run(window: plat.Window, dir_z: [*:0]const u8, max_frames: u32, dump: ?[*
         var head: [64]u8 = undefined;
         const head_text: []const u8 = std.mem.printSentinel(&head, "the room   {d} of {d}", .{ current + 1, item_count }, 0) catch "the room";
         type_.line(30.0, 24.0, 1.0, dim, head_text);
-        type_.line(30.0, 70.0, 1.7, bone, shown.name[0..@min(shown.name.len, 28)]);
-        if (shown.name.len > 28) type_.line(30.0, 106.0, 1.2, bone, shown.name[28..@min(shown.name.len, 68)]);
+        type_.line(30.0, 70.0, 1.7, bone, shown.name[0..maths.min(shown.name.len, 28)]);
+        if (shown.name.len > 28) type_.line(30.0, 106.0, 1.2, bone, shown.name[28..maths.min(shown.name.len, 68)]);
         if (shown.kind == .promise and !shown.been) {
             paragraph(&type_, shown.before, 120.0, bone);
             type_.line(30.0, 395.0, 1.0, dim, "Hold Select and Start to come back; questions follow.");

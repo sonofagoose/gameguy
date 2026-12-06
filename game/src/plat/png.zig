@@ -1,5 +1,6 @@
 //! A minimal PNG writer (8-bit RGB, uncompressed), for frame dumps from headless runs.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const c = @import("c");
 
 fn crc32(start: u32, data: []const u8) u32 {
@@ -63,7 +64,7 @@ pub fn writeFromGl(path: [*:0]const u8, width: usize, height: usize, rgba: []con
     var a: u32 = 1;
     var b: u32 = 0;
     while (done < raw_len) {
-        const n: usize = @min(block_max, raw_len - done);
+        const n: usize = maths.min(block_max, raw_len - done);
         zlib[at] = if (done + n == raw_len) 1 else 0;
         zlib[at + 1] = @truncate(n);
         zlib[at + 2] = @truncate(n >> 8);

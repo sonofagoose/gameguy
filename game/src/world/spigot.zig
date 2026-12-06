@@ -3,6 +3,7 @@
 //! where the hose is screwed on. Its sizes are named here once: the picture draws these and the
 //! shapes are these, so what is seen is what stops Hum. No platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const land = @import("land.zig");
 const hose = @import("hose.zig");
 const form = @import("../form/shape.zig");
@@ -33,7 +34,7 @@ pub fn spoutEnd() [2]f32 {
     const p = hose.path[1];
     const ox = p[0] - x;
     const oz = p[1] - z;
-    const ol = @max(@sqrt(ox * ox + oz * oz), 0.001);
+    const ol = maths.max(@sqrt(ox * ox + oz * oz), 0.001);
     return .{ x + ox / ol * spout_out, z + oz / ol * spout_out };
 }
 

@@ -78,7 +78,7 @@ fn soundClock(time: f64) ?f64 {
         const s2 = @atomicLoad(u32, &clock_seq, .acquire);
         if (s1 != s2) continue;
         if (s1 == 0) return null;
-        const since = std.math.clamp((time - at) * sound_mod.rate, 0.0, 256.0);
+        const since = maths.clamp((time - at) * sound_mod.rate, 0.0, 256.0);
         return @as(f64, @floatFromInt(sample)) + since;
     }
     return null;
@@ -127,18 +127,18 @@ const Pose = struct {
         if (turn > std.math.pi) turn -= 2.0 * std.math.pi;
         if (turn < -std.math.pi) turn += 2.0 * std.math.pi;
         if (@abs(turn) > 0.5) turn = 0.0;
-        const k = std.math.clamp(a, -1.0, 0.0);
+        const k = maths.clamp(a, -1.0, 0.0);
         return .{
             .x = now.x + dx * k,
             .z = now.z + dz * k,
             .ground = now.ground + (now.ground - before.ground) * k,
-            .height = @max(0.0, now.height + (now.height - before.height) * k),
+            .height = maths.max(0.0, now.height + (now.height - before.height) * k),
             .yaw = now.yaw + (now.yaw - before.yaw) * k,
             .orbit = now.orbit + (now.orbit - before.orbit) * k,
             .base = now.base + (now.base - before.base) * k,
             .lift = now.lift + (now.lift - before.lift) * k,
-            .pull = std.math.clamp(now.pull + (now.pull - before.pull) * k, 0.05, 1.0),
-            .run = @max(0.0, now.run + (now.run - before.run) * k),
+            .pull = maths.clamp(now.pull + (now.pull - before.pull) * k, 0.05, 1.0),
+            .run = maths.max(0.0, now.run + (now.run - before.run) * k),
             .face = now.face + turn * k,
         };
     }
@@ -373,7 +373,7 @@ fn handsNow() void {
             },
             else => snd.sample,
         };
-        const late_us: u32 = @intFromFloat(std.math.clamp((now_s - e.at_s) * 1e6, 0.0, 4e9));
+        const late_us: u32 = @intFromFloat(maths.clamp((now_s - e.at_s) * 1e6, 0.0, 4e9));
         if (e.what == .call_down or e.what == .sing_down) {
             @atomicStore(u32, &hands_started, hands_started + 1, .monotonic);
             if (late_us > hands_most_us) @atomicStore(u32, &hands_most_us, late_us, .monotonic);
@@ -414,14 +414,14 @@ fn audioCallback(userdata: ?*anyopaque, stream: [*c]u8, len: c_int) callconv(.c)
     var mono: [512]f32 = undefined;
     var done: usize = 0;
     while (done < frames) {
-        const n = @min(mono.len, frames - done);
+        const n = maths.min(mono.len, frames - done);
         snd.render(mono[0..n]);
         for (0..n) |i| {
             for (0..audio_channels) |ch| out[(done + i) * audio_channels + ch] = mono[i];
         }
         done += n;
     }
-    const us: u32 = @intFromFloat(@min((plat.now() - began) * 1e6, 4e9));
+    const us: u32 = @intFromFloat(maths.min((plat.now() - began) * 1e6, 4e9));
     if (us > @atomicLoad(u32, &audio_slowest_us, .monotonic)) @atomicStore(u32, &audio_slowest_us, us, .monotonic);
 }
 
@@ -466,7 +466,7 @@ const Wav = struct {
 
     fn write(self: *Wav, samples: []const f32) void {
         var block: [800]i16 = undefined;
-        for (samples, 0..) |x, i| block[i] = @intFromFloat(std.math.clamp(x, -1.0, 1.0) * 32767.0);
+        for (samples, 0..) |x, i| block[i] = @intFromFloat(maths.clamp(x, -1.0, 1.0) * 32767.0);
         _ = c.fwrite(&block, 2, samples.len, self.file);
         self.frames += @intCast(samples.len);
     }
@@ -654,7 +654,7 @@ const Pad = struct {
 
     fn stick(handle: *c.SDL_GameController, which: c_int) i8 {
         const raw: i32 = sdl.GameControllerGetAxis(handle, which);
-        return @intCast(std.math.clamp(@divTrunc(raw, 258), -127, 127));
+        return @intCast(maths.clamp(@divTrunc(raw, 258), -127, 127));
     }
 
     fn read(self: *const Pad) Hands {
@@ -910,7 +910,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         if (!ring.live) continue;
         if (ring.wave_more > 0.0) continue; // strikes do not draw call rings
         const reach = ring.age * world_mod.dt * world_mod.sound_speed;
-        const fade = std.math.clamp(1.0 - reach / w.ring_reach, 0.0, 1.0);
+        const fade = maths.clamp(1.0 - reach / w.ring_reach, 0.0, 1.0);
         const tint = col8(if (ring.own) bone else teal, 0.85 * fade * fade);
         const is_air = ring.y > 0.0;
         const ring_y = if (is_air) ring.ground + ring.y + 0.2 else 0.05;
@@ -940,7 +940,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             const tower_ground = w.groundAt(tower.x, tower.z);
             const origin_h = (ring.ground + ring.y + 0.2) - tower_ground;
             const dy = @sqrt(reach * reach - flat2);
-            const band = col8(bone, 0.95 * @max(fade, 0.35));
+            const band = col8(bone, 0.95 * maths.max(fade, 0.35));
             const bands = [2]struct { h: f32, draw: bool }{
                 .{ .h = origin_h + dy, .draw = true },
                 .{ .h = origin_h - dy, .draw = dy > 0.6 },
@@ -1030,8 +1030,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         const oval = hum_figure.Oval.of(w, eye);
         const home_col = noteColour(w.home_hz);
         const moss_dim: f32 = if (w.cover == .moss) 0.55 else 1.0;
-        const voice_amp = std.math.clamp((w.hum_swell_vis - 1.0) * 3.5, 0.0, 1.0);
-        const tint_mix = std.math.clamp(voice_amp * 0.34 + w.hum_chord_vis * 0.28 + w.hum_call_vis * 0.22, 0.0, 0.42);
+        const voice_amp = maths.clamp((w.hum_swell_vis - 1.0) * 3.5, 0.0, 1.0);
+        const tint_mix = maths.clamp(voice_amp * 0.34 + w.hum_chord_vis * 0.28 + w.hum_call_vis * 0.22, 0.0, 0.42);
         const rim_rgb = [3]f32{
             bone[0] + (home_col[0] - bone[0]) * tint_mix,
             bone[1] + (home_col[1] - bone[1]) * tint_mix,
@@ -1058,9 +1058,9 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         // with the bar, blooming on a call, and expanding smoothly while singing
         {
             const bar_b = maths.sin(w.barPhase() * (2.0 * std.math.pi));
-            const glow: f32 = std.math.clamp(0.24 + 0.06 * bar_b + 0.62 * voice_amp + 0.45 * w.hum_light + 0.35 * w.hum_chord_vis + 0.40 * w.hum_call_vis, 0.0, 1.0);
+            const glow: f32 = maths.clamp(0.24 + 0.06 * bar_b + 0.62 * voice_amp + 0.45 * w.hum_light + 0.35 * w.hum_chord_vis + 0.40 * w.hum_call_vis, 0.0, 1.0);
             const minor_pull: f32 = if (w.home_minor) -0.06 else 0.0;
-            const r: f32 = 0.90 + minor_pull + 0.035 * bar_b + 0.30 * w.hum_call_vis + 0.22 * @max(0.0, w.hum_swell_vis - 1.0) + 0.12 * w.hum_chord_vis;
+            const r: f32 = 0.90 + minor_pull + 0.035 * bar_b + 0.30 * w.hum_call_vis + 0.22 * maths.max(0.0, w.hum_swell_vis - 1.0) + 0.12 * w.hum_chord_vis;
             for (0..20) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 20.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 20.0);
@@ -1071,8 +1071,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         // in the air, a ring projected directly onto whatever surface lies beneath Hum
         // (ground or elevated leaf/stone!), tinting toward home colour when aligned over a platform
         if (w.airborne) {
-            const ring_y = @max(0.05, w.hum_floor + 0.05);
-            const drop_h = @max(0.0, w.hum_y - w.hum_floor);
+            const ring_y = maths.max(0.05, w.hum_floor + 0.05);
+            const drop_h = maths.max(0.0, w.hum_y - w.hum_floor);
             const r = 0.58 / (1.0 + drop_h * 0.14);
             const over_plat = w.hum_floor > 0.2;
             const ring_rgb = if (over_plat) [3]f32{
@@ -1093,7 +1093,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         // winded, they pant
         const most: usize = w.breath_most;
         const pant: f32 = if (w.winded) 0.6 + 0.4 * @abs(maths.sin(@as(f32, @floatFromInt(w.step)) * (std.math.pi / 40.0))) else 1.0;
-        const rib_mix = std.math.clamp(voice_amp * 0.40 + w.hum_chord_vis * 0.35 + w.hum_light * 0.25, 0.0, 0.55);
+        const rib_mix = maths.clamp(voice_amp * 0.40 + w.hum_chord_vis * 0.35 + w.hum_light * 0.25, 0.0, 0.55);
         const rib_rgb = [3]f32{
             bone[0] + (home_col[0] - bone[0]) * rib_mix,
             bone[1] + (home_col[1] - bone[1]) * rib_mix,
@@ -1101,8 +1101,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         };
         for (0..most) |k| {
             const f = (@as(f32, @floatFromInt(k)) + 0.5) / @as(f32, @floatFromInt(most)) * 1.7 - 0.85;
-            const lit = std.math.clamp(w.breath - @as(f32, @floatFromInt(k)), 0.0, 1.0);
-            const alpha = std.math.clamp((0.40 + 0.60 * @max(w.hum_light, voice_amp * 0.85)) * (0.18 + 0.82 * lit) * pant, 0.0, 1.0);
+            const lit = maths.clamp(w.breath - @as(f32, @floatFromInt(k)), 0.0, 1.0);
+            const alpha = maths.clamp((0.40 + 0.60 * maths.max(w.hum_light, voice_amp * 0.85)) * (0.18 + 0.82 * lit) * pant, 0.0, 1.0);
             const fill = col8(rib_rgb, alpha);
             const breath = oval.across(f);
             out[n] = .{ .a = breath[0], .b = breath[1], .half_width = 2.2 + 0.3 * voice_amp, .body = 0.0, .col = fill };
@@ -1151,7 +1151,7 @@ const Backlight = struct {
     written: i32 = -1,
 
     fn follow(self: *Backlight, light: f32) void {
-        const want = world_mod.first_dark_backlight + 150.0 * std.math.clamp(light, 0.0, 1.0);
+        const want = world_mod.first_dark_backlight + 150.0 * maths.clamp(light, 0.0, 1.0);
         self.level += (want - self.level) * 0.12;
         const now: i32 = @intFromFloat(self.level);
         if (now == self.written) return;
@@ -1186,15 +1186,15 @@ fn leaveLight(x: f32, z: f32, radius: f32, rgb: [3]f32, amount: f32) void {
     const scale = @as(f32, ground_size) / ground_span;
     const cx = (x - ground_from[0]) * scale;
     const cz = (z - ground_from[1]) * scale;
-    const r = @max(radius * scale, 1.0);
+    const r = maths.max(radius * scale, 1.0);
     const x0: i32 = @intFromFloat(@floor(cx - r * 1.6));
     const x1: i32 = @intFromFloat(@ceil(cx + r * 1.6));
     const z0: i32 = @intFromFloat(@floor(cz - r * 1.6));
     const z1: i32 = @intFromFloat(@ceil(cz + r * 1.6));
-    var iz = @max(z0, 0);
-    while (iz <= @min(z1, ground_size - 1)) : (iz += 1) {
-        var ix = @max(x0, 0);
-        while (ix <= @min(x1, ground_size - 1)) : (ix += 1) {
+    var iz = maths.max(z0, 0);
+    while (iz <= maths.min(z1, ground_size - 1)) : (iz += 1) {
+        var ix = maths.max(x0, 0);
+        while (ix <= maths.min(x1, ground_size - 1)) : (ix += 1) {
             const dx = (@as(f32, @floatFromInt(ix)) + 0.5 - cx) / r;
             const dz = (@as(f32, @floatFromInt(iz)) + 0.5 - cz) / r;
             // a soft round edge with no exponential in it: this runs for every dot of every light
@@ -1207,7 +1207,7 @@ fn leaveLight(x: f32, z: f32, radius: f32, rgb: [3]f32, amount: f32) void {
                 const now = @as(f32, @floatFromInt(ground[at + k])) + more;
                 // kept light never passes this: what the ground remembers is never brighter than
                 // half (spec/texture.md)
-                ground[at + k] = @intFromFloat(@min(now, ground_most));
+                ground[at + k] = @intFromFloat(maths.min(now, ground_most));
             }
             ground_dirty[@intCast(@divTrunc(iz, ground_block) * ground_blocks + @divTrunc(ix, ground_block))] = true;
         }
@@ -1393,11 +1393,11 @@ fn spreadLight(insts: []const lines.Inst) void {
         const dz = inst.b[2] - inst.a[2];
         body_len[body] += @sqrt(dx * dx + dy * dy + dz * dz);
     }
-    for (&spread, body_len) |*s, len| s.* = if (len <= spread_ref) 1.0 else @max(0.06, spread_ref / len);
+    for (&spread, body_len) |*s, len| s.* = if (len <= spread_ref) 1.0 else maths.max(0.06, spread_ref / len);
 }
 
 fn byte(v: f32) u8 {
-    return @intFromFloat(std.math.clamp(v, 0.0, 1.0) * 255.0);
+    return @intFromFloat(maths.clamp(v, 0.0, 1.0) * 255.0);
 }
 
 fn shine(sounding: f32, lit: f32, share: f32, gives: f32) lines.Shine {
@@ -1504,15 +1504,15 @@ const Steady = struct {
     }
 
     fn mean(self: *const Steady) f64 {
-        return self.sum / @as(f64, @floatFromInt(@max(self.n, 1)));
+        return self.sum / @as(f64, @floatFromInt(maths.max(self.n, 1)));
     }
 
     fn spread(self: *const Steady, which: enum { shown, stepped }) f64 {
-        const n: f64 = @floatFromInt(@max(self.n, 1));
+        const n: f64 = @floatFromInt(maths.max(self.n, 1));
         const s = if (which == .shown) self.shown_sum else self.stepped_sum;
         const q = if (which == .shown) self.shown_sq else self.stepped_sq;
         const m_ = s / n;
-        return @sqrt(@max(q / n - m_ * m_, 0.0));
+        return @sqrt(maths.max(q / n - m_ * m_, 0.0));
     }
 };
 
@@ -1527,7 +1527,7 @@ fn logTeaching(w: *const World) void {
     log("teaching: beside Drip first at {d:.0} s, the view leaned in at {d:.0} s, first hummed beside it at {d:.0} s, Drip showed its breath {d} times; breaths tried {d}, on the tick {d}, locked at {d:.0} s; presses with no verb yet {d}; knocked before the place stood {d} (-1 s: never)", .{ s.at(w.beside_first_at), s.at(w.leaned_first_at), s.at(w.hummed_beside_at), w.drip_shows, w.breaths_tried, w.breaths, s.at(w.locked_at), w.dark_presses, w.knocked_in_dark });
     var buf: [256]u8 = undefined;
     var len: usize = 0;
-    for (w.breath_offsets[0..@min(w.breaths_tried, w.breath_offsets.len)]) |off| {
+    for (w.breath_offsets[0..maths.min(w.breaths_tried, w.breath_offsets.len)]) |off| {
         const piece = std.fmt.bufPrint(buf[len..], " {d}", .{off}) catch break;
         len += piece.len;
     }
@@ -1657,10 +1657,10 @@ fn dumpNamed(dir: [*:0]const u8, comptime fmt: []const u8, args: anytype) void {
             const r: u32 = pixels[i * 4];
             const g: u32 = pixels[i * 4 + 1];
             const b: u32 = pixels[i * 4 + 2];
-            if (@max(r, @max(g, b)) < 16) black += 1;
+            if (maths.max(r, maths.max(g, b)) < 16) black += 1;
             if (r * 2126 + g * 7152 + b * 722 > 128 * 10000) bright += 1;
         }
-        const n: f64 = @floatFromInt(@max(dots, 1));
+        const n: f64 = @floatFromInt(maths.max(dots, 1));
         log("fact beauty.{s}.black {d:.4}", .{ leaf["promise-".len..], @as(f64, @floatFromInt(black)) / n });
         log("fact beauty.{s}.bright {d:.4}", .{ leaf["promise-".len..], @as(f64, @floatFromInt(bright)) / n });
     }
@@ -2031,7 +2031,7 @@ pub fn run(window: plat.Window, options: Options) bool {
                 if (extra_turn > 0.0) world.react.turn = extra_turn;
                 if (cavity_glow > 0.0 and world.cavity_first != world_mod.no_thing) {
                     const cb = aster_lines.thing_body + world.cavity_first;
-                    loud_tbl[cb] = .{ .sounding = @intFromFloat(std.math.clamp(cavity_glow, 0.0, 1.0) * 255.0), .lit = 175, .spread = 255, .gives = 255 };
+                    loud_tbl[cb] = .{ .sounding = @intFromFloat(maths.clamp(cavity_glow, 0.0, 1.0) * 255.0), .lit = 175, .spread = 255, .gives = 255 };
                 }
                 const hs: i32 = @divTrunc(aster_lines.cover_side, 2);
                 const pk = aster_lines.pick(world.hum_x, world.hum_z, static_lines[0..26_000], static_occ[0..24_000], static_occ_tags[0..24_000]);
@@ -2249,7 +2249,7 @@ pub fn run(window: plat.Window, options: Options) bool {
             if (c.getenv("GG_ORBIT")) |env| {
                 const env_str = std.mem.span(env);
                 if (std.fmt.parseFloat(f32, env_str)) |o| {
-                    world.orbit = std.math.clamp(o, -1.0, 1.0);
+                    world.orbit = maths.clamp(o, -1.0, 1.0);
                 } else |_| {}
             }
             if (keeping) card.note(world.step, hands);
@@ -2346,7 +2346,7 @@ pub fn run(window: plat.Window, options: Options) bool {
                 if (c.getenv("GG_ORBIT")) |env| {
                     const env_str = std.mem.span(env);
                     if (std.fmt.parseFloat(f32, env_str)) |o| {
-                        world.orbit = std.math.clamp(o, -1.0, 1.0);
+                        world.orbit = maths.clamp(o, -1.0, 1.0);
                     } else |_| {}
                 }
                 // the day has just begun: keep the world as it is at its dawn
@@ -2386,7 +2386,7 @@ pub fn run(window: plat.Window, options: Options) bool {
                 }
                 const gap_ms = (began - view_from) * 1000.0;
                 view_from = began;
-                const a: f32 = @floatCast(std.math.clamp(view_t - @as(f64, @floatFromInt(world.step)) - 1.0, -1.0, 0.0));
+                const a: f32 = @floatCast(maths.clamp(view_t - @as(f64, @floatFromInt(world.step)) - 1.0, -1.0, 0.0));
                 const real = Pose.of(&world);
                 pose_real = real;
                 const shown = Pose.between(pose_before, real, a);
@@ -2410,11 +2410,11 @@ pub fn run(window: plat.Window, options: Options) bool {
             renderer.setReact(@splat(0.0), 0.0, 0.0, .{ 0.0, 0.0 });
             renderer.setParting(.{ 0.0, 0.0, 0.0 }, .{ 0.0, 0.0, 0.0 }, 0.0);
             for (world.things[0..world.thing_count], 0..) |thing, i| {
-                brightest = @max(brightest, World.light(thing));
+                brightest = maths.max(brightest, World.light(thing));
                 loud[i + 1] = shine(thing.loud, thing.lit * 0.55, 1.0, 1.0);
             }
             for (world.rings) |ring| {
-                if (ring.live) brightest = @max(brightest, 0.5);
+                if (ring.live) brightest = maths.max(brightest, 0.5);
             }
             eye = .{ world.hum_x, 40.0, world.hum_z + 36.0 };
             view = m.lookAt(eye, .{ world.hum_x, 0.0, world.hum_z - 3.0 }, .{ 0.0, 1.0, 0.0 });
@@ -2436,11 +2436,11 @@ pub fn run(window: plat.Window, options: Options) bool {
                     loud[body] = shine(thing.loud, 0.0, 1.0, 0.0);
                     continue;
                 }
-                const day = @max(world.dayAt(thing.x, thing.z), twilight);
+                const day = maths.max(world.dayAt(thing.x, thing.z), twilight);
                 const dim: f32 = if (thing.sounds) 0.30 else 0.26;
                 const own: f32 = if (thing.sounds) thing.loud else 0.0;
-                if (thing.sounds) brightest = @max(brightest, World.light(thing));
-                loud[body] = shine(own * wheel_dim, @max(dim * day, thing.lit * 0.55) * wheel_dim, spread[body], 0.9);
+                if (thing.sounds) brightest = maths.max(brightest, World.light(thing));
+                loud[body] = shine(own * wheel_dim, maths.max(dim * day, thing.lit * 0.55) * wheel_dim, spread[body], 0.9);
             }
             // the ground's cover, a square at a time: the day where the dawn has reached it, and
             // the edge of any ring crossing it, given back as its cover gives
@@ -2458,15 +2458,15 @@ pub fn run(window: plat.Window, options: Options) bool {
                     const behind = ring.age * world_mod.dt * world_mod.sound_speed - @sqrt(dx * dx + dz * dz);
                     if (behind < 0.0 or behind > 110.0) continue;
                     const fall = 1.0 - behind / 110.0;
-                    band = @max(band, fall * fall);
+                    band = maths.max(band, fall * fall);
                 }
-                loud[aster_lines.cover_body + cell] = shine(0.0, (@max(world.dayAt(cx, cz), twilight) + band * 1.6) * wheel_dim, 1.0, aster_lines.coverGives(aster_lines.coverAt(cx, cz)));
+                loud[aster_lines.cover_body + cell] = shine(0.0, (maths.max(world.dayAt(cx, cz), twilight) + band * 1.6) * wheel_dim, 1.0, aster_lines.coverGives(aster_lines.coverAt(cx, cz)));
             }
             // debug: GG_ORBIT holds the view's dial at a place
             if (c.getenv("GG_ORBIT")) |env| {
                 const env_str = std.mem.span(env);
                 if (std.fmt.parseFloat(f32, env_str)) |o| {
-                    world.orbit = std.math.clamp(o, -1.0, 1.0);
+                    world.orbit = maths.clamp(o, -1.0, 1.0);
                 } else |_| {}
             }
             cam = world.camera();
@@ -2494,7 +2494,7 @@ pub fn run(window: plat.Window, options: Options) bool {
             renderer.ground_look = .{ fx, fz };
             // where on the screen the horizon is, and where the sun will come up
             const dy = (cam.at[1] - cam.eye[1]) / 10.0;
-            const pitch = maths.asin(std.math.clamp(dy, -1.0, 1.0));
+            const pitch = maths.asin(maths.clamp(dy, -1.0, 1.0));
             const half = cam.fov * 0.5 * std.math.pi / 180.0;
             const sun_at = world.sunPlace();
             var turn: f32 = maths.atan2(sun_at[0] - eye[0], -(sun_at[2] - eye[2])) - world.look_yaw;
@@ -2607,8 +2607,8 @@ pub fn run(window: plat.Window, options: Options) bool {
             top_count = @intCast(moving_n - top_from);
         }
         renderer.setTop(top_from, top_count);
-        moving_most = @max(moving_most, moving_n);
-        most_lines = @max(most_lines, picked.lines + moving_n);
+        moving_most = maths.max(moving_most, moving_n);
+        most_lines = maths.max(most_lines, picked.lines + moving_n);
         parts[2] = (plat.now() - began) * 1000.0;
         renderer.setDynamic(moving[0..moving_n]);
         // what moves hides too: Hum's own figure, from the outline its lines are drawn on
@@ -2621,7 +2621,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         }
         if (world.in_garden) lines.liftPoints(moving_occ[0..moving_tris.n], &world_mod.ground.heightAt);
         renderer.setMovingOcc(moving_tris.slice());
-        most_black = @max(most_black, picked.occ / 3 + moving_tris.count());
+        most_black = maths.max(most_black, picked.occ / 3 + moving_tris.count());
         if (options.scene != .dark) sendGround();
         const vp = m.mul(proj, view);
         parts[3] = (plat.now() - began) * 1000.0;
@@ -2637,7 +2637,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         if (options.scene == .evening and world.step >= world.stand_from and world.step < world.stand_from + 330) {
             // the first words anyone says in it, as the page stands up: the one line of text
             const since: f32 = @floatFromInt(world.step - world.stand_from);
-            const shown = std.math.clamp(@min(since / 40.0, (330.0 - since) / 70.0), 0.0, 1.0);
+            const shown = maths.clamp(maths.min(since / 40.0, (330.0 - since) / 70.0), 0.0, 1.0);
             const line = "Oh. You're in.";
             const scale: f32 = 2.6;
             const wide = @as(f32, @floatFromInt(line.len)) * 9.6 * scale;
@@ -2652,7 +2652,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         telemetry.lines_peak = most_lines;
         telemetry.black_now = picked.occ / 3 + moving_tris.count();
         telemetry.black_peak = most_black;
-        telemetry.avg_ms = @floatCast(work_sum / @as(f64, @floatFromInt(@max(frame, 1))));
+        telemetry.avg_ms = @floatCast(work_sum / @as(f64, @floatFromInt(maths.max(frame, 1))));
         telemetry.worst_ms = @floatCast(work_worst);
         telemetry.late = late;
         telemetry.audio_worst_ms = @as(f32, @floatFromInt(@atomicLoad(u32, &audio_slowest_us, .monotonic))) / 1000.0;
@@ -2743,7 +2743,7 @@ pub fn run(window: plat.Window, options: Options) bool {
         name,
         frame,
         late,
-        work_sum / @as(f64, @floatFromInt(@max(frame, 1))),
+        work_sum / @as(f64, @floatFromInt(maths.max(frame, 1))),
         work_worst,
         steps_run,
         double_steps,

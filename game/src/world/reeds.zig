@@ -95,7 +95,7 @@ pub fn note(tall: f32, land_hz: f32) f32 {
     var best: f32 = 1.0;
     var best_off: f32 = 1e9;
     for (ground.five ++ [_]f32{2.0}) |n| {
-        const off = @max(r / n, n / r);
+        const off = maths.max(r / n, n / r);
         if (off < best_off) {
             best_off = off;
             best = n;

@@ -5,6 +5,7 @@
 //!
 //! No platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("world.zig");
 const World = world_mod.World;
 const solid = @import("../body/solid.zig");
@@ -223,10 +224,10 @@ pub fn gatherForEye(w: *const World, tx: f32, tz: f32, ex: f32, ez: f32, near: *
         }
     }
     if (w.stand > 0.0 and w.react.rise > 0.01) {
-        const min_x = @min(tx, ex) - covers.leaf_cell;
-        const max_x = @max(tx, ex) + covers.leaf_cell;
-        const min_z = @min(tz, ez) - covers.leaf_cell;
-        const max_z = @max(tz, ez) + covers.leaf_cell;
+        const min_x = maths.min(tx, ex) - covers.leaf_cell;
+        const max_x = maths.max(tx, ex) + covers.leaf_cell;
+        const min_z = maths.min(tz, ez) - covers.leaf_cell;
+        const max_z = maths.max(tz, ez) + covers.leaf_cell;
         const lx0: i32 = @intFromFloat(@floor(min_x / covers.leaf_cell));
         const lx1: i32 = @intFromFloat(@floor(max_x / covers.leaf_cell));
         const lz0: i32 = @intFromFloat(@floor(min_z / covers.leaf_cell));
@@ -255,7 +256,7 @@ pub fn gather(w: *const World, x: f32, z: f32, near: *Near) void {
 }
 
 fn bodyAt(w: *const World, x: f32, z: f32, feet: f32) solid.Body {
-    return .{ .x = x, .z = z, .feet = @max(feet, w.groundAt(x, z)), .reach = world_mod.hum_body, .tall = world_mod.hum_tall };
+    return .{ .x = x, .z = z, .feet = maths.max(feet, w.groundAt(x, z)), .reach = world_mod.hum_body, .tall = world_mod.hum_tall };
 }
 
 /// Whether Hum standing on the ground at a place would be inside something solid.
@@ -332,7 +333,7 @@ pub fn against(w: *World, go_x: *f32, go_z: *f32) void {
 fn note(now: *[most_touches]Touch, kind: solid.Kind, id: u32, came: f32) void {
     for (now) |*t| {
         if (t.live and t.kind == kind and t.id == id) {
-            t.came = @max(t.came, came);
+            t.came = maths.max(t.came, came);
             return;
         }
     }
@@ -347,7 +348,7 @@ fn note(now: *[most_touches]Touch, kind: solid.Kind, id: u32, came: f32) void {
 /// What each kind of solid thing does when Hum comes against it: the one table of it.
 fn touched(w: *World, t: Touch) void {
     const at_hum = world_mod.Place{ .x = w.hum_x, .y = 0.5, .z = w.hum_z };
-    const hard = std.math.clamp((t.came - world_mod.bump_least) / (world_mod.run_speed - world_mod.bump_least), 0.0, 1.0);
+    const hard = maths.clamp((t.came - world_mod.bump_least) / (world_mod.run_speed - world_mod.bump_least), 0.0, 1.0);
     const firmly = t.came > world_mod.bump_least;
     switch (t.kind) {
         // a stalk brushed rings its bells

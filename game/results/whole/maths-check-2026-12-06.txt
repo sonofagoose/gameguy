@@ -1,0 +1,39 @@
+The game's plain maths against the compiler's own, and min and max against the written rule.
+Measured 2026-12-06 with game/tools/maths_check.zig (built as the game is, ReleaseSafe).
+
+Every f32 there is (4,294,967,296 patterns) through each function both ways, on the laptop:
+  sin: every f32, 0 differ
+  cos: every f32, 0 differ
+  tan: every f32, 0 differ
+  exp: every f32, 0 differ
+  log: every f32, 0 differ
+  log2: every f32, 0 differ
+  log10: every f32, 0 differ
+
+2,147,483,648 f64 patterns spread over all of them, on the laptop:
+  sin64: 2147483648 f64, 0 differ
+  cos64: 2147483648 f64, 0 differ
+  tan64: 2147483648 f64, 0 differ
+  exp64: 2147483648 f64, 0 differ
+  log64: 2147483648 f64, 0 differ
+  log264: 2147483648 f64, 0 differ
+  log1064: 2147483648 f64, 0 differ
+
+So taking the builtins out moved nothing but what the compiler had worked out for itself.
+(The power, arc tangents and arc sine: 200,000 random pairs each in the unit tests, equal.)
+
+Each machine's own @max and @min against the rule in game/src/maths.zig (a not-a-number loses to a
+number; plain nought is greater than minus nought):
+
+  laptop (x86_64): 267,385,685 pairs of f32, 2 where the machine's own is not the rule's:
+     min(+0, -0): the machine +0, the rule -0
+     max(-0, +0): the machine -0, the rule +0
+     so there the rule is spelled out.
+  black (Cortex-A35): 267,385,685 pairs of f32, 0 where the machine's own is not the rule's:
+     so there the one instruction is used.
+  Left out on both: 1,049,915 pairs holding a signalling not-a-number, which no sum makes. The
+  black's instruction answers one with a quiet not-a-number; the rule lets the number win.
+
+With min, max and clamp through the rule (452 uses in 42 files), the whole world is still
+game/results/whole/reference.txt after every step, on the laptop and on the black, and the 77
+same-take lines have not moved.

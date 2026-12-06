@@ -46,7 +46,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         const rx = maths.cos(w.look_yaw);
         const rz = maths.sin(w.look_yaw);
         const is_asleep = (w.drip_state.mood == .asleep);
-        const e_vis = std.math.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
+        const e_vis = maths.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
         const bp = w.drip_state.beat_pulse;
         const ba = w.drip_state.beat_accent;
 
@@ -68,7 +68,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             base_awake[2] * (1.0 - hint_mix) + hint_rgb[2] * hint_mix,
         };
         const asleep_rgb = [3]f32{ 0.10, 0.42, 0.46 };
-        const alpha: f32 = if (is_asleep) 0.42 + sleep_breath else std.math.clamp(0.92 + 0.08 * bp, 0.0, 1.0);
+        const alpha: f32 = if (is_asleep) 0.42 + sleep_breath else maths.clamp(0.92 + 0.08 * bp, 0.0, 1.0);
         const tint = col8(if (is_asleep) asleep_rgb else awake_rgb, alpha);
 
         // Procedural squash & stretch (resting cozy cap lower on Hum's head when asleep)
@@ -143,7 +143,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         if (!is_asleep and bp > 0.04 and n + 10 <= out.len) {
             const halo_r = 0.24 + (1.0 - bp) * (0.34 + 0.26 * ba);
             const halo_y = base_y + 0.16 * sy;
-            const halo_col = col8(awake_rgb, std.math.clamp(bp * (0.45 + 0.55 * ba), 0.0, 1.0));
+            const halo_col = col8(awake_rgb, maths.clamp(bp * (0.45 + 0.55 * ba), 0.0, 1.0));
             for (0..10) |k| {
                 const ha0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 10.0);
                 const ha1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 10.0);
@@ -247,7 +247,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         const fig_tint = col8(tint3, shown);
         const cx = (drip.x + w.hum_x) * 0.5;
         const cz = (drip.z + w.hum_z) * 0.5;
-        const r = @min(1.5, far * 0.40);
+        const r = maths.min(1.5, far * 0.40);
         const fig_parts = 72;
         const heavy: f32 = if (locked) 2.0 else 1.5;
         for (0..fig_parts) |k| {

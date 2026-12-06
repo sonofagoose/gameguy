@@ -209,7 +209,7 @@ pub const Pool = struct {
         var p = Pool{ .x = x, .z = z, .r = r, .hz = skin_k / r, .thing = thing };
         // a mote of pollen to every ninety square metres, scattered as it fell
         const area = std.math.pi * r * r;
-        p.motes = @min(max_motes, @as(u32, @intFromFloat(area / 90.0)));
+        p.motes = maths.min(max_motes, @as(u32, @intFromFloat(area / 90.0)));
         var s: u32 = seed | 1;
         for (0..p.motes) |i| {
             s = xorshift(s);
@@ -273,7 +273,7 @@ pub const Pool = struct {
         const slope = @sqrt(s[1] * s[1] + s[2] * s[2]);
         if (s[0] < 1e-5 or slope < 1e-6) return .{ 0.0, 0.0 };
         const to_line = s[0] / slope;
-        const speed = @min(throw_rate * @min(self.loud(), 1.0) * to_line, throw_most);
+        const speed = maths.min(throw_rate * maths.min(self.loud(), 1.0) * to_line, throw_most);
         return .{ -s[1] / slope * speed * dt, -s[2] / slope * speed * dt };
     }
 
@@ -286,7 +286,7 @@ pub const Pool = struct {
             const dz = hz_ - self.z;
             const far = @sqrt(dx * dx + dz * dz);
             // heard at full strength anywhere on it or within ten metres of its edge
-            const near = std.math.clamp(1.0 - (far - self.r - 10.0) / 30.0, 0.0, 1.0);
+            const near = maths.clamp(1.0 - (far - self.r - 10.0) / 30.0, 0.0, 1.0);
             if (near > 0.0) {
                 // the two shapes most moved by Hum's overtones
                 var best = [2]usize{ 0, 0 };
@@ -361,7 +361,7 @@ pub const Pool = struct {
             var d: f32 = 0.0;
             for (overtones, 0..) |w, h| {
                 const c = 1200.0 * maths.log2(f / (note * @as(f32, @floatFromInt(h + 1))));
-                d = @max(d, w / (1.0 + (c / width_cents) * (c / width_cents)));
+                d = maths.max(d, w / (1.0 + (c / width_cents) * (c / width_cents)));
             }
             if (d > best_d) {
                 best_d = d;
@@ -381,7 +381,7 @@ pub const Pool = struct {
             slot = quiet;
         }
         const f = &self.figs[slot.?];
-        f.loud = @min(1.0, f.loud + best_d * strength);
+        f.loud = maths.min(1.0, f.loud + best_d * strength);
     }
 
     /// The pollen is thrown toward the still lines while the water stands; on still water it
@@ -487,7 +487,7 @@ test "a pool's figure is still on its spokes and rings, and heaves to one at its
     // heaving to one at its highest, nowhere more
     var most: f32 = 0.0;
     var x: f32 = -p.r;
-    while (x < p.r) : (x += 1.0) most = @max(most, @abs(f.shape(x, 0.0, p.r)));
+    while (x < p.r) : (x += 1.0) most = maths.max(most, @abs(f.shape(x, 0.0, p.r)));
     try std.testing.expect(most > 0.97 and most < 1.01);
 }
 

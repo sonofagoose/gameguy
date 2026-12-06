@@ -89,7 +89,7 @@ pub fn wet(x: f32, z: f32) bool {
 }
 
 fn smooth01(t: f32) f32 {
-    const c = std.math.clamp(t, 0.0, 1.0);
+    const c = maths.clamp(t, 0.0, 1.0);
     return c * c * (3.0 - 2.0 * c);
 }
 
@@ -157,7 +157,7 @@ test "the Garden is a bowl: the pool lowest, rising to the rim, the spigot's ris
         var z: f32 = -800.0;
         while (z <= 1100.0) : (z += 10.0) {
             const h = heightAt(x, z);
-            lowest = @min(lowest, h);
+            lowest = maths.min(lowest, h);
             if (h > highest) {
                 highest = h;
                 at_high = .{ x, z };

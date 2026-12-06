@@ -102,7 +102,7 @@ pub const Sketch = struct {
         if (self.used + 6 * 7 > self.verts.len or alpha <= 0.0) return;
         const dx = x1 - x0;
         const dy = y1 - y0;
-        const len = @max(@sqrt(dx * dx + dy * dy), 0.001);
+        const len = maths.max(@sqrt(dx * dx + dy * dy), 0.001);
         const nx = -dy / len * wide * 0.5;
         const ny = dx / len * wide * 0.5;
         const col = [4]f32{ rgb[0], rgb[1], rgb[2], alpha };
@@ -117,7 +117,7 @@ pub const Sketch = struct {
     /// A ring, in `parts` pieces; `drawn` of the way round, for a page half drawn.
     pub fn ring(self: *Sketch, cx: f32, cy: f32, r: f32, wide: f32, rgb: [3]f32, alpha: f32, drawn: f32) void {
         const parts: usize = 28;
-        const upto: usize = @intFromFloat(@as(f32, @floatFromInt(parts)) * std.math.clamp(drawn, 0.0, 1.0));
+        const upto: usize = @intFromFloat(@as(f32, @floatFromInt(parts)) * maths.clamp(drawn, 0.0, 1.0));
         for (0..upto) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, parts));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / @as(f32, parts));
@@ -284,7 +284,7 @@ fn ticks(sk: *Sketch, x: f32, y: f32, wide: f32, r: Rhythm, t: f32, drawn: f32) 
     for (0..n + 1) |k| {
         const kx = x + wide * @as(f32, @floatFromInt(k)) / r.beats;
         const near = @abs(at - @as(f32, @floatFromInt(k)));
-        const flash = std.math.clamp(1.0 - near * 4.0, 0.0, 1.0);
+        const flash = maths.clamp(1.0 - near * 4.0, 0.0, 1.0);
         sk.ring(kx, y, 3.0 + 3.0 * flash, 2.0, teal, (0.35 + 0.65 * flash) * drawn, 1.0);
     }
     const nx = x + wide * at / r.beats;
@@ -330,7 +330,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             const age = @mod(t, phrase) / phrase;
             hum(sk, sx + 90.0, sy + 200.0, 10.0, g, drawn);
             sk.ring(sx + 90.0, sy + 200.0, 12.0 + age * 160.0, 2.0, bone, (1.0 - age) * 0.8 * drawn, drawn);
-            const back = std.math.clamp(age * 2.0 - 0.8, 0.0, 1.0);
+            const back = maths.clamp(age * 2.0 - 0.8, 0.0, 1.0);
             sk.ring(sx + 250.0, sy + 80.0, 5.0, 2.4, teal, (0.3 + 0.7 * back) * drawn, 1.0);
             if (back > 0.0) sk.ring(sx + 250.0, sy + 80.0, 6.0 + back * 60.0, 1.8, teal, (1.0 - back) * 0.8 * drawn, drawn);
             handheld(sk, hx, hy, hs, &.{.r1}, g, drawn);
@@ -371,7 +371,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             const phrase = r.beats * r.beat_s;
             const u = @mod(t, phrase) / phrase;
             const bx = sx + 40.0 + u * 230.0;
-            const by = sy + 220.0 - 110.0 * maths.sin(std.math.pi * std.math.clamp(u * 1.6, 0.0, 1.0)) * @as(f32, if (u > 0.3) 0.9 else 1.0);
+            const by = sy + 220.0 - 110.0 * maths.sin(std.math.pi * maths.clamp(u * 1.6, 0.0, 1.0)) * @as(f32, if (u > 0.3) 0.9 else 1.0);
             // the hose, end on: a round tube on the ground
             sk.ring(sx + 150.0, sy + 220.0, 22.0, 2.4, green, 0.8 * drawn, drawn);
             sk.seg(sx + 10.0, sy + 243.0, sx + 290.0, sy + 243.0, 1.4, bone, 0.3 * drawn);
@@ -380,7 +380,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
                 sk.seg(bx, by - 4.0, bx - 26.0, by - 18.0, 2.0, bone, 0.8 * drawn);
                 sk.seg(bx, by - 4.0, bx + 26.0, by - 18.0, 2.0, bone, 0.8 * drawn);
             }
-            handheld(sk, hx, hy, hs, &.{.bottom}, @min(g, 1.0), drawn);
+            handheld(sk, hx, hy, hs, &.{.bottom}, maths.min(g, 1.0), drawn);
         },
         .sprint => {
             // the right face held while the left stick walks: faster, breathing
@@ -412,7 +412,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             const u = @mod(t, phrase) / phrase;
             const side: f32 = if (u > 0.5) 40.0 else 0.0;
             hum(sk, sx + 120.0, sy + 190.0 - side, 10.0, g, drawn);
-            const lx = sx + 250.0 - 120.0 * std.math.clamp(u * 2.0, 0.0, 1.0);
+            const lx = sx + 250.0 - 120.0 * maths.clamp(u * 2.0, 0.0, 1.0);
             sk.ring(lx, sy + 190.0, 14.0, 2.2, amber, 0.8 * drawn, 1.0);
             ticks(sk, sx + 40.0, sy + 270.0, 220.0, r, t, drawn);
             handheld(sk, hx, hy, hs, &.{.right}, g, drawn);
@@ -422,7 +422,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             const u = @mod(t, 4.0) / 4.0;
             const cx = sx + 150.0;
             const cy = sy + 160.0;
-            sk.ring(cx, cy, 110.0, 1.6, bone, 0.5 * drawn, std.math.clamp(u * 3.0, 0.0, 1.0));
+            sk.ring(cx, cy, 110.0, 1.6, bone, 0.5 * drawn, maths.clamp(u * 3.0, 0.0, 1.0));
             for (0..12) |k| {
                 const a = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0) - std.math.pi * 0.5;
                 const pointed = k == 11 and u > 0.45;

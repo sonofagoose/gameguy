@@ -13,6 +13,7 @@
 //!
 //! No world in it and no platform. Only sums every machine agrees on.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const music = @import("../music/music.zig");
 const wheel = music.wheel;
 const standing_mod = @import("standing.zig");
@@ -69,7 +70,7 @@ pub fn step(s: *State, standings: *const [12]Standing, axis: wheel.Axis, way: mu
     s.rise += (rise_to - s.rise) * rise_ease;
     // the lean tilts toward home and winds up
     if (axis == .lean) {
-        s.wound = @min(1.0, s.wound + 1.0 / feel.wind_steps);
+        s.wound = maths.min(1.0, s.wound + 1.0 / feel.wind_steps);
     } else if (way == .full_close) {
         // the full close: what leaned springs home, thrown the harder for what it had stored
         s.tilt_v -= f.land_kick * (1.0 + s.wound);
@@ -147,7 +148,7 @@ test "what is in the chord wakes and what is not rests" {
     var g_least: f32 = 1.0;
     for (0..120) |_| {
         step(&s, &lean, .lean, .none);
-        g_least = @min(g_least, s.awake[1]);
+        g_least = maths.min(g_least, s.awake[1]);
     }
     try approx(@as(f32, 0.0), s.awake[0], 0.001);
     try approx(@as(f32, 1.0), s.awake[2], 0.001);
@@ -202,7 +203,7 @@ test "the lean tilts what tilts toward home and winds up, and the full close thr
     var least: f32 = s.tilt;
     for (0..400) |_| {
         step(&s, &home, .hold, .none);
-        least = @min(least, s.tilt);
+        least = maths.min(least, s.tilt);
     }
     try expect(least < -0.01);
     try approx(@as(f32, 0.0), s.tilt, 0.001);

@@ -110,7 +110,7 @@ pub const Bee = struct {
             const hx = w.hum_x - me.x;
             const hy = 0.5 - me.y;
             const hz = w.hum_z - me.z;
-            const far = @max(@sqrt(hx * hx + hy * hy + hz * hz), 0.1);
+            const far = maths.max(@sqrt(hx * hx + hy * hy + hz * hz), 0.1);
             // flying, its buzz is bent by how fast it comes or goes (law 6); hovering at a flower
             // it has fallen into step with it (law 3), and its buzz holds still
             const toward = if (self.hover_left > 0) 0.0 else (self.vel[0] * hx + self.vel[1] * hy + self.vel[2] * hz) / far;
@@ -165,7 +165,7 @@ pub fn inChord(hz: f32) f32 {
     var best: f32 = 1.0;
     var best_off: f32 = 1e9;
     for ([_]f32{ 1.0, 1.25, 1.5, 5.0 / 3.0, 2.0 }) |n| {
-        const off = @max(r / n, n / r);
+        const off = maths.max(r / n, n / r);
         if (off < best_off) {
             best_off = off;
             best = n;

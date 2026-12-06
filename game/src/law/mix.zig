@@ -43,7 +43,7 @@ pub const max_answers_per_step: u8 = 8;
 /// Sethares 1993 critical-band roughness between two partials (exact curve used by `tools/ears.zig`).
 pub fn pairRoughness(f1: f32, a1: f32, f2: f32, a2: f32) f32 {
     if (a1 <= 0.0 or a2 <= 0.0 or f1 <= 1.0 or f2 <= 1.0) return 0.0;
-    const lo = @min(f1, f2);
+    const lo = maths.min(f1, f2);
     const df = @abs(f2 - f1);
     const s = 0.24 / (0.0207 * lo + 18.96);
     return a1 * a2 * (maths.exp(-3.5 * s * df) - maths.exp(-5.75 * s * df));
@@ -64,9 +64,9 @@ fn candidateRoughness(tones: *const [max_active]Tone, hz: f32, amp: f32) f32 {
     // Track loudest active tone so amplitudes normalize the way `ears.zig` normalizes frames
     var peak: f32 = amp;
     for (tones) |t| {
-        if (t.live) peak = @max(peak, t.amp);
+        if (t.live) peak = maths.max(peak, t.amp);
     }
-    const inv = 1.0 / @max(peak, 0.05);
+    const inv = 1.0 / maths.max(peak, 0.05);
     const ca1 = amp * inv;
     const ca2 = ca1 * 0.45;
     const ca3 = ca1 * 0.25;
@@ -119,7 +119,7 @@ pub const Mix = struct {
         var r: f32 = 0.0;
         var peak: f32 = 0.05;
         for (self.tones) |t| {
-            if (t.live) peak = @max(peak, t.amp);
+            if (t.live) peak = maths.max(peak, t.amp);
         }
         const inv = 1.0 / peak;
         for (0..max_active) |i| {
@@ -151,7 +151,7 @@ pub const Mix = struct {
                     self.silenced += 1;
                     return 0.0;
                 }
-                const budget = rough_above * 1.15 * @max(self.allow_rough, 1.0);
+                const budget = rough_above * 1.15 * maths.max(self.allow_rough, 1.0);
                 const r = candidateRoughness(&self.tones, hz, amp);
                 if (r > budget * 2.0) {
                     self.silenced += 1;
@@ -160,7 +160,7 @@ pub const Mix = struct {
                 self.step_answers += 1;
                 if (r > budget) {
                     const over = (r - budget) / budget; // 0..1
-                    const scale = std.math.clamp(1.0 - 0.65 * over, 0.35, 1.0);
+                    const scale = maths.clamp(1.0 - 0.65 * over, 0.35, 1.0);
                     self.record(stream, hz, amp * scale, ring);
                     self.ducked += 1;
                     self.admitted += 1;
@@ -182,7 +182,7 @@ pub const Mix = struct {
     }
 
     fn record(self: *Mix, stream: Stream, hz: f32, amp: f32, ring: f32) void {
-        const eff_ring = std.math.clamp(ring, 0.08, 4.0);
+        const eff_ring = maths.clamp(ring, 0.08, 4.0);
         const decay = maths.exp(-(1.0 / 60.0) * 2.3 / eff_ring);
         // Merge into an existing close-pitch slot if present, else take free or quietest slot
         var pick: usize = 0;
@@ -193,8 +193,8 @@ pub const Mix = struct {
                 break;
             }
             if (@abs(t.hz - hz) < hz * 0.01) {
-                t.amp = @max(t.amp, amp);
-                t.decay = @max(t.decay, decay);
+                t.amp = maths.max(t.amp, amp);
+                t.decay = maths.max(t.decay, decay);
                 t.stream = stream;
                 return;
             }

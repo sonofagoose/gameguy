@@ -231,10 +231,10 @@ pub fn insideCavity(cv: Cavity, x: f32, z: f32) bool {
 /// Deterministic blade placement for index `i` in a `LeanStrip` (shared by drawing & tests).
 pub const StripBlade = struct { x: f32, z: f32, tall: f32, lean: f32, cell: u8 };
 pub fn stripBlade(st: LeanStrip, i: usize) StripBlade {
-    const f = (@as(f32, @floatFromInt(i)) + 0.5) / @as(f32, @floatFromInt(@max(st.count, 1)));
+    const f = (@as(f32, @floatFromInt(i)) + 0.5) / @as(f32, @floatFromInt(maths.max(st.count, 1)));
     const dx = st.x1 - st.x0;
     const dz = st.z1 - st.z0;
-    const len = @max(@sqrt(dx * dx + dz * dz), 0.001);
+    const len = maths.max(@sqrt(dx * dx + dz * dz), 0.001);
     const nx = -dz / len;
     const nz = dx / len;
     const s = ground.hash32(@intCast(i), @intFromFloat(st.x0), 917);

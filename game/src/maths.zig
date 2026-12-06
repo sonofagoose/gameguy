@@ -12,10 +12,12 @@
 //! (game/results/whole/first-run-2026-12-06.txt; docs/engine.md, "The language", row 6).
 //!
 //! Use these and never the builtins or the standard library's: `maths.sin(x)`, not `@sin(x)`;
-//! `maths.pow`, `maths.atan2` and `maths.asin`, not `std.math`'s. Square roots, rounding, `@abs`,
-//! `@min` and `@max` are exact by their definition and stay builtins. A number written out in the
-//! source (a `comptime_float`) is still worked by the compiler, at its full width, once: that is
-//! the same on every machine, because it is the same compiler.
+//! `maths.pow`, `maths.atan2` and `maths.asin`, not `std.math`'s; `maths.max`, `maths.min` and
+//! `maths.clamp`, not `@max`, `@min` or `std.math.clamp` (see "the greater and the lesser" below).
+//! The build refuses the others. Square roots, rounding and `@abs` are exact by their definition
+//! and stay builtins. A number written out in the source (a `comptime_float`) is still worked by
+//! the compiler, at its full width, once: that is the same on every machine, because it is the same
+//! compiler.
 //!
 //! The move to another language carries exactly these functions across (ROADMAP.md, 0.14).
 const z_sin = @import("maths/from_zig/sin.zig");
@@ -132,6 +134,86 @@ pub inline fn asin(x: anytype) @TypeOf(x) {
     return z_asin.asin(x);
 }
 
+// ---------------------------------------------------------------- the greater and the lesser
+//
+// For whole numbers `@max` and `@min` are exact and are passed straight through. For floats the
+// builtins leave two things to the machine: which of nought and minus nought is the greater, and
+// so what a clamp at nought gives. One rule is written here instead, the standard's own (IEEE
+// 754-2019, maximumNumber and minimumNumber): something that is not a number loses to a number,
+// and plain nought is greater than minus nought. The handhelds' processor does exactly that in one
+// instruction, so there the builtin is used; anywhere else the rule is spelled out. (One case is
+// outside the rule: a signalling not-a-number, which no sum makes and the game never holds. The
+// handhelds' instruction answers it with a quiet not-a-number; game/tools/maths_check.zig, minmax.)
+// (docs/engine.md, "The language", row 9.)
+
+const one_instruction = switch (@import("builtin").cpu.arch) {
+    .aarch64, .aarch64_be => true,
+    else => false,
+};
+
+/// The rule for the greater of two floats, spelled out.
+pub fn greater(comptime T: type, a: T, b: T) T {
+    if (a != a) return b;
+    if (b != b) return a;
+    if (a > b) return a;
+    if (b > a) return b;
+    // the same number, or the two noughts: plain nought is the greater
+    return if (std.math.signbit(a)) b else a;
+}
+
+/// The rule for the lesser of two floats, spelled out.
+pub fn lesser(comptime T: type, a: T, b: T) T {
+    if (a != a) return b;
+    if (b != b) return a;
+    if (a < b) return a;
+    if (b < a) return b;
+    return if (std.math.signbit(a)) a else b;
+}
+
+inline fn abreast(comptime T: type, comptime rule: anytype, a: T, b: T) T {
+    const info = @typeInfo(T).vector;
+    const x: [info.len]info.child = a;
+    const y: [info.len]info.child = b;
+    var out: [info.len]info.child = undefined;
+    inline for (0..info.len) |i| out[i] = rule(info.child, x[i], y[i]);
+    return out;
+}
+
+fn spelledOut(comptime T: type) bool {
+    if (one_instruction) return false;
+    return switch (@typeInfo(T)) {
+        .float => true,
+        .vector => |v| @typeInfo(v.child) == .float,
+        else => false,
+    };
+}
+
+/// The greater of two numbers. Use this and never `@max`.
+pub inline fn max(a: anytype, b: anytype) @TypeOf(@max(a, b)) {
+    const T = @TypeOf(@max(a, b));
+    if (comptime !spelledOut(T)) return @max(a, b);
+    if (@typeInfo(T) == .vector) return abreast(T, greater, a, b);
+    return greater(T, a, b);
+}
+
+/// The lesser of two numbers. Use this and never `@min`.
+pub inline fn min(a: anytype, b: anytype) @TypeOf(@min(a, b)) {
+    const T = @TypeOf(@min(a, b));
+    if (comptime !spelledOut(T)) return @min(a, b);
+    if (@typeInfo(T) == .vector) return abreast(T, lesser, a, b);
+    return lesser(T, a, b);
+}
+
+/// `v`, kept between `lo` and `hi`. Use this and never the standard library's.
+pub inline fn clamp(v: anytype, lo: anytype, hi: anytype) @TypeOf(v, lo, hi) {
+    const T = @TypeOf(v, lo, hi);
+    if (@typeInfo(T) != .float) return std.math.clamp(v, lo, hi);
+    const l: T = lo;
+    const h: T = hi;
+    std.debug.assert(l <= h);
+    return max(l, min(@as(T, v), h));
+}
+
 const std = @import("std");
 
 test "maths: the plain functions give what the builtins give when the builtins are not second-guessed" {
@@ -196,4 +278,36 @@ test "maths: the carried power, arc tangent and arc sine give what the compiler'
         try std.testing.expectEqual(@as(u64, @bitCast(std.math.pow(f64, d, y))), @as(u64, @bitCast(pow(f64, d, y))));
         try std.testing.expectEqual(@as(u64, @bitCast(std.math.atan2(d, @as(f64, y)))), @as(u64, @bitCast(atan2(d, @as(f64, y)))));
     }
+}
+
+test "maths: the greater and the lesser, by the rule" {
+    const nan = std.math.nan(f32);
+    const cases = [_][2]f32{ .{ 0.0, -0.0 }, .{ -0.0, 0.0 }, .{ 1.0, 2.0 }, .{ -1.0, -2.0 }, .{ nan, 3.0 }, .{ 3.0, nan }, .{ std.math.inf(f32), 1.0 }, .{ -std.math.inf(f32), 1.0 } };
+    const want_max = [_]f32{ 0.0, 0.0, 2.0, -1.0, 3.0, 3.0, std.math.inf(f32), 1.0 };
+    const want_min = [_]f32{ -0.0, -0.0, 1.0, -2.0, 3.0, 3.0, 1.0, -std.math.inf(f32) };
+    for (cases, want_max, want_min) |c, hi, lo| {
+        var a = c[0];
+        var b = c[1];
+        std.mem.doNotOptimizeAway(&a);
+        std.mem.doNotOptimizeAway(&b);
+        try std.testing.expectEqual(@as(u32, @bitCast(hi)), @as(u32, @bitCast(max(a, b))));
+        try std.testing.expectEqual(@as(u32, @bitCast(lo)), @as(u32, @bitCast(min(a, b))));
+        try std.testing.expectEqual(@as(u32, @bitCast(hi)), @as(u32, @bitCast(greater(f32, a, b))));
+        try std.testing.expectEqual(@as(u32, @bitCast(lo)), @as(u32, @bitCast(lesser(f32, a, b))));
+    }
+    // a clamp at nought gives plain nought, whichever nought came in
+    var z: f32 = -0.0;
+    std.mem.doNotOptimizeAway(&z);
+    try std.testing.expectEqual(@as(u32, 0), @as(u32, @bitCast(clamp(z, 0.0, 1.0))));
+    // whole numbers pass straight through, with the builtin's own narrowing
+    var n: u32 = 300;
+    std.mem.doNotOptimizeAway(&n);
+    try std.testing.expectEqual(u8, @TypeOf(min(n, 255)));
+    try std.testing.expectEqual(@as(u8, 255), min(n, 255));
+    // four abreast
+    const V = @Vector(4, f32);
+    var v: V = .{ -0.0, 1.0, -2.0, nan };
+    std.mem.doNotOptimizeAway(&v);
+    const got: [4]f32 = max(v, @as(V, @splat(0.0)));
+    try std.testing.expectEqual([4]u32{ 0, @bitCast(@as(f32, 1.0)), 0, 0 }, @as([4]u32, @bitCast(got)));
 }

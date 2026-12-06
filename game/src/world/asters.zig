@@ -257,8 +257,8 @@ test "asters stand as tall as cathedrals, one to a hundred" {
     var tallest: f32 = 0.0;
     var shortest: f32 = 1e9;
     for (plans[0..n]) |p| {
-        tallest = @max(tallest, p.tall);
-        shortest = @min(shortest, p.tall);
+        tallest = maths.max(tallest, p.tall);
+        shortest = maths.min(shortest, p.tall);
         // a real aster is 0.9 to 1.85 m (to about 2 m), and the world is one to a hundred
         try std.testing.expect(p.tall >= 90.0 and p.tall <= 200.0);
         try std.testing.expect(p.bell_n >= 11 and p.leaf_n >= 20);

@@ -424,11 +424,11 @@ pub const Sound = struct {
     fn apply(self: *Sound, cue: Cue) void {
         switch (cue.kind) {
             .hum_on => {
-                const voice = &self.voices[@min(cue.voice, max_voices - 1)];
+                const voice = &self.voices[maths.min(cue.voice, max_voices - 1)];
                 voice.step = cue.hz / rate;
                 voice.target = cue.gain;
             },
-            .hum_off => self.voices[@min(cue.voice, max_voices - 1)].target = 0.0,
+            .hum_off => self.voices[maths.min(cue.voice, max_voices - 1)].target = 0.0,
             .tone => {
                 const tone = &self.tones[cue.voice % max_tones];
                 tone.step = cue.hz / rate;
@@ -453,11 +453,11 @@ pub const Sound = struct {
                     }
                     // higher overtones die sooner; while time is thick everything rings longer
                     const as = if (rec.rings_as[i] > 0.0) rec.rings_as[i] else rec.mult[i];
-                    const ring = @max(0.05, cue.ring / @sqrt(@max(as, 0.5) * 2.0)) / self.pace;
+                    const ring = maths.max(0.05, cue.ring / @sqrt(maths.max(as, 0.5) * 2.0)) / self.pace;
                     const r = maths.exp(-6.91 / (ring * rate));
                     a1[i] = 2.0 * r * maths.cos(2.0 * std.math.pi * hz / rate);
                     a2[i] = -(r * r);
-                    const duller = 1.0 / (1.0 + cue.dull * (@max(rec.mult[i], 1.0) - 1.0));
+                    const duller = 1.0 / (1.0 + cue.dull * (maths.max(rec.mult[i], 1.0) - 1.0));
                     g[i] = rec.gain[i] * maths.sin(2.0 * std.math.pi * hz / rate) * 0.5 * duller;
                 }
                 self.a1[slot * 2] = a1[0..4].*;
@@ -548,7 +548,7 @@ pub const Sound = struct {
         const r_new: V = @splat(maths.exp(-6.91 / (0.012 * rate)));
         inline for (0..2) |half| {
             const g = slot * 2 + half;
-            const r = @sqrt(@max(-self.a2[g], @as(V, @splat(0.0))));
+            const r = @sqrt(maths.max(-self.a2[g], @as(V, @splat(0.0))));
             const live = r > @as(V, @splat(1e-6));
             const safe = @select(f32, live, r, @as(V, @splat(1.0)));
             const c = self.a1[g] / (safe * @as(V, @splat(2.0)));
@@ -568,7 +568,7 @@ pub const Sound = struct {
             if (thing.asleep) continue;
             inline for (0..2) |half| {
                 const g = slot * 2 + half;
-                const r = @sqrt(@max(-self.a2[g], @as(V, @splat(0.0))));
+                const r = @sqrt(maths.max(-self.a2[g], @as(V, @splat(0.0))));
                 const live = r > @as(V, @splat(1e-6));
                 const safe = @select(f32, live, r, @as(V, @splat(1.0)));
                 const r_new = maths.exp(maths.log(safe) * ratio);
@@ -618,7 +618,7 @@ pub const Sound = struct {
         var at: usize = 0;
         while (at < out.len) {
             const into: usize = @intCast((from + at) % 128);
-            const n = @min(128 - into, out.len - at);
+            const n = maths.min(128 - into, out.len - at);
             @memset(acc[0..n], @as(V, @splat(0.0)));
 
             // rung things
@@ -648,7 +648,7 @@ pub const Sound = struct {
                         p2 = p1;
                         p1 = y0;
                     }
-                    still = @max(still, @reduce(.Max, @abs(p1)) + @reduce(.Max, @abs(p2)));
+                    still = maths.max(still, @reduce(.Max, @abs(p1)) + @reduce(.Max, @abs(p2)));
                     self.y1[g] = p1;
                     self.y2[g] = p2;
                 }
@@ -768,13 +768,13 @@ test "the same cues make the same samples" {
     var out_b: [48000]f32 = undefined;
     // one renders in buffers of 128, the other in buffers of 800: the samples must not care
     var at: usize = 0;
-    while (at < out_a.len) : (at += 128) a.render(out_a[at..@min(at + 128, out_a.len)]);
+    while (at < out_a.len) : (at += 128) a.render(out_a[at..maths.min(at + 128, out_a.len)]);
     at = 0;
-    while (at < out_b.len) : (at += 800) b.render(out_b[at..@min(at + 800, out_b.len)]);
+    while (at < out_b.len) : (at += 800) b.render(out_b[at..maths.min(at + 800, out_b.len)]);
     var loudest: f32 = 0.0;
     for (out_a, out_b) |x, y| {
         try std.testing.expectEqual(x, y);
-        loudest = @max(loudest, @abs(x));
+        loudest = maths.max(loudest, @abs(x));
     }
     try std.testing.expect(loudest > 0.05);
     try std.testing.expect(loudest <= 1.0);
@@ -836,7 +836,7 @@ test "a held tone is a clean sine at its note, and eases in and out" {
     // eased in: quiet at first, at its level by a tenth of a second
     try std.testing.expect(@abs(out[10]) < 0.01);
     var most: f32 = 0.0;
-    for (out[24000..]) |v| most = @max(most, @abs(v));
+    for (out[24000..]) |v| most = maths.max(most, @abs(v));
     try std.testing.expect(most > 0.19 and most < 0.21);
     // its sine: nothing above it louder than a thousandth of it
     const e = sineOfTurn(0.25);
@@ -845,7 +845,7 @@ test "a held tone is a clean sine at its note, and eases in and out" {
     var k: u32 = 0;
     while (k < 1000) : (k += 1) {
         const p = @as(f32, @floatFromInt(k)) / 1000.0;
-        worst = @max(worst, @abs(sineOfTurn(p) - maths.sin(2.0 * std.math.pi * p)));
+        worst = maths.max(worst, @abs(sineOfTurn(p) - maths.sin(2.0 * std.math.pi * p)));
     }
     try std.testing.expect(worst < 0.0011);
     // and nought ends it

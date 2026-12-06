@@ -187,7 +187,7 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         const beat_frac = @mod(bp * 4.0, 1.0);
         const is_one = bp < 0.25;
         const pulse = maths.pow(f32, 1.0 - beat_frac, 3.0);
-        const e_vis = std.math.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
+        const e_vis = maths.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
         const p_rgb = [3]f32{
             0.14 + (amber[0] - 0.14) * e_vis,
             0.76 + (amber[1] - 0.76) * e_vis,
@@ -210,10 +210,10 @@ pub fn drawLiveCompass(sk: *songbook.Sketch, words: *room.Type, w: *const World,
     const t = world_mod.tryout;
     const since: f32 = if (t.changed_at == world_mod.never) 1.0e9 else @floatFromInt(w.step - t.changed_at);
     const bloom: f32 = if (since < 180.0)
-        std.math.clamp(@min((since + 6.0) / 10.0, (180.0 - since) / 45.0), 0.0, 1.0)
+        maths.clamp(maths.min((since + 6.0) / 10.0, (180.0 - since) / 45.0), 0.0, 1.0)
     else
         0.0;
-    const alpha: f32 = if (always_on) @max(bloom, 0.78) else bloom;
+    const alpha: f32 = if (always_on) maths.max(bloom, 0.78) else bloom;
     if (alpha <= 0.02) return;
 
     const r_out: f32 = 52.0;
@@ -235,8 +235,8 @@ pub fn drawLiveCompass(sk: *songbook.Sketch, words: *room.Type, w: *const World,
     }) catch "";
     const p_scale: f32 = 0.52;
     const text_w: f32 = if (pill.len > 0) @as(f32, @floatFromInt(pill.len - 1)) * (14.0 * p_scale) + 11.0 * p_scale else 0.0;
-    const pill_w: f32 = @max(114.0, text_w + 16.0);
-    const pill_x: f32 = @min(cx - pill_w * 0.5, sk.w - pill_w - 8.0);
+    const pill_w: f32 = maths.max(114.0, text_w + 16.0);
+    const pill_x: f32 = maths.min(cx - pill_w * 0.5, sk.w - pill_w - 8.0);
     const py: f32 = cy + r_out + 8.0;
     sk.rect(pill_x, py, pill_w, 18.0, bg_disc, 0.82 * alpha);
     const c_rgb = colour.ofCell(cur.root());

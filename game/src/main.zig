@@ -248,7 +248,7 @@ const Land = struct {
         const want_lit = want_lines - self.sounding_n;
         const piece: f32 = 8.0;
         const per_row: usize = @intFromFloat(2.0 * half_field / piece);
-        const rows = @max(@as(usize, 2), want_lit / (2 * per_row));
+        const rows = maths.max(@as(usize, 2), want_lit / (2 * per_row));
         const gap = 2.0 * half_field / @as(f32, @floatFromInt(rows - 1));
         const ground_col = [4]u8{ 150, 170, 160, 110 };
         for (0..rows) |row| {
@@ -383,9 +383,9 @@ fn benchLines(window: plat.Window, args: Args) bool {
                 const work = (done - began) * 1000.0;
                 const gap = (swapped - last_swap) * 1000.0;
                 work_sum += work;
-                work_worst = @max(work_worst, work);
+                work_worst = maths.max(work_worst, work);
                 gap_sum += gap;
-                gap_worst = @max(gap_worst, gap);
+                gap_worst = maths.max(gap_worst, gap);
                 if (gap > 25.0) late += 1;
             }
             last_swap = swapped;
@@ -453,7 +453,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
         return 1;
     }
     defer sdl.Quit();
-    const window = plat.openWindow(.{ .windowed = args.windowed or args.headless, .scale = if (args.headless) 1 else @max(args.scale, 1), .depth_bits = 24 }) orelse return 1;
+    const window = plat.openWindow(.{ .windowed = args.windowed or args.headless, .scale = if (args.headless) 1 else maths.max(args.scale, 1), .depth_bits = 24 }) orelse return 1;
 
     var ok = true;
     if (args.room) |dir| {

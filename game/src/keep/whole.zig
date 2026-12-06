@@ -12,6 +12,7 @@
 //!
 //! No platform here.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("../world/world.zig");
 const World = world_mod.World;
 const pools = @import("../world/pools.zig");
@@ -36,7 +37,7 @@ const Path = struct {
     /// Add a part, and say how long the path was before, to come back to.
     fn add(self: *Path, part: []const u8) usize {
         const was = self.len;
-        const n = @min(part.len, self.text.len - self.len);
+        const n = maths.min(part.len, self.text.len - self.len);
         @memcpy(self.text[self.len..][0..n], part[0..n]);
         self.len += n;
         return was;
@@ -104,7 +105,7 @@ fn walk(comptime T: type, v: *const T, path: *Path, sink: anytype) void {
                 const was = if (named) path.add("." ++ name) else 0;
                 if (comptime counted(T, name)) |count_name| {
                     const items = &@field(v.*, name);
-                    const set: usize = @min(@as(usize, @intCast(@field(v.*, count_name))), items.len);
+                    const set: usize = maths.min(@as(usize, @intCast(@field(v.*, count_name))), items.len);
                     for (items[0..set], 0..) |*item, i| {
                         const before = if (named) path.addIndex(i) else 0;
                         walk(@TypeOf(item.*), item, path, sink);

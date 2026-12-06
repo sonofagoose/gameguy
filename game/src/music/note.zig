@@ -175,7 +175,7 @@ pub const Note = struct {
 pub fn centsApart(a: Note, b: Note) f64 {
     const d = @abs(a.cents() - b.cents());
     const within = d - octave_cents * @floor(d / octave_cents);
-    return @min(within, octave_cents - within);
+    return maths.min(within, octave_cents - within);
 }
 
 const expectEqual = std.testing.expectEqual;

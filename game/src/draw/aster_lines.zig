@@ -73,7 +73,7 @@ fn cross(a: V, b: V) V {
 
 fn unit(a: V) V {
     const len = @sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-    return mul(a, 1.0 / @max(len, 1e-6));
+    return mul(a, 1.0 / maths.max(len, 1e-6));
 }
 
 const List = struct {
@@ -153,7 +153,7 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
         const joint_col = col8(stalk, 0.34);
         var h: f32 = 1.25;
         while (h < p.tall) : (h += 1.25) {
-            const body = thing_body + first + @min(@as(u32, @intFromFloat(h / part)), asters.segments - 1);
+            const body = thing_body + first + maths.min(@as(u32, @intFromFloat(h / part)), asters.segments - 1);
             const c = p.mast(h);
             const r = girth(p, h) * 1.12;
             for (0..4) |i| {
@@ -175,7 +175,7 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
 
     // the leaves: a spiral stair of blades, each lit with the part of the stalk it leaves
     for (p.leaves[0..p.leaf_n]) |leaf| {
-        const body = thing_body + first + @min(@as(u32, @intFromFloat(leaf.h / part)), asters.segments - 1);
+        const body = thing_body + first + maths.min(@as(u32, @intFromFloat(leaf.h / part)), asters.segments - 1);
         const out = V{ maths.cos(leaf.angle), 0.0, maths.sin(leaf.angle) };
         const side = V{ -maths.sin(leaf.angle), 0.0, maths.cos(leaf.angle) };
         const p0 = add(p.mast(leaf.h), mul(out, girth(p, leaf.h)));
@@ -341,7 +341,7 @@ pub fn halos(w: *const world_mod.World, eye: V, out: []Inst) usize {
             // facing the eye, near enough: a ring in the plane across the line of sight
             const sx = -dz;
             const sz = dx;
-            const len = @max(@sqrt(sx * sx + sz * sz), 1e-3);
+            const len = maths.max(@sqrt(sx * sx + sz * sz), 1e-3);
             const side = V{ sx / len, 0.0, sz / len };
             for (0..8) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
@@ -591,7 +591,7 @@ fn patch(ix: i32, iz: i32, size: f32, near: bool, salt: u32, out: Out) void {
         // last year's leaves: one to every six metres square, so close by and coarser far off
         const cells_per: i32 = if (near) 1 else 2;
         const span: f32 = size / 6.0;
-        const n_side: i32 = @max(1, @as(i32, @intFromFloat(@ceil(span))));
+        const n_side: i32 = maths.max(1, @as(i32, @intFromFloat(@ceil(span))));
         var a: i32 = 0;
         while (a < n_side) : (a += cells_per) {
             var b: i32 = 0;
@@ -678,7 +678,7 @@ pub fn sun(w: *const world_mod.World, eye: V, out: []Inst) usize {
     const p = w.sunPlace();
     const dx = p[0] - eye[0];
     const dz = p[2] - eye[2];
-    const len = @max(@sqrt(dx * dx + dz * dz), 1.0);
+    const len = maths.max(@sqrt(dx * dx + dz * dz), 1.0);
     const side = V{ -dz / len, 0.0, dx / len };
     const tint = col8(colour.ofNote(world_mod.garden_hz, world_mod.garden_hz), 1.0);
     var n: usize = 0;
@@ -952,7 +952,7 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
         for (p.figs) |f| {
             if (f.loud < 0.03) continue;
             const md = pools.modes[f.mode];
-            const tint = col8(colour.ofNote(world_mod.garden_hz, f.hz), @min(1.0, f.loud * 1.3));
+            const tint = col8(colour.ofNote(world_mod.garden_hz, f.hz), maths.min(1.0, f.loud * 1.3));
             var k: u32 = 0;
             while (k < md.m) : (k += 1) {
                 // a still diameter halfway between two bellies
@@ -1052,10 +1052,10 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
                 while (ai0 < around) : (ai0 += coarse) {
                     const ai = ai0;
                     const bi = (ai + coarse) % around;
-                    const m = @max(moves[ri][ai], moves[ri][bi]);
+                    const m = maths.max(moves[ri][ai], moves[ri][bi]);
                     if (m < 0.04) continue;
                     if (n >= out.len) return n;
-                    const up = @max(0.0, (heave[ri][ai] + heave[ri][bi]) * 0.5 * lift);
+                    const up = maths.max(0.0, (heave[ri][ai] + heave[ri][bi]) * 0.5 * lift);
                     out[n] = .{ .a = .{ px[ri][ai], 0.1 + heave[ri][ai], pz[ri][ai] }, .b = .{ px[ri][bi], 0.1 + heave[ri][bi], pz[ri][bi] }, .half_width = 1.0, .body = 0.0, .col = col8(water, 0.04 + 0.16 * m + 0.62 * up) };
                     n += 1;
                 }
@@ -1065,10 +1065,10 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
                 var r0: usize = 0;
                 while (r0 + coarse <= rings_n) : (r0 += coarse) {
                     const r1 = r0 + coarse;
-                    const m = @max(moves[r0][ai], moves[r1][ai]);
+                    const m = maths.max(moves[r0][ai], moves[r1][ai]);
                     if (m < 0.04) continue;
                     if (n >= out.len) return n;
-                    const up = @max(0.0, (heave[r0][ai] + heave[r1][ai]) * 0.5 * lift);
+                    const up = maths.max(0.0, (heave[r0][ai] + heave[r1][ai]) * 0.5 * lift);
                     out[n] = .{ .a = .{ px[r0][ai], 0.1 + heave[r0][ai], pz[r0][ai] }, .b = .{ px[r1][ai], 0.1 + heave[r1][ai], pz[r1][ai] }, .half_width = 1.0, .body = 0.0, .col = col8(water, 0.04 + 0.16 * m + 0.62 * up) };
                     n += 1;
                 }
@@ -1130,7 +1130,7 @@ pub fn swellLines(w: *const world_mod.World, out: []Inst) usize {
         if (outermost) grow *= 1.0 - 0.7 * coming * coming;
         const wide = world_mod.hum_body * swell + grow;
         const high = world_mod.hum_half_high * swell + grow;
-        const tint = colour.ofNote(world_mod.garden_hz, w.home_hz * chord[@min(b, chord.len - 1)]);
+        const tint = colour.ofNote(world_mod.garden_hz, w.home_hz * chord[maths.min(b, chord.len - 1)]);
         const alpha = (0.75 - 0.07 * @as(f32, @floatFromInt(b))) * (if (outermost) 0.7 + 0.3 * coming else 1.0);
         for (0..18) |k| {
             if (n >= out.len) return n;
@@ -1223,7 +1223,7 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
         }
         for (kn.strands, 0..) |st, s| {
             const since: f32 = if (w.clock >= kn.pulsed[s]) @floatFromInt(w.clock - kn.pulsed[s]) else 99.0;
-            const jerk = 1.0 + 0.4 * std.math.clamp(1.0 - since / 8.0, 0.0, 1.0);
+            const jerk = 1.0 + 0.4 * maths.clamp(1.0 - since / 8.0, 0.0, 1.0);
             const note = if (kin) home_note else colour.ofNote(world_mod.garden_hz, st.hz);
             const c: f32 = if (kin) 1.0 else kn.colour;
             const tint = col8(.{ note[0] * c + grey[0] * (1.0 - c), note[1] * c + grey[1] * (1.0 - c), note[2] * c + grey[2] * (1.0 - c) }, 0.28 + 0.72 * c);

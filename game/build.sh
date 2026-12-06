@@ -83,7 +83,7 @@ start_tests() {
 maths_checks() {
   python3 tools/carry_maths.py --check > build/maths-check.out 2>&1 || { echo "the tests failed:"; cat build/maths-check.out; exit 1; }
   sed 's/^/   /' build/maths-check.out
-  if grep -rn -E '@(sin|cos|tan|exp|exp2|log|log2|log10)\(|\bmath\.(pow|atan2|atan|asin|acos|sinh|cosh|tanh|exp2|log1p|expm1|hypot|cbrt)\(' src tools/same_take.zig --include='*.zig' | grep -v -E '^src/maths(/|\.zig)' > build/maths-builtins.out; then
+  if grep -rn -E '@(sin|cos|tan|exp|exp2|log|log2|log10|max|min)\(|\bmath\.(pow|atan2|atan|asin|acos|sinh|cosh|tanh|exp2|log1p|expm1|hypot|cbrt|clamp)\(' src tools/same_take.zig --include='*.zig' | grep -v -E '^src/maths(/|\.zig)' > build/maths-builtins.out; then
     echo "the tests failed: a maths builtin, or the standard library's maths, is used where src/maths.zig belongs:"
     head -10 build/maths-builtins.out
     exit 1

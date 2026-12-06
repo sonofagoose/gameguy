@@ -7,6 +7,7 @@
 //!
 //! No platform and no allocation.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const feel = @import("../feel.zig");
 
 pub const version: u32 = 1;
@@ -79,7 +80,7 @@ pub fn read(text: []const u8) Progress {
             p.overtones = std.fmt.parseInt(u8, val, 10) catch p.overtones;
         } else if (std.mem.eql(u8, key, "day_key")) {
             const k = std.fmt.parseInt(u8, val, 10) catch p.day_key;
-            p.day_key = @min(k, 11);
+            p.day_key = maths.min(k, 11);
         } else if (std.mem.eql(u8, key, "days_slept")) {
             p.days_slept = std.fmt.parseInt(u32, val, 10) catch p.days_slept;
         } else if (std.mem.eql(u8, key, "kept_moments")) {

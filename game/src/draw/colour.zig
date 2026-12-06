@@ -56,10 +56,10 @@ test "a note's colour goes round the wheel by fifths" {
 /// A colour and its strength as the line drawer takes them, four bytes.
 pub fn col8(rgb: [3]f32, alpha: f32) [4]u8 {
     return .{
-        @intFromFloat(std.math.clamp(rgb[0], 0.0, 1.0) * 255.0),
-        @intFromFloat(std.math.clamp(rgb[1], 0.0, 1.0) * 255.0),
-        @intFromFloat(std.math.clamp(rgb[2], 0.0, 1.0) * 255.0),
-        @intFromFloat(std.math.clamp(alpha, 0.0, 1.0) * 255.0),
+        @intFromFloat(maths.clamp(rgb[0], 0.0, 1.0) * 255.0),
+        @intFromFloat(maths.clamp(rgb[1], 0.0, 1.0) * 255.0),
+        @intFromFloat(maths.clamp(rgb[2], 0.0, 1.0) * 255.0),
+        @intFromFloat(maths.clamp(alpha, 0.0, 1.0) * 255.0),
     };
 }
 

@@ -40,7 +40,7 @@ pub const Stalk = struct {
     /// How many flat sides it is given: few when it is thin, since a thin thing is a dot or two
     /// wide on this screen at any distance worth hiding behind.
     pub fn sides(self: Stalk) usize {
-        const reach = @max(self.ra, self.rb);
+        const reach = maths.max(self.ra, self.rb);
         return if (reach < 0.35) 3 else if (reach < 0.7) 5 else if (reach < 1.4) 6 else 8;
     }
 };
@@ -62,7 +62,7 @@ pub const Plate = struct {
     pub fn middle(self: *const Plate) V3 {
         var m = V3{ 0.0, 0.0, 0.0 };
         for (self.slice()) |c| m = add(m, c);
-        return scale(m, 1.0 / @as(f32, @floatFromInt(@max(self.n, 1))));
+        return scale(m, 1.0 / @as(f32, @floatFromInt(maths.max(self.n, 1))));
     }
 };
 

@@ -4,6 +4,7 @@
 //!
 //! No world in it and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const solid_mod = @import("solid.zig");
 const Solid = solid_mod.Solid;
 
@@ -46,8 +47,8 @@ pub const Store = struct {
     }
 
     fn cellOf(self: *const Store, x: f32, z: f32) [2]u32 {
-        const cx = std.math.clamp(@floor((x - self.min_x) / cell), 0.0, @as(f32, @floatFromInt(self.nx - 1)));
-        const cz = std.math.clamp(@floor((z - self.min_z) / cell), 0.0, @as(f32, @floatFromInt(self.nz - 1)));
+        const cx = maths.clamp(@floor((x - self.min_x) / cell), 0.0, @as(f32, @floatFromInt(self.nx - 1)));
+        const cz = maths.clamp(@floor((z - self.min_z) / cell), 0.0, @as(f32, @floatFromInt(self.nz - 1)));
         return .{ @intFromFloat(cx), @intFromFloat(cz) };
     }
 
@@ -61,10 +62,10 @@ pub const Store = struct {
         var max_z: f32 = -std.math.floatMax(f32);
         for (self.solids[0..self.n]) |*s| {
             const b = solid_mod.bounds(s);
-            min_x = @min(min_x, b.min_x);
-            min_z = @min(min_z, b.min_z);
-            max_x = @max(max_x, b.max_x);
-            max_z = @max(max_z, b.max_z);
+            min_x = maths.min(min_x, b.min_x);
+            min_z = maths.min(min_z, b.min_z);
+            max_x = maths.max(max_x, b.max_x);
+            max_z = maths.max(max_z, b.max_z);
         }
         self.min_x = @floor(min_x / cell) * cell;
         self.min_z = @floor(min_z / cell) * cell;
@@ -122,7 +123,7 @@ pub const Store = struct {
             while (cx <= hi[0]) : (cx += 1) {
                 const c = cz * self.nx + cx;
                 const from = self.starts[c];
-                const to = @min(self.starts[c + 1], most_slots);
+                const to = maths.min(self.starts[c + 1], most_slots);
                 for (self.slots[from..to]) |index| {
                     const s = &self.solids[index];
                     var seen = false;

@@ -19,6 +19,7 @@
 //!
 //! No platform: only sums every machine agrees on.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 pub const max_knots = 8;
 
@@ -149,7 +150,7 @@ pub fn fromPulse(clock: f64, cycle: f64, over: u8) f64 {
     // whole pulses taken away: a float remainder is only ever taken by a power of two
     // (spec/engine.md), and a pulse is not one
     const into = clock - @floor(clock / period) * period;
-    return @min(into, period - into);
+    return maths.min(into, period - into);
 }
 
 /// The strand pulse in `(clock, clock + advance]`, if one falls there. Using the real advance

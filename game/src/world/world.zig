@@ -401,7 +401,7 @@ pub fn moodOf(k: i8) Mood {
 
 /// A lit wedge's note, sung in Hum's own register: folded into the octave round the day's note.
 pub fn wedgeHz(day_hz: f32, k: i8) f32 {
-    const kk = std.math.clamp(k, lit_least, lit_most);
+    const kk = maths.clamp(k, lit_least, lit_most);
     var hz = day_hz * pure_lit[@intCast(kk - lit_least)];
     const high = day_hz * std.math.sqrt2;
     const low = day_hz / std.math.sqrt2;
@@ -518,7 +518,7 @@ pub fn fromTick(step: u64) u64 {
     var i: u64 = if (k > 0) k - 1 else 0;
     while (i <= k + 1) : (i += 1) {
         const at = tickStep(i);
-        best = @min(best, if (at > step) at - step else step - at);
+        best = maths.min(best, if (at > step) at - step else step - at);
     }
     return best;
 }
@@ -623,7 +623,7 @@ pub fn orbitAt(u: f32, col: usize) f32 {
     var i: usize = 0;
     while (i + 2 < k.len and u > k[i + 1][0]) i += 1;
     const h = k[i + 1][0] - k[i][0];
-    const s = std.math.clamp((u - k[i][0]) / h, 0.0, 1.0);
+    const s = maths.clamp((u - k[i][0]) / h, 0.0, 1.0);
     const s2 = s * s;
     const s3 = s2 * s;
     return (2.0 * s3 - 3.0 * s2 + 1.0) * k[i][col] + (s3 - 2.0 * s2 + s) * h * orbit_slopes[i][col] + (3.0 * s2 - 2.0 * s3) * k[i + 1][col] + (s3 - s2) * h * orbit_slopes[i + 1][col];
@@ -642,7 +642,7 @@ pub const orbit_soft: f32 = 0.15;
 
 /// How fast the stick asks the view to go, from nought to one, for a push from -1 to 1.
 pub fn lookRate(push: f32) f32 {
-    const t = std.math.clamp((@abs(push) - look_dead) / (1.0 - look_dead), 0.0, 1.0);
+    const t = maths.clamp((@abs(push) - look_dead) / (1.0 - look_dead), 0.0, 1.0);
     if (t <= 0.0) return 0.0;
     const r = maths.pow(f32, t, look_power);
     return if (push < 0.0) -r else r;
@@ -650,7 +650,7 @@ pub fn lookRate(push: f32) f32 {
 
 /// The push that asks for a rate (from nought to one): the scripted player's way of turning.
 pub fn pushFor(rate: f32) f32 {
-    const r = std.math.clamp(@abs(rate), 0.0, 1.0);
+    const r = maths.clamp(@abs(rate), 0.0, 1.0);
     const push = look_dead + (1.0 - look_dead) * maths.pow(f32, r, 1.0 / look_power);
     return if (rate < 0.0) -push else push;
 }
@@ -908,10 +908,10 @@ pub fn sympathy(voice_hz: f32, thing_hz: f32, mult: [8]f32, gain: [8]f32) f32 {
         const vw = 1.0 / @as(f32, @floatFromInt(n));
         for (mult, gain) |m, g| {
             if (m <= 0.0) continue;
-            best = @max(best, vw * g * share(cents(vh, thing_hz * m)));
+            best = maths.max(best, vw * g * share(cents(vh, thing_hz * m)));
         }
     }
-    return @min(best, 1.0);
+    return maths.min(best, 1.0);
 }
 
 /// How much two things share: the strongest pair of their overtones that agree, each as loud as it
@@ -924,10 +924,10 @@ pub fn kinOf(a: Thing, b: Thing) f32 {
         if (ma <= 0.0 or ga <= 0.0) continue;
         for (rb.mult, rb.gain) |mb, gb| {
             if (mb <= 0.0 or gb <= 0.0) continue;
-            best = @max(best, ga * gb * share(cents(a.hz * ma, b.hz * mb)));
+            best = maths.max(best, ga * gb * share(cents(a.hz * ma, b.hz * mb)));
         }
     }
-    return @min(best, 1.0);
+    return maths.min(best, 1.0);
 }
 
 /// Law 1 flows between things, not only from Hum: a thing that rings rings its kin, and they ring
@@ -1596,7 +1596,7 @@ pub const World = struct {
                     .dims => self.singing = false,
                     .glow => {},
                 }
-                self.hum_light = @max(self.hum_light, what.light.brightness);
+                self.hum_light = maths.max(self.hum_light, what.light.brightness);
                 if (what.sound.kind == .strike or what.sound.kind == .hum_on) {
                     _ = self.mix.admit(.hum, what.sound.hz, what.sound.strength * voice_level, what.sound.ring);
                 }
@@ -1605,7 +1605,7 @@ pub const World = struct {
             },
             .thing => |index| {
                 const thing = &self.things[index];
-                thing.loud = @max(thing.loud, what.light.brightness);
+                thing.loud = maths.max(thing.loud, what.light.brightness);
                 if (what.light.shape == .ring_on_the_ground) {
                     const r_idx = self.startRing(thing.x, thing.z, what.sound.hz, false, 1.0);
                     self.rings[r_idx].is_answer = true;
@@ -1614,7 +1614,7 @@ pub const World = struct {
                 // way it has come (law/meaning.zig); its light is where it is, as bright as it sounds there
                 const hx = thing.x - self.hum_x;
                 const hz = thing.z - self.hum_z;
-                const flat = @max(0.0, @sqrt(hx * hx + hz * hz) - thing.spread);
+                const flat = maths.max(0.0, @sqrt(hx * hx + hz * hz) - thing.spread);
                 const up = thing.y + thing.ground - self.hum_ground;
                 const far = @sqrt(flat * flat + up * up);
                 const delay = meaning_mod.delaySamples(far);
@@ -1646,7 +1646,7 @@ pub const World = struct {
                     .z = place.z,
                     .hz = what.light.hz,
                     .bright = what.light.brightness,
-                    .fades = @max(what.light.fades, 0.15),
+                    .fades = maths.max(what.light.fades, 0.15),
                     .born = self.step,
                     .live = true,
                 };
@@ -1685,7 +1685,7 @@ pub const World = struct {
     /// Drip's note now: a fifth above Hum's, flat by less with every breath they have taken
     /// together, and true once they have locked.
     pub fn dripHz(self: *const World) f32 {
-        const left = 1.0 - @as(f32, @floatFromInt(@min(self.breaths, breaths_to_lock))) / @as(f32, breaths_to_lock);
+        const left = 1.0 - @as(f32, @floatFromInt(maths.min(self.breaths, breaths_to_lock))) / @as(f32, breaths_to_lock);
         return garden_hz * 1.5 * maths.pow(f32, 2.0, drip_flat * left / 1200.0);
     }
 
@@ -1729,11 +1729,11 @@ pub const World = struct {
         if (!self.drip_met) {
             self.live_bpm = 72.0;
         } else if (feel.now.tempo_dynamic < 0.5) {
-            self.live_bpm = std.math.clamp(feel.now.bpm, 40.0, 160.0);
+            self.live_bpm = maths.clamp(feel.now.bpm, 40.0, 160.0);
         } else if (!self.singing and !self.wheel_open and self.step >= self.hold_until) {
             const speed = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
             var energy: f32 = 0.0;
-            const sprint_top = @max(13.0, feel.now.sprint_speed);
+            const sprint_top = maths.max(13.0, feel.now.sprint_speed);
             if (speed <= 3.0) {
                 energy = speed * (0.08 / 3.0);
             } else if (speed <= 12.0) {
@@ -1746,19 +1746,19 @@ pub const World = struct {
             // Sprinting, leaving the ground, launching and combat each reach the chosen peak;
             // the previous curve could not reach it at the actual 20 m/s sprint limit.
             if (self.airborne or self.burst_left > 0 or self.threatened()) energy = 1.0;
-            if (speed > 1.5) energy = @min(1.0, energy + 0.08 * self.hum_chord_vis);
+            if (speed > 1.5) energy = maths.min(1.0, energy + 0.08 * self.hum_chord_vis);
 
-            const calm = std.math.clamp(feel.now.bpm_calm, 50.0, 120.0);
-            const peak = std.math.clamp(@max(feel.now.bpm_peak, calm), calm, 160.0);
-            const target = calm + (peak - calm) * std.math.clamp(energy, 0.0, 1.0);
+            const calm = maths.clamp(feel.now.bpm_calm, 50.0, 120.0);
+            const peak = maths.clamp(maths.max(feel.now.bpm_peak, calm), calm, 160.0);
+            const target = calm + (peak - calm) * maths.clamp(energy, 0.0, 1.0);
             if (target > self.live_bpm) {
                 self.live_bpm += (target - self.live_bpm) * 0.0045;
             } else {
                 self.live_bpm += (target - self.live_bpm) * 0.0018;
             }
         }
-        self.live_bpm = std.math.clamp(self.live_bpm, 40.0, 160.0);
-        return std.math.clamp(self.live_bpm, 40.0, 160.0) / 72.0;
+        self.live_bpm = maths.clamp(self.live_bpm, 40.0, 160.0);
+        return maths.clamp(self.live_bpm, 40.0, 160.0) / 72.0;
     }
 
     /// One sixtieth of a second. `cues` gets the sounds that are due before the next step ends,
@@ -1785,11 +1785,11 @@ pub const World = struct {
             self.dark_presses +|= 1;
             const at = Place{ .x = self.hum_x, .y = self.hum_y + 0.3, .z = self.hum_z };
             self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz * 2.0, .strength = 0.05, .ring = 0.12 }, .glow));
-            self.hum_light = @max(self.hum_light, 0.35);
+            self.hum_light = maths.max(self.hum_light, 0.35);
         }
         if (self.jump_cooldown > 0) self.jump_cooldown -= 1;
         if (hands.buttons & Hands.jump == 0) self.jump_can_retrigger = true;
-        self.strike_anim = @max(0.0, self.strike_anim - dt * 5.0);
+        self.strike_anim = maths.max(0.0, self.strike_anim - dt * 5.0);
         if (self.fork_active_for > 0) self.fork_active_for -= 1;
 
         // Opening cinematic beats (Section 1.2: rhythm as first musical concept)
@@ -1878,7 +1878,7 @@ pub const World = struct {
         else
             harmony.BodyFeel{};
         if (size > stick_dead) {
-            const push = std.math.clamp((size - stick_dead) / (stick_full - stick_dead), 0.0, 1.0);
+            const push = maths.clamp((size - stick_dead) / (stick_full - stick_dead), 0.0, 1.0);
             var top: f32 = if (self.sprinting) feel.now.sprint_speed else feel.now.run_speed;
             top *= body_feel.speed_mul;
             var wx = mx;
@@ -1895,7 +1895,7 @@ pub const World = struct {
                 const uz = wz / size;
                 const rise = self.groundAt(self.hum_x + ux, self.hum_z + uz) - self.groundAt(self.hum_x, self.hum_z);
                 const sine = rise / @sqrt(1.0 + rise * rise);
-                top = if (sine > 0.0) top * @max(0.0, 1.0 - uphill_pull * sine) else @min(@max(top, downhill_most), top * (1.0 - downhill_push * sine));
+                top = if (sine > 0.0) top * maths.max(0.0, 1.0 - uphill_pull * sine) else maths.min(maths.max(top, downhill_most), top * (1.0 - downhill_push * sine));
             }
             const scale = maths.pow(f32, push, stick_power) / size * top;
             want_x = wx * scale;
@@ -1908,7 +1908,7 @@ pub const World = struct {
             var turn = maths.atan2(wx, -wz) - self.hum_face;
             if (turn > std.math.pi) turn -= 2.0 * std.math.pi;
             if (turn < -std.math.pi) turn += 2.0 * std.math.pi;
-            self.hum_face += std.math.clamp(turn, -turn_most, turn_most);
+            self.hum_face += maths.clamp(turn, -turn_most, turn_most);
             if (self.hum_face > std.math.pi) self.hum_face -= 2.0 * std.math.pi;
             if (self.hum_face < -std.math.pi) self.hum_face += 2.0 * std.math.pi;
             self.still = 0;
@@ -1946,23 +1946,23 @@ pub const World = struct {
             var new_sp = leg_sp;
             var leg_by: f32 = 0.0;
             if (self.skidding) {
-                new_sp = @max(0.0, leg_sp - skid_brake * dt);
+                new_sp = maths.max(0.0, leg_sp - skid_brake * dt);
                 if (new_sp < skid_done) {
                     self.skidding = false;
                     leg_by = leg_gap;
                 }
             } else {
-                const over = std.math.clamp((leg_sp - run_speed) / (sprint_speed - run_speed), 0.0, 1.0);
+                const over = maths.clamp((leg_sp - run_speed) / (sprint_speed - run_speed), 0.0, 1.0);
                 const radius = turn_radius_run + (turn_radius_sprint - turn_radius_run) * over;
-                const leg_rate = @min(turn_slow, leg_sp / radius);
-                leg_by = std.math.clamp(leg_gap, -leg_rate * dt, leg_rate * dt);
+                const leg_rate = maths.min(turn_slow, leg_sp / radius);
+                leg_by = maths.clamp(leg_gap, -leg_rate * dt, leg_rate * dt);
                 const climb: f32 = if (self.sprinting) sprint_climb else run_climb;
                 if (want_sp <= leg_sp) {
                     new_sp = leg_sp + (want_sp - leg_sp) * go_ease;
                 } else if (leg_sp < quick_speed) {
-                    new_sp = @min(want_sp, leg_sp + (@min(want_sp, quick_speed + 0.3) - leg_sp) * go_ease);
+                    new_sp = maths.min(want_sp, leg_sp + (maths.min(want_sp, quick_speed + 0.3) - leg_sp) * go_ease);
                 } else {
-                    new_sp = @min(want_sp, leg_sp + climb * dt);
+                    new_sp = maths.min(want_sp, leg_sp + climb * dt);
                 }
             }
             const ux = self.hum_vx / leg_sp;
@@ -1997,8 +1997,8 @@ pub const World = struct {
             const ax = (self.hum_vx - was_vx) / dt;
             const az = (self.hum_vz - was_vz) / dt;
             const along = ax * ux + az * uz;
-            pull_x = std.math.clamp((ax - along * ux) * 0.006, -0.2, 0.2);
-            pull_z = std.math.clamp((az - along * uz) * 0.006, -0.2, 0.2);
+            pull_x = maths.clamp((ax - along * ux) * 0.006, -0.2, 0.2);
+            pull_z = maths.clamp((az - along * uz) * 0.006, -0.2, 0.2);
         }
         self.lean_x += (pull_x - self.lean_x) * 0.15;
         self.lean_z += (pull_z - self.lean_z) * 0.15;
@@ -2024,23 +2024,23 @@ pub const World = struct {
         // what is under its feet here and over its head: the ground, or something solid on it
         // (add `self.soft_yield` so sinking smoothly into a resting surface never loses contact with its top!)
         const footed: footing.Stand = if (self.view == .place) footing.under(self, height_was + self.soft_yield) else .{ .floor = self.hum_ground, .roof = footing.no_roof, .cell = react_mod.no_note };
-        const raw_floor = @max(0.0, footed.floor - self.hum_ground);
+        const raw_floor = maths.max(0.0, footed.floor - self.hum_ground);
         // Firm vs. Soft footing (ROADMAP 1.6): awake chord-tagged surfaces hold rock-firm; resting
         // surfaces yield gently downward at `feel.now.soft_sink` and rebound smoothly when woken.
         if (!self.airborne and self.view == .place and self.stand >= 1.0 and footed.cell < 12 and raw_floor > 0.02) {
             const awake_c = self.react.awake[footed.cell];
             if (awake_c < 0.5 and feel.now.soft_sink > 0.0) {
-                self.soft_yield = @min(raw_floor, self.soft_yield + feel.now.soft_sink * (1.0 - awake_c) * dt);
+                self.soft_yield = maths.min(raw_floor, self.soft_yield + feel.now.soft_sink * (1.0 - awake_c) * dt);
                 if (self.soft_yield >= 0.04 and !self.soft_yield_warned) {
                     self.soft_yield_warned = true;
                     const at_soft = Place{ .x = self.hum_x, .y = raw_floor, .z = self.hum_z };
                     self.tell(.{ .at = at_soft }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = garden_hz * 0.5, .strength = 0.055, .ring = 0.14 }, .glow));
                 }
             } else {
-                self.soft_yield = @max(0.0, self.soft_yield - 4.0 * dt);
+                self.soft_yield = maths.max(0.0, self.soft_yield - 4.0 * dt);
                 if (self.soft_yield < 0.01) self.soft_yield_warned = false;
             }
-            self.hum_floor = @max(0.0, raw_floor - self.soft_yield);
+            self.hum_floor = maths.max(0.0, raw_floor - self.soft_yield);
         } else {
             self.soft_yield = 0.0;
             self.soft_yield_warned = false;
@@ -2084,9 +2084,9 @@ pub const World = struct {
             if (self.step == self.stand_from and self.dawn_from == never) self.dawn_from = self.step;
             if (self.wheel_open) {
                 // the place lies back toward the page while home is chosen, and no further
-                self.stand = if (self.stand > wheel_stand) @max(wheel_stand, self.stand - fold_rate) else @min(wheel_stand, self.stand + rise_rate);
+                self.stand = if (self.stand > wheel_stand) maths.max(wheel_stand, self.stand - fold_rate) else maths.min(wheel_stand, self.stand + rise_rate);
             } else {
-                self.stand = if (standing) @min(1.0, self.stand + rise_rate) else @max(0.0, self.stand - fold_rate);
+                self.stand = if (standing) maths.min(1.0, self.stand + rise_rate) else maths.max(0.0, self.stand - fold_rate);
             }
             // True 24-cell Concentric Circle of Fifths:
             //   L1 / L2          = rotate counter-clockwise / clockwise on current ring (real-time kinetic)
@@ -2103,8 +2103,8 @@ pub const World = struct {
                 if (pressed & Hands.dpad_down != 0) self.setRing(true, hands.stamp);
                 if (pressed & Hands.dpad_left != 0) self.stepVoicing(-1);
                 if (pressed & Hands.dpad_right != 0) self.stepVoicing(1);
-                tryout.highest = @max(tryout.highest, self.hum_y);
-                tryout.fastest = @max(tryout.fastest, @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz));
+                tryout.highest = maths.max(tryout.highest, self.hum_y);
+                tryout.fastest = maths.max(tryout.fastest, @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz));
             }
             if (pressed & Hands.focus != 0 and self.stand >= 1.0 and self.drip_met) {
                 self.toggleTael();
@@ -2135,7 +2135,7 @@ pub const World = struct {
         if (self.strike_due != never) self.placedStrike(now_sample);
 
         // Hum's own sounds start on the sample the hands were stamped with
-        self.own_at = now_sample + @min(hands.stamp, samples_per_step - 1);
+        self.own_at = now_sample + maths.min(hands.stamp, samples_per_step - 1);
 
         // the call: a ring of light and Hum's own short note, as one cue
         if (pressed & Hands.call != 0 and pressed & Hands.clap == 0) {
@@ -2194,13 +2194,13 @@ pub const World = struct {
                 const early = self.widen(@floatFromInt(breath_window * samples_per_step));
                 const late = early + @as(f64, @floatFromInt(self.breath_slack));
                 const on_it = @as(f64, @floatFromInt(off)) >= -early and @as(f64, @floatFromInt(off)) <= late;
-                if (self.breaths_tried < self.breath_offsets.len) self.breath_offsets[self.breaths_tried] = @intCast(std.math.clamp(@divTrunc(off, 48), -32000, 32000));
+                if (self.breaths_tried < self.breath_offsets.len) self.breath_offsets[self.breaths_tried] = @intCast(maths.clamp(@divTrunc(off, 48), -32000, 32000));
                 self.breaths_tried +|= 1;
                 if (on_it and self.breaths < breaths_to_lock) {
                     self.breaths += 1;
                     locking = self.breaths == breaths_to_lock;
                 } else if (!on_it) {
-                    self.breath_slack = @min(self.breath_slack + breath_slack_step, breath_slack_most);
+                    self.breath_slack = maths.min(self.breath_slack + breath_slack_step, breath_slack_most);
                 }
             }
             if (locking) {
@@ -2265,7 +2265,7 @@ pub const World = struct {
         if (self.in_garden and self.hose_thing != no_thing) self.hoseStep();
         self.looperStep();
         self.dawn = self.dayAt(self.hum_x, self.hum_z);
-        if (self.singing) self.hum_light = @max(self.hum_light, 0.8);
+        if (self.singing) self.hum_light = maths.max(self.hum_light, 0.8);
         self.hum_light *= 0.94;
         if (self.hum_light < 0.002) self.hum_light = 0.0;
         const target_swell: f32 = if (self.singing) 1.2 + 0.05 * @as(f32, @floatFromInt(self.swell_bars)) else 1.0;
@@ -2304,11 +2304,11 @@ pub const World = struct {
                     if (d > reach) continue;
                     ring.wave_hit |= bit;
                     if (d <= knots.strike_reach) continue;
-                    const weaker = 1.0 - 0.6 * std.math.clamp((d - knots.strike_reach) / (wave_reach - knots.strike_reach), 0.0, 1.0);
+                    const weaker = 1.0 - 0.6 * maths.clamp((d - knots.strike_reach) / (wave_reach - knots.strike_reach), 0.0, 1.0);
                     const cycle = knots.cycleSteps(bar, self.home_hz, kn.root_hz);
                     const at = @as(f64, @floatFromInt(self.clock)) + @as(f64, self.clock_part);
-                    const take = ring.wave_more * weaker * knots.drainAt(kn, @max(0.0, at - @as(f64, @floatFromInt(kn.phase_from))), cycle, self.widen(knots.meet_window));
-                    kn.colour = @max(0.0, kn.colour - take);
+                    const take = ring.wave_more * weaker * knots.drainAt(kn, maths.max(0.0, at - @as(f64, @floatFromInt(kn.phase_from))), cycle, self.widen(knots.meet_window));
+                    kn.colour = maths.max(0.0, kn.colour - take);
                     self.wave_hits += 1;
                     for (kn.thing, 0..) |th, s| self.tell(.{ .thing = th }, cues_mod.Cue.of(.{ .kind = .strike, .family = .string, .hz = kn.strands[s].hz, .strength = 0.25 + take, .ring = 0.6 }, .glow));
                 }
@@ -2328,7 +2328,7 @@ pub const World = struct {
                     const dz = thing.z - ring.z;
                     const up = (thing.y + thing.ground) - (ring.ground + ring.y);
                     const far = @sqrt(dx * dx + dz * dz + up * up);
-                    if (far > before and far <= reach) thing.lit = @max(thing.lit, 0.6);
+                    if (far > before and far <= reach) thing.lit = maths.max(thing.lit, 0.6);
                 }
                 continue;
             }
@@ -2368,7 +2368,7 @@ pub const World = struct {
             for (self.pools[0..self.pool_count]) |*p| {
                 const dx = p.x - ring.x;
                 const dz = p.z - ring.z;
-                const edge = @max(0.0, @sqrt(dx * dx + dz * dz) - p.r);
+                const edge = maths.max(0.0, @sqrt(dx * dx + dz * dz) - p.r);
                 if (edge < before or edge > reach) continue;
                 self.things[p.thing].lit = 1.0;
                 const strength = ring.strength / (1.0 + (edge / 120.0) * (edge / 120.0));
@@ -2387,7 +2387,7 @@ pub const World = struct {
             if (thing.lit < 0.002) thing.lit = 0.0;
             thing.loud *= maths.exp(-dt * 2.3 / thing.ring);
             if (thing.loud < 0.002) thing.loud = 0.0;
-            thing.loud = @max(thing.loud, thing.held);
+            thing.loud = maths.max(thing.loud, thing.held);
             if (thing.loud > 0.1 and thing.held == 0.0) ringing += 1;
         }
         for (&self.sparks) |*spark| {
@@ -2495,7 +2495,7 @@ pub const World = struct {
         }
         self.telling_ground = false;
         self.wakeKin(from, full);
-        self.hum_light = @max(self.hum_light, 0.58 * full);
+        self.hum_light = maths.max(self.hum_light, 0.58 * full);
     }
 
     /// Rotate counter-clockwise (`-1`, L1) or clockwise (`+1`, L2) by one fifth on the current ring
@@ -2519,7 +2519,7 @@ pub const World = struct {
         const sec_dom = harmony.isSecondaryDominant(d, from_cell, to_cell);
         const tri_sub = harmony.isTritoneSub(d, from_cell, to_cell);
         if (way == .long_way) {
-            self.long_way_chain = @min(self.long_way_chain + 1, 6);
+            self.long_way_chain = maths.min(self.long_way_chain + 1, 6);
         } else if (way != .full_close and !sec_dom and !tri_sub) {
             self.long_way_chain = 0;
         }
@@ -2538,9 +2538,9 @@ pub const World = struct {
         }
         // Full close (G -> C), secondary dominant (D->G, A->Dm, E->Am, B->Em), or tritone sub (Db -> C)
         if (way == .full_close or sec_dom or tri_sub) {
-            const leaned: f32 = if (tryout.leaned_from == never) 0.0 else @floatFromInt(@min(self.step - tryout.leaned_from, launch_full_after));
-            const wound = @max(leaned / @as(f32, @floatFromInt(launch_full_after)), 1.0 / 3.0);
-            const chain_more: f32 = 1.0 + 0.08 * @as(f32, @floatFromInt(@min(self.long_way_chain, 4)));
+            const leaned: f32 = if (tryout.leaned_from == never) 0.0 else @floatFromInt(maths.min(self.step - tryout.leaned_from, launch_full_after));
+            const wound = maths.max(leaned / @as(f32, @floatFromInt(launch_full_after)), 1.0 / 3.0);
+            const chain_more: f32 = 1.0 + 0.08 * @as(f32, @floatFromInt(maths.min(self.long_way_chain, 4)));
             const mode_mul: f32 = if (way == .full_close) 1.0 else if (tri_sub) 0.85 else 0.68;
             if (way == .full_close or tri_sub) self.long_way_chain = 0;
             const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
@@ -2642,7 +2642,7 @@ pub const World = struct {
             const cell: u4 = @intCast(@mod(@as(i32, wedgeOfHz(self.day_hz, thing.hz)), 12));
             if (!all_stand[cell].awake()) continue;
             const rec = sound.recipe(thing.family);
-            const kin = @max(sympathy(self.home_hz, thing.hz, rec.mult, rec.gain), 0.55);
+            const kin = maths.max(sympathy(self.home_hz, thing.hz, rec.mult, rec.gain), 0.55);
             // keep the nearest few, nearest first
             var at: usize = chord_kin_sound;
             while (at > 0 and far < nearest_far[at - 1]) at -= 1;
@@ -2661,7 +2661,7 @@ pub const World = struct {
             if (index == no_thing) continue;
             const thing = &self.things[index];
             const strength = 0.07 * full * kin / (1.0 + (far / 40.0) * (far / 40.0));
-            self.tell(.{ .thing = @intCast(index) }, cues_mod.Cue.of(.{ .kind = .strike, .family = thing.family, .hz = thing.hz, .strength = strength, .ring = @min(thing.ring, 0.38) }, .glow));
+            self.tell(.{ .thing = @intCast(index) }, cues_mod.Cue.of(.{ .kind = .strike, .family = thing.family, .hz = thing.hz, .strength = strength, .ring = maths.min(thing.ring, 0.38) }, .glow));
             thing.rung_at = @truncate(self.step);
         }
     }
@@ -2737,7 +2737,7 @@ pub const World = struct {
         const gentle_win = win * (if (self.fierce) @as(f64, 1.0) else 1.15);
         if (err > gentle_win) return .{};
         const slot = @as(u8, @intCast((beat_index % 4) * 4 + q));
-        const accuracy: f32 = @floatCast(std.math.clamp(1.0 - err / gentle_win, 0.0, 1.0));
+        const accuracy: f32 = @floatCast(maths.clamp(1.0 - err / gentle_win, 0.0, 1.0));
         return .{ .hit = hit, .slot = slot, .accuracy = accuracy };
     }
 
@@ -2749,7 +2749,7 @@ pub const World = struct {
     fn tickSample(self: *const World, k: u64) u64 {
         const pos = @as(f64, @floatFromInt(self.clock)) + self.clock_part;
         const into = if (self.tempo > 0.0)
-            std.math.clamp((@as(f64, @floatFromInt(tickStep(k))) - pos) / self.tempo, 0.0, 1.0)
+            maths.clamp((@as(f64, @floatFromInt(tickStep(k))) - pos) / self.tempo, 0.0, 1.0)
         else
             0.0;
         return self.step * samples_per_step + @as(u64, @intFromFloat(@round(into * @as(f64, @floatFromInt(samples_per_step)))));
@@ -2803,7 +2803,7 @@ pub const World = struct {
                         .strength = 0.10 + 0.03 * @as(f32, @floatFromInt(self.swell_bars)),
                         .ring = 1.4,
                     }, .glow));
-                    self.hum_light = @max(self.hum_light, 0.4 + 0.1 * @as(f32, @floatFromInt(self.swell_bars)));
+                    self.hum_light = maths.max(self.hum_light, 0.4 + 0.1 * @as(f32, @floatFromInt(self.swell_bars)));
                 }
             }
             // Gentle leans for you: a swell held a bar without steering, and home drifts beside the
@@ -2946,7 +2946,7 @@ pub const World = struct {
             const bar_phase = @as(f32, @floatFromInt(self.clock % (4 * tick_every))) / @as(f32, @floatFromInt(4 * tick_every));
             const breath = 0.88 + 0.12 * maths.cos(bar_phase * 2.0 * std.math.pi);
 
-            const dist_factor = @max(0.0, 1.0 - near.d / hose_heard);
+            const dist_factor = maths.max(0.0, 1.0 - near.d / hose_heard);
             const more = hose_more * dist_factor;
             // Ambient stopped-pipe drone is scaled to sit tastefully in the background rather than overpower
             const stopped_scale: f32 = 0.65;
@@ -3081,14 +3081,14 @@ pub const World = struct {
         // the current tempo is wrong when the wheel or pocket changed tempo as the sound travelled.
         var remaining = @as(f64, @floatFromInt(self.heardTickDelay()));
         var offset: f64 = 0.0;
-        const hand_stamp = @as(f64, @floatFromInt(@min(stamp, samples_per_step - 1)));
-        const here = @min(hand_stamp, remaining);
+        const hand_stamp = @as(f64, @floatFromInt(maths.min(stamp, samples_per_step - 1)));
+        const here = maths.min(hand_stamp, remaining);
         offset += self.tempo * here / @as(f64, @floatFromInt(samples_per_step));
         remaining -= here;
         var ago: u64 = 1;
         while (remaining > 0.0 and ago <= self.tempo_history.len) : (ago += 1) {
             const rate = if (ago <= self.step) self.tempo_history[(self.step - ago) % self.tempo_history.len] else 1.0;
-            const cover = @min(remaining, @as(f64, @floatFromInt(samples_per_step)));
+            const cover = maths.min(remaining, @as(f64, @floatFromInt(samples_per_step)));
             offset += rate * cover / @as(f64, @floatFromInt(samples_per_step));
             remaining -= cover;
         }
@@ -3107,7 +3107,7 @@ pub const World = struct {
     /// The beat's arithmetic, kept on its own so the sound's thread does exactly the same sum.
     pub fn beatOf(clock: u64, part: f32, tempo: f32, stamp: u16) BeatAt {
         var whole = clock;
-        var frac: f64 = @as(f64, part) + @as(f64, tempo) * (@as(f64, @floatFromInt(@min(stamp, samples_per_step - 1))) / @as(f64, @floatFromInt(samples_per_step)));
+        var frac: f64 = @as(f64, part) + @as(f64, tempo) * (@as(f64, @floatFromInt(maths.min(stamp, samples_per_step - 1))) / @as(f64, @floatFromInt(samples_per_step)));
         while (frac >= 1.0) {
             frac -= 1.0;
             whole += 1;
@@ -3120,7 +3120,7 @@ pub const World = struct {
         const next_tick = @as(f64, @floatFromInt(tickStep(k + 1)));
         return .{
             .pos = pos,
-            .from_beat = @min(pos - this_tick, next_tick - pos),
+            .from_beat = maths.min(pos - this_tick, next_tick - pos),
             .next_beat = tickStep(k + 1),
         };
     }
@@ -3129,7 +3129,7 @@ pub const World = struct {
     fn placedStrike(self: *World, now_sample: u64) void {
         const ahead = @as(f64, @floatFromInt(self.strike_due)) - @as(f64, @floatFromInt(self.clock)) - @as(f64, self.clock_part);
         if (ahead > @as(f64, self.tempo)) return;
-        const into: f64 = if (self.tempo > 0.0) @max(0.0, ahead) / @as(f64, self.tempo) else 0.0;
+        const into: f64 = if (self.tempo > 0.0) maths.max(0.0, ahead) / @as(f64, self.tempo) else 0.0;
         const was = self.own_at;
         self.own_at = now_sample + lead + @as(u64, @intFromFloat(into * @as(f64, @floatFromInt(samples_per_step))));
         const due = self.strike_due;
@@ -3223,8 +3223,8 @@ pub const World = struct {
                 if (dot < 0.36) continue;
             }
             const cycle = knots.cycleSteps(bar, self.home_hz, kn.root_hz);
-            const take = more * knots.drainAt(kn, @max(0.0, at - @as(f64, @floatFromInt(kn.phase_from))), cycle, self.widen(knots.meet_window)) + (if (in_pocket) knots.pocket_drain else 0.0);
-            kn.colour = @max(0.0, kn.colour - take);
+            const take = more * knots.drainAt(kn, maths.max(0.0, at - @as(f64, @floatFromInt(kn.phase_from))), cycle, self.widen(knots.meet_window)) + (if (in_pocket) knots.pocket_drain else 0.0);
+            kn.colour = maths.max(0.0, kn.colour - take);
             // it rings at its own notes, as hard as the strike met it
             for (kn.thing, 0..) |th, s| self.tell(.{ .thing = th }, cues_mod.Cue.of(.{ .kind = .strike, .family = .string, .hz = kn.strands[s].hz, .strength = 0.4 + take, .ring = 0.8 }, .glow));
         }
@@ -3304,7 +3304,7 @@ pub const World = struct {
             const dz = kn.z - self.hum_z;
             if (dx * dx + dz * dz > knots.strike_reach * knots.strike_reach) continue;
             const cycle = knots.cycleSteps(bar, self.home_hz, kn.root_hz);
-            kn.colour = @max(0.0, kn.colour - level * knots.ghost_part * knots.drainAt(kn, @floatFromInt(at_clock - kn.phase_from), cycle, self.widen(knots.meet_window)));
+            kn.colour = maths.max(0.0, kn.colour - level * knots.ghost_part * knots.drainAt(kn, @floatFromInt(at_clock - kn.phase_from), cycle, self.widen(knots.meet_window)));
         }
     }
 
@@ -3323,7 +3323,7 @@ pub const World = struct {
             if (dx * dx + dz * dz > knots.clap_reach * knots.clap_reach) continue;
             kn.phase_from = self.clock;
             kn.pulsed = .{ self.clock, self.clock };
-            kn.colour = @max(0.0, kn.colour - spent);
+            kn.colour = maths.max(0.0, kn.colour - spent);
             for (kn.thing, 0..) |th, s| self.tell(.{ .thing = th }, cues_mod.Cue.of(.{ .kind = .strike, .family = .string, .hz = kn.strands[s].hz, .strength = 0.3 + spent, .ring = 0.6 }, .glow));
         }
         self.layer_n = 0;
@@ -3401,7 +3401,7 @@ pub const World = struct {
         }
         const dx = self.hum_x - kn.x;
         const dz = self.hum_z - kn.z;
-        const far = @max(@sqrt(dx * dx + dz * dz), 0.1);
+        const far = maths.max(@sqrt(dx * dx + dz * dz), 0.1);
         if (far > knots.keeps_off) return;
         const speed = knots.knock_back / (@as(f32, @floatFromInt(knock_steps)) * dt);
         self.burst_x = dx / far * speed;
@@ -3544,7 +3544,7 @@ pub const World = struct {
                         const ox = other.x - kn.x;
                         const oz = other.z - kn.z;
                         if (ox * ox + oz * oz > knots.strike_reach * knots.strike_reach) continue;
-                        other.colour = @max(0.0, other.colour - knots.kin_part * knots.drain_alone);
+                        other.colour = maths.max(0.0, other.colour - knots.kin_part * knots.drain_alone);
                     }
                 }
             }
@@ -3646,7 +3646,7 @@ pub const World = struct {
                     already = true;
                     if (s > e.strength) {
                         e.strength = s;
-                        e.due = @min(e.due, due);
+                        e.due = maths.min(e.due, due);
                         e.answer = e.answer or answer;
                     }
                     break;
@@ -3702,7 +3702,7 @@ pub const World = struct {
         var i: u64 = if (k > 0) k - 1 else 0;
         while (i <= k + 1) : (i += 1) {
             const heard_at = tickStep(i) * samples_per_step + delay;
-            best = @min(best, if (heard_at > sample) heard_at - sample else sample - heard_at);
+            best = maths.min(best, if (heard_at > sample) heard_at - sample else sample - heard_at);
         }
         return best;
     }
@@ -3721,7 +3721,7 @@ pub const World = struct {
         const dx = x - self.sun_x;
         const dz = z - self.sun_z;
         const ahead = age * sound_speed - @sqrt(dx * dx + dz * dz);
-        const f = std.math.clamp(ahead / dawn_edge_m, 0.0, 1.0);
+        const f = maths.clamp(ahead / dawn_edge_m, 0.0, 1.0);
         return f * f * (3.0 - 2.0 * f);
     }
 
@@ -3729,7 +3729,7 @@ pub const World = struct {
     pub fn skyLevel(self: *const World) f32 {
         const age = self.dawnAge();
         if (age < 0.0) return 0.0;
-        const f = std.math.clamp(age / sky_fills_s, 0.0, 1.0);
+        const f = maths.clamp(age / sky_fills_s, 0.0, 1.0);
         return f * f * (3.0 - 2.0 * f);
     }
 
@@ -3833,7 +3833,7 @@ pub const World = struct {
         // Permit airborne leaps and standing on Zone 1A Cove leaves over the Mirror Pool north cove!
         const in_cove = self.hum_x > 16.0 and self.hum_x < 58.0 and self.hum_z > 20.0 and self.hum_z < 64.0;
         if (in_cove and (self.hum_y > 0.25 or self.hum_floor > 0.04)) return;
-        const r = @max(@sqrt(r2), 0.01);
+        const r = maths.max(@sqrt(r2), 0.01);
         const nx = px / r;
         const nz = pz / r;
         if (in_cove and r < edge - 0.5) {
@@ -3873,7 +3873,7 @@ pub const World = struct {
             // its head has met the underside of something: it rises no further, and the knock is told
             self.hum_y = roof - hum_tall - self.hum_ground;
             const knock = Place{ .x = self.hum_x, .y = self.hum_y + hum_tall, .z = self.hum_z };
-            self.tell(.{ .at = knock }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = std.math.clamp(self.hum_vy / 40.0, 0.03, 0.3), .ring = 0.08 }, .glow));
+            self.tell(.{ .at = knock }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = maths.clamp(self.hum_vy / 40.0, 0.03, 0.3), .ring = 0.08 }, .glow));
             self.hum_vy = 0.0;
         }
         if (self.hum_y > self.hum_floor) return;
@@ -3914,7 +3914,7 @@ pub const World = struct {
                 self.hum_vx *= 1.15;
                 self.hum_vz *= 1.15;
             }
-            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = std.math.clamp(fall / 30.0, 0.04, 0.4), .ring = 0.15 }, .glow));
+            self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = self.home_hz, .strength = maths.clamp(fall / 30.0, 0.04, 0.4), .ring = 0.15 }, .glow));
         }
     }
 
@@ -3981,7 +3981,7 @@ pub const World = struct {
         if (self.quiet_for <= breath_in_after) return;
         const most: f32 = @floatFromInt(self.breath_most);
         if (self.breath < most) {
-            self.breath = @min(most, self.breath + breath_in);
+            self.breath = maths.min(most, self.breath + breath_in);
             if (self.breath >= most and self.winded) {
                 // full again: a small breath in, Hum's lines lit
                 self.winded = false;
@@ -4027,7 +4027,7 @@ pub const World = struct {
         self.bumps += 1;
         self.bumped_at = self.step;
         const th = &self.things[index];
-        const hard = std.math.clamp((speed - bump_least) / (run_speed - bump_least), 0.0, 1.0);
+        const hard = maths.clamp((speed - bump_least) / (run_speed - bump_least), 0.0, 1.0);
         const strength = brush_rings * (0.25 + 0.75 * hard);
         var knock = th.hz;
         while (knock > 600.0) knock *= 0.5;
@@ -4035,7 +4035,7 @@ pub const World = struct {
         self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .bar, .hz = knock, .strength = strength * 0.6, .ring = 0.25 }, .glow));
         self.tell(.{ .thing = index }, cues_mod.Cue.of(.{ .kind = .strike, .family = th.family, .hz = th.hz, .strength = strength, .ring = th.ring }, .glow));
         th.rung_at = @truncate(self.step);
-        th.lit = @max(th.lit, strength);
+        th.lit = maths.max(th.lit, strength);
         if (self.cascades(index)) self.passOn(@intCast(index), strength, false);
     }
 
@@ -4044,13 +4044,13 @@ pub const World = struct {
     pub fn brushStalk(self: *World, t: u16, speed: f32) void {
         self.bumped_tower = t;
         const tw = self.towers[t];
-        const hard = std.math.clamp((speed - bump_least) / (run_speed - bump_least), 0.0, 1.0);
+        const hard = maths.clamp((speed - bump_least) / (run_speed - bump_least), 0.0, 1.0);
         var part: u32 = 0;
         var crown: ?u32 = null;
         for (tw.first..tw.first + tw.count) |i| {
             const th = &self.things[i];
             if (!th.sounds) {
-                th.lit = @max(th.lit, brush_rings * (0.25 + 0.75 * hard) * (1.0 - 0.06 * @as(f32, @floatFromInt(part))));
+                th.lit = maths.max(th.lit, brush_rings * (0.25 + 0.75 * hard) * (1.0 - 0.06 * @as(f32, @floatFromInt(part))));
                 part += 1;
                 continue;
             }
@@ -4091,7 +4091,7 @@ pub const World = struct {
         }
         // brick: a dull knock where Hum met it, and its light, as the touch begins
         if (v_out > bump_least and !self.touching_rim) {
-            const hard = std.math.clamp((v_out - bump_least) / (run_speed - bump_least), 0.0, 1.0);
+            const hard = maths.clamp((v_out - bump_least) / (run_speed - bump_least), 0.0, 1.0);
             self.tell(.{ .at = .{ .x = self.hum_x, .y = 1.0, .z = self.hum_z } }, cues_mod.Cue.of(.{ .kind = .strike, .family = .skin, .hz = garden_hz * 0.25, .strength = 0.05 + 0.1 * hard, .ring = 0.08 }, .glow));
         }
         self.touching_rim = true;
@@ -4107,7 +4107,7 @@ pub const World = struct {
                 if (!on) continue;
                 const dx = self.hum_x - p.x;
                 const dz = self.hum_z - p.z;
-                const far = @max(@sqrt(dx * dx + dz * dz), 0.01);
+                const far = maths.max(@sqrt(dx * dx + dz * dz), 0.01);
                 go_x.* = go_x.* * (pools.paddle / run_speed) + dx / far * pools.float_speed * dt;
                 go_z.* = go_z.* * (pools.paddle / run_speed) + dz / far * pools.float_speed * dt;
                 continue;
@@ -4426,7 +4426,7 @@ pub const World = struct {
             },
             1 => {
                 // the arc over the coil: a second and a half, eight metres up at its top
-                const f = @min(1.0, @as(f32, @floatFromInt(self.step - self.drip_out_from)) / drip_hop_steps);
+                const f = maths.min(1.0, @as(f32, @floatFromInt(self.step - self.drip_out_from)) / drip_hop_steps);
                 d.x = self.drip_from_x + (wait[0] - self.drip_from_x) * f;
                 d.z = self.drip_from_z + (wait[1] - self.drip_from_z) * f;
                 d.ground = self.groundAt(d.x, d.z);
@@ -4536,7 +4536,7 @@ pub const World = struct {
     pub fn dripWait() [2]f32 {
         const ax = asters.great_x - drip_x;
         const az = asters.great_z - drip_z;
-        const far = @max(@sqrt(ax * ax + az * az), 1.0);
+        const far = maths.max(@sqrt(ax * ax + az * az), 1.0);
         return .{ drip_x + ax / far * 17.0, drip_z + az / far * 17.0 };
     }
 
@@ -4570,8 +4570,8 @@ pub const World = struct {
             self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = self.dripHz(), .strength = 0.12, .ring = 0.08 }, .glow));
         }
         if (teaching) {
-            const coming = 1.0 - @as(f32, @floatFromInt(@min(until, tick_every / 2))) / @as(f32, @floatFromInt(tick_every / 2));
-            d.loud = @max(d.loud, 0.5 * coming * coming);
+            const coming = 1.0 - @as(f32, @floatFromInt(maths.min(until, tick_every / 2))) / @as(f32, @floatFromInt(tick_every / 2));
+            d.loud = maths.max(d.loud, 0.5 * coming * coming);
         }
         // its tick: musical 4/4 groove (1 > 3 > ghost 2/4), thinning out when the player is busy
         // stepping chords, and sleeping cleanly on Hum's head during peaceful exploration
@@ -4601,7 +4601,7 @@ pub const World = struct {
             } else {
                 // Soft visual pulse on Hum's head cap without audio ear-fatigue while sleeping / listening
                 if (is_one) {
-                    self.hum_light = @max(self.hum_light, 0.22);
+                    self.hum_light = maths.max(self.hum_light, 0.22);
                 }
             }
             // beside a silent Hum, with the view leaned in, it breathes on its own to show how: it
@@ -4617,7 +4617,7 @@ pub const World = struct {
                 self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .hum_off, .voice = 1, .hz = self.dripHz(), .strength = 0.0, .ring = 0.0 }, .dims));
             }
             // a silent Hum beside it answers its tick in light: Hum's own note is its kin (law 1)
-            if (teaching and far <= beside and !self.singing) self.hum_light = @max(self.hum_light, 0.3);
+            if (teaching and far <= beside and !self.singing) self.hum_light = maths.max(self.hum_light, 0.3);
         }
         // Hum began to hum, or went: Drip stops showing (if Hum hums, it hums with Hum instead)
         if (self.drip_showing and (self.singing or self.drip_humming or far > beside * 1.6)) {
@@ -4625,7 +4625,7 @@ pub const World = struct {
             if (!self.drip_humming) self.tell(.{ .thing = self.drip }, cues_mod.Cue.of(.{ .kind = .hum_off, .voice = 1, .hz = self.dripHz(), .strength = 0.0, .ring = 0.0 }, .dims));
         }
         // while it hums with Hum, or holds, it shines
-        if (self.drip_humming or self.drip_showing or self.step < self.hold_until) d.loud = @max(d.loud, 0.85);
+        if (self.drip_humming or self.drip_showing or self.step < self.hold_until) d.loud = maths.max(d.loud, 0.85);
         // the figure between the two voices turns as fast as they beat. Once they are true it
         // turns no more, and it falls into step (law 3): it settles on the nearer of the two
         // places where its three lobes and its two stand open and even.
@@ -4768,8 +4768,8 @@ pub const World = struct {
         self.look_yaw += self.yaw_v * dt;
         var ov = self.orbit_v;
         const room = 1.0 - @abs(self.orbit);
-        if ((ov > 0.0) == (self.orbit > 0.0) and room < orbit_soft) ov *= @max(room / orbit_soft, 0.1);
-        self.orbit = std.math.clamp(self.orbit + ov * dt, -1.0, 1.0);
+        if ((ov > 0.0) == (self.orbit > 0.0) and room < orbit_soft) ov *= maths.max(room / orbit_soft, 0.1);
+        self.orbit = maths.clamp(self.orbit + ov * dt, -1.0, 1.0);
         // the player's hand wins (Nesky): taking the stick, the dial starts from where the view is,
         // and the lifts of a fight, standing water or a fall stay off until it has rested two seconds
         if (looking and self.lifts_on > 0.0) {
@@ -4777,35 +4777,35 @@ pub const World = struct {
             self.lifts_on = 0.0;
         }
         self.looked_ago = if (looking) 0 else self.looked_ago +| 1;
-        if (self.looked_ago > lifts_after) self.lifts_on = @min(1.0, self.lifts_on + dt / 0.6);
+        if (self.looked_ago > lifts_after) self.lifts_on = maths.min(1.0, self.lifts_on + dt / 0.6);
         _ = pressed;
         // once the right stick has rested, the view swings in behind where Hum is going, faster
         // the faster it goes, so one thumb steers (SPEC.md 8, the thumb audit); it eases in
         const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
         // (never on the page: a page lies still under Hum, as a page does)
         const following = !self.wheel_open and self.stand >= 1.0 and self.looked_ago > follow_after and going > 0.5 and self.lean < 0.01 and self.water_view < 0.01;
-        self.follow_in = if (following) @min(1.0, self.follow_in + 1.0 / follow_ease_in) else 0.0;
+        self.follow_in = if (following) maths.min(1.0, self.follow_in + 1.0 / follow_ease_in) else 0.0;
         if (following) {
             var gap = maths.atan2(self.hum_vx, -self.hum_vz) - self.look_yaw;
             while (gap > std.math.pi) gap -= 2.0 * std.math.pi;
             while (gap < -std.math.pi) gap += 2.0 * std.math.pi;
-            const rate: f32 = if (self.sprinting) follow_sprint else follow_rate * @min(going / run_speed, 1.0);
+            const rate: f32 = if (self.sprinting) follow_sprint else follow_rate * maths.min(going / run_speed, 1.0);
             const e = self.follow_in * self.follow_in * (3.0 - 2.0 * self.follow_in);
             if (@abs(gap) < follow_within) self.look_yaw += gap * rate * dt * e;
         }
         // the dial's floors: a fight, and a long fall
         if (self.threatened()) {
             self.fight_after = fight_linger;
-            self.fight_view = @min(1.0, self.fight_view + dt);
+            self.fight_view = maths.min(1.0, self.fight_view + dt);
         } else if (self.fight_after > 0) {
             self.fight_after -= 1;
         } else {
-            self.fight_view = @max(0.0, self.fight_view - dt);
+            self.fight_view = maths.max(0.0, self.fight_view - dt);
         }
         const falling = self.airborne and self.hum_vy < -jump_speed * fall_past_jump;
-        self.fall_view = if (falling) @min(1.0, self.fall_view + dt / 0.4) else @max(0.0, self.fall_view - dt);
+        self.fall_view = if (falling) maths.min(1.0, self.fall_view + dt / 0.4) else maths.max(0.0, self.fall_view - dt);
         // the anchor: the ground under Hum, and Hum's height only past a jump's
-        const base_want = self.hum_ground + @max(0.0, self.hum_y - base_past);
+        const base_want = self.hum_ground + maths.max(0.0, self.hum_y - base_past);
         if (!self.view_based or @abs(base_want - self.view_base) > 20.0) {
             self.view_base = base_want;
             self.view_based = true;
@@ -4859,7 +4859,7 @@ pub const World = struct {
             self.look_yaw += turn * 0.05;
             // the gaze climbs it at the speed of sound; a call made here is ridden up instead
             const crown = tower.tall * 0.86;
-            var want_gaze = @min(self.gaze + sound_speed * dt, crown);
+            var want_gaze = maths.min(self.gaze + sound_speed * dt, crown);
             for (self.rings) |ring| {
                 if (!ring.live) continue;
                 const dx = tower.x - ring.x;
@@ -4871,14 +4871,14 @@ pub const World = struct {
                 if (band < crown) want_gaze = band;
             }
             // down fast, to catch a call as it starts; up no faster than sound
-            self.gaze = if (want_gaze < self.gaze) @max(want_gaze, self.gaze - 6.0) else want_gaze;
+            self.gaze = if (want_gaze < self.gaze) maths.max(want_gaze, self.gaze - 6.0) else want_gaze;
         } else {
             self.gaze *= 0.90;
         }
         // ease the camera's speed pullback so hitting a solid head-on never snaps the camera forward
-        const run_now = @max(feel.now.run_speed, 1.0);
-        const sprint_now = @max(feel.now.sprint_speed, run_now);
-        const want_run = std.math.clamp(@sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz) / run_now, 0.0, sprint_now / run_now);
+        const run_now = maths.max(feel.now.run_speed, 1.0);
+        const sprint_now = maths.max(feel.now.sprint_speed, run_now);
+        const want_run = maths.clamp(@sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz) / run_now, 0.0, sprint_now / run_now);
         self.view_run += (want_run - self.view_run) * feel.now.view_run_ease;
         if (want_run == 0.0 and self.view_run < 1e-4) self.view_run = 0.0;
         // what stands between the eye and Hum: the eye moves in along its line and up over
@@ -4891,8 +4891,8 @@ pub const World = struct {
                 self.eye_pull += (clear.pull - self.eye_pull) * rise_rate_eye;
             } else {
                 const o = self.orbitView();
-                const step_part = pull_back_speed * dt / @max(o.back, 1.0);
-                self.eye_pull = @min(clear.pull, self.eye_pull + step_part);
+                const step_part = pull_back_speed * dt / maths.max(o.back, 1.0);
+                self.eye_pull = maths.min(clear.pull, self.eye_pull + step_part);
             }
         } else {
             self.eye_lift = 0.0;
@@ -4911,9 +4911,9 @@ pub const World = struct {
         }.f;
         var u = self.orbit;
         const on = sm(self.lifts_on);
-        u = @max(u, fight_orbit * sm(self.fight_view) * on + u * (1.0 - on));
-        u = @max(u, water_orbit * sm(self.water_view) * on + u * (1.0 - on));
-        u = @max(u, fall_orbit * sm(self.fall_view) * on + u * (1.0 - on));
+        u = maths.max(u, fight_orbit * sm(self.fight_view) * on + u * (1.0 - on));
+        u = maths.max(u, water_orbit * sm(self.water_view) * on + u * (1.0 - on));
+        u = maths.max(u, fall_orbit * sm(self.fall_view) * on + u * (1.0 - on));
         return u;
     }
 
@@ -4926,9 +4926,9 @@ pub const World = struct {
         const wv = self.water_view * self.water_view * (3.0 - 2.0 * self.water_view);
         const d = orbitAt(u, 2) + wv * water_further;
         const run = self.view_run;
-        const t_z = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+        const t_z = maths.clamp((u - 0.5) * 2.0, 0.0, 1.0);
         const fold_z = t_z * t_z * (3.0 - 2.0 * t_z);
-        const zoom = std.math.clamp(feel.now.cam_zoom, 0.65, 1.80);
+        const zoom = maths.clamp(feel.now.cam_zoom, 0.65, 1.80);
         const dist_scale = 1.0 + (zoom - 1.0) * (1.0 - fold_z);
         var back = (d * maths.cos(phi) + run * run_back) * dist_scale;
         var up = (d * maths.sin(phi) + run * run_up) * dist_scale;
@@ -5036,11 +5036,11 @@ pub const World = struct {
     /// fading continuously to zero for top-down, wheel, aster-lean, and pool views (no 1-frame snap).
     fn shoulderNow(self: *const World) f32 {
         const u = self.orbitNow();
-        const t = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+        const t = maths.clamp((u - 0.5) * 2.0, 0.0, 1.0);
         const dial_fold = t * t * (3.0 - 2.0 * t);
         const stand_s = self.stand * self.stand * (3.0 - 2.0 * self.stand);
         const blend = (1.0 - dial_fold) * (1.0 - self.wheel_view) * (1.0 - self.lean) * (1.0 - self.pool_view) * stand_s;
-        return std.math.clamp(feel.now.cam_shoulder, 0.0, 1.0) * blend;
+        return maths.clamp(feel.now.cam_shoulder, 0.0, 1.0) * blend;
     }
 
     /// How far the eye must rise over the ground and solids between it and Hum, and how far in
@@ -5072,22 +5072,22 @@ pub const World = struct {
 
         var best = EyeClear{ .lift = solid_lift, .pull = solid_pull, .solid_blocked = solid_blocked };
         for (pull_parts) |cand| {
-            const p = @min(cand, solid_pull);
+            const p = maths.min(cand, solid_pull);
             const bx = (-fx * o.back + side_x) * p;
             const by = o.up * p;
             const bz = (-fz * o.back + side_z) * p;
             const ex = tx + bx;
             const ez = tz + bz;
             const over: f32 = if (self.in_garden and ground.wet(ex, ez)) eye_over_water else eye_over_ground;
-            var lift = @max(solid_lift, self.groundAt(ex, ez) + over - (ty + by));
+            var lift = maths.max(solid_lift, self.groundAt(ex, ez) + over - (ty + by));
             for ([4]f32{ 0.2, 0.4, 0.6, 0.8 }) |f| {
                 const need = self.groundAt(tx + bx * f, tz + bz * f) + line_over_ground - (ty + by * f);
-                lift = @max(lift, need / f);
+                lift = maths.max(lift, need / f);
             }
             best = .{ .lift = lift, .pull = p, .solid_blocked = solid_blocked };
             if (lift <= solid_lift + 1e-4) break;
             const rise = maths.atan2(by + lift, @sqrt(o.back * o.back + shoulder * shoulder) * p);
-            if (rise <= @max(lift_most_rise, maths.atan2(by, o.back * p))) break;
+            if (rise <= maths.max(lift_most_rise, maths.atan2(by, o.back * p))) break;
             if (p <= pull_parts[pull_parts.len - 1]) break;
         }
         return best;
@@ -5120,7 +5120,7 @@ pub const World = struct {
             const far = @sqrt(gx * gx + gy * gy + gz * gz);
             const k = self.lean;
             dir = .{ walking[0] + (gx / far - walking[0]) * k, walking[1] + (gy / far - walking[1]) * k, walking[2] + (gz / far - walking[2]) * k };
-            const narrow = std.math.clamp(2.0 * maths.atan2(lean_frame * 0.5, far) * (180.0 / std.math.pi), lean_fov_least, place_fov);
+            const narrow = maths.clamp(2.0 * maths.atan2(lean_frame * 0.5, far) * (180.0 / std.math.pi), lean_fov_least, place_fov);
             fov = place_fov + (narrow - place_fov) * k;
         }
         if (self.pool_view > 0.0 and self.pool_seen < self.pool_count) {
@@ -5129,7 +5129,7 @@ pub const World = struct {
             const k = self.pool_view * self.pool_view * (3.0 - 2.0 * self.pool_view);
             const ax = self.hum_x - p.x;
             const az = self.hum_z - p.z;
-            const away = @max(@sqrt(ax * ax + az * az), 1.0);
+            const away = maths.max(@sqrt(ax * ax + az * az), 1.0);
             const high = [3]f32{ p.x + ax / away * p.r * 1.7, p.r * 1.1, p.z + az / away * p.r * 1.7 };
             const hx = p.x - high[0];
             const hy = -high[1];
@@ -5180,7 +5180,7 @@ pub const World = struct {
         var at = [3]f32{ eye[0] + dir[0] / len * 10.0, eye[1] + dir[1] / len * 10.0, eye[2] + dir[2] / len * 10.0 };
         const stand_smooth = self.stand * self.stand * (3.0 - 2.0 * self.stand);
         var s = stand_smooth * (1.0 - dial_fold);
-        if (self.wheel_open) s = @min(s, wheel_stand);
+        if (self.wheel_open) s = maths.min(s, wheel_stand);
 
         if (self.stand < 1.0) {
             // beside Drip, standing still, the page comes closer. Once stood in the place, if the
@@ -5194,7 +5194,7 @@ pub const World = struct {
                 const page_at = [3]f32{ self.hum_x + fx * 4.0, 0.0, self.hum_z + fz * 4.0 };
                 // the gaze comes up to the horizon sooner than the eye comes down, so that what is
                 // rising is in the frame while it rises, and its top leaves the frame before it stops
-                const sooner = @min(1.0, self.stand * 2.0);
+                const sooner = maths.min(1.0, self.stand * 2.0);
                 const g = sooner * sooner * (3.0 - 2.0 * sooner);
                 for (0..3) |i| {
                     const ahead = eye[i] + (at[i] - eye[i]) * 12.0;
@@ -5228,7 +5228,7 @@ pub const World = struct {
     fn heard(self: *World, from: u32, answer: bool) void {
         if (self.rung_first != no_thing and from >= self.rung_first and from < self.rung_first + rungs) {
             const k = from - self.rung_first + 1;
-            self.rung_heard = @max(self.rung_heard, k);
+            self.rung_heard = maths.max(self.rung_heard, k);
             if (k == 6) self.seen.meet(.sky_dawn, self.step);
             return;
         }
@@ -5261,7 +5261,7 @@ pub const World = struct {
 
     /// How brightly a thing shows: lit by a passing ring, or by its own ringing.
     pub fn light(thing: Thing) f32 {
-        return @min(1.0, @max(thing.lit * 0.55, thing.loud * 1.3));
+        return maths.min(1.0, maths.max(thing.lit * 0.55, thing.loud * 1.3));
     }
 
     /// A sum over everything in the world, to compare two machines by.
@@ -5448,8 +5448,8 @@ test "a thing answers by its own overtones, whatever its family" {
     var step: u32 = 0;
     while (step < 60) : (step += 1) {
         _ = w.stepOnce(.{ .buttons = if (step == 0) Hands.call else 0 }, &cues);
-        bar = @max(bar, w.things[0].loud);
-        bell = @max(bell, w.things[1].loud);
+        bar = maths.max(bar, w.things[0].loud);
+        bell = maths.max(bell, w.things[1].loud);
     }
     try std.testing.expect(bar > 0.15);
     try std.testing.expectEqual(@as(f32, 0.0), bell);
@@ -5473,7 +5473,7 @@ test "what lights a thing by ringing is what sounds it" {
     var step: u32 = 0;
     while (step < 150) : (step += 1) {
         const n = w.stepOnce(.{ .buttons = if (step == 0) Hands.call else 0 }, &cues);
-        for (0..6) |i| shone[i] = @max(shone[i], w.things[i].loud);
+        for (0..6) |i| shone[i] = maths.max(shone[i], w.things[i].loud);
         for (cues[0..n]) |cue| {
             if (cue.kind != .strike or cue.family != .bell) continue;
             for (0..6) |i| {
@@ -5831,8 +5831,8 @@ test "the bee's note falls a fifth as it passes" {
         const n = w.stepOnce(.{}, &cues);
         for (cues[0..n]) |cue| {
             if (cue.kind != .hum_on or cue.voice != 2) continue;
-            highest = @max(highest, cue.hz);
-            lowest = @min(lowest, cue.hz);
+            highest = maths.max(highest, cue.hz);
+            lowest = maths.min(lowest, cue.hz);
         }
     }
     // coming, a third high; going, a sixth low; between them a pure fifth
@@ -5882,7 +5882,7 @@ test "a pool hummed at its note stands in that shape, and holds Hum on its still
     var widest: f32 = 0.0;
     while (step < 60 * 50 and w.crossed == 0) : (step += 1) {
         _ = w.stepOnce(.{ .lx = 78, .ly = 78, .buttons = Hands.sing }, &cues);
-        if (w.on_pool != 0) widest = @max(widest, @abs(w.hum_x - w.hum_z) * 0.7071);
+        if (w.on_pool != 0) widest = maths.max(widest, @abs(w.hum_x - w.hum_z) * 0.7071);
     }
     // held on the still line all the way over, and the crossing is witnessed
     try std.testing.expectEqual(@as(u32, 1), w.crossed);
@@ -5928,7 +5928,7 @@ test "a call makes a puddle stand for a moment in the shape of the call's note" 
     var step: u32 = 0;
     while (step < 120) : (step += 1) {
         _ = w.stepOnce(.{}, &cues);
-        most = @max(most, w.pools[0].figs[0].loud);
+        most = maths.max(most, w.pools[0].figs[0].loud);
     }
     try std.testing.expectEqual(@as(u8, 7), w.pools[0].figs[0].mode);
     try std.testing.expect(most > 0.4);
@@ -6892,7 +6892,7 @@ test "an aster's stalk is solid: Hum goes round it, and a brush at a run rings i
         }
         const dx = w.hum_x - tw.x;
         const dz = w.hum_z - tw.z;
-        nearest = @min(nearest, @sqrt(dx * dx + dz * dz));
+        nearest = maths.min(nearest, @sqrt(dx * dx + dz * dz));
     }
     // never inside the stalk
     try std.testing.expect(nearest >= stalk_foot + hum_body - 0.001);
@@ -6921,7 +6921,7 @@ fn heardStampForTest(w: *World, beat: u64, subdivision: f64, hands: Hands, cues:
         _ = w.stepOnce(hands, cues);
     }
     const into = (target - w.beatAt(0).pos) / w.tempo;
-    return @intFromFloat(std.math.clamp(@round(into * @as(f64, @floatFromInt(samples_per_step))), 0.0, @as(f64, @floatFromInt(samples_per_step - 1))));
+    return @intFromFloat(maths.clamp(@round(into * @as(f64, @floatFromInt(samples_per_step))), 0.0, @as(f64, @floatFromInt(samples_per_step - 1))));
 }
 
 /// The Garden stood up after the lock, beside nothing, for the breath's tests.
@@ -6977,7 +6977,7 @@ test "the sprint: the right face held while walking runs at a quarter of the spe
     var fastest: f32 = 0.0;
     while (step < 200) : (step += 1) {
         _ = w.stepOnce(.{ .lx = 127, .buttons = Hands.dodge }, &cues);
-        fastest = @max(fastest, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
+        fastest = maths.max(fastest, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
     }
     try std.testing.expect(w.sprinting);
     try std.testing.expect(fastest > sprint_speed * 0.95 and fastest <= sprint_speed + 0.001);
@@ -7050,7 +7050,7 @@ test "the bottom face jumps: a held jump reaches three metres, a tap-jump about 
     var steps: u32 = 1;
     while (w.airborne and steps < 120) : (steps += 1) {
         _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
-        top = @max(top, w.hum_y);
+        top = maths.max(top, w.hum_y);
     }
     try std.testing.expect(!w.airborne);
     try std.testing.expect(top >= jump_height * 0.95);
@@ -7063,7 +7063,7 @@ test "the bottom face jumps: a held jump reaches three metres, a tap-jump about 
     steps = 0;
     while (w.airborne and steps < 120) : (steps += 1) {
         _ = w.stepOnce(.{}, &cues);
-        tap_top = @max(tap_top, w.hum_y);
+        tap_top = maths.max(tap_top, w.hum_y);
     }
     try std.testing.expect(!w.airborne);
     try std.testing.expect(tap_top < top * 0.60);
@@ -7075,7 +7075,7 @@ test "the bottom face jumps: a held jump reaches three metres, a tap-jump about 
     steps = 0;
     while (w.airborne and steps < 120) : (steps += 1) {
         _ = w.stepOnce(.{}, &cues);
-        tap4_top = @max(tap4_top, w.hum_y);
+        tap4_top = maths.max(tap4_top, w.hum_y);
     }
     try std.testing.expect(!w.airborne);
     try std.testing.expect(tap4_top < top * 0.60);
@@ -7174,7 +7174,7 @@ test "everything solid has a top: Hum lands on the hose, stands a bore above the
     var top: f32 = 0.0;
     for (0..50) |_| {
         _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
-        top = @max(top, w.hum_y);
+        top = maths.max(top, w.hum_y);
     }
     try std.testing.expectApproxEqAbs(land.hose_bore + jump_height, top, 0.25);
     for (0..60) |_| _ = w.stepOnce(.{}, &cues);
@@ -7286,9 +7286,9 @@ test "the view's dial: walking is the old view; up it the eye rises over Hum and
     var eye_moved: f32 = 0.0;
     for (0..40) |_| {
         _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
-        top = @max(top, w.hum_y);
+        top = maths.max(top, w.hum_y);
         const e = w.camera().eye;
-        eye_moved = @max(eye_moved, @abs(e[1] - before[1]));
+        eye_moved = maths.max(eye_moved, @abs(e[1] - before[1]));
     }
     try std.testing.expect(top > 2.0);
     try std.testing.expect(eye_moved < 0.01);
@@ -7325,13 +7325,13 @@ test "what stands between: the eye keeps over its ground and the line to Hum cle
                 w.eye_pull = 1.0;
                 for (0..90) |_| w.look(.{}, 0);
                 const cam = w.camera();
-                worst_eye = @min(worst_eye, cam.eye[1] - w.groundAt(cam.eye[0], cam.eye[2]));
+                worst_eye = maths.min(worst_eye, cam.eye[1] - w.groundAt(cam.eye[0], cam.eye[2]));
                 const mid = [3]f32{ w.hum_x, w.view_base + hum_mid, w.hum_z };
                 for ([_]f32{ 0.2, 0.4, 0.6, 0.8 }) |f| {
                     const x = mid[0] + (cam.eye[0] - mid[0]) * f;
                     const y = mid[1] + (cam.eye[1] - mid[1]) * f;
                     const z = mid[2] + (cam.eye[2] - mid[2]) * f;
-                    worst_line = @min(worst_line, y - w.groundAt(x, z));
+                    worst_line = maths.min(worst_line, y - w.groundAt(x, z));
                 }
             }
         }
@@ -7434,7 +7434,7 @@ test "Hum's legs: the first six metres a second at once, a run in two thirds of 
     var pts: [3][2]f32 = undefined;
     for (0..30) |i| {
         _ = w.stepOnce(.{ .lx = 127, .ly = 0 }, &cues);
-        least_sp = @min(least_sp, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
+        least_sp = maths.min(least_sp, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
         if (i == 2) pts[0] = .{ w.hum_x, w.hum_z };
         if (i == 6) pts[1] = .{ w.hum_x, w.hum_z };
         if (i == 10) pts[2] = .{ w.hum_x, w.hum_z };
@@ -7490,7 +7490,7 @@ test "the dodge is a burst that whatever is solid stops; a jump pressed just bef
         _ = w.stepOnce(.{ .lx = 60 }, &cues);
         const dx = w.hum_x - tw.x;
         const dz = w.hum_z - tw.z;
-        nearest = @min(nearest, @sqrt(dx * dx + dz * dz));
+        nearest = maths.min(nearest, @sqrt(dx * dx + dz * dz));
     }
     try std.testing.expect(nearest >= stalk_foot);
     // a jump, and a press on the way down just over the ground: the next jump goes as it lands
@@ -7533,7 +7533,7 @@ test "what stands on the ground is felt: a reed's stem stops Hum and sounds its 
         _ = w.stepOnce(.{ .lx = 127 }, &cues);
         const dx = w.hum_x - reed.x;
         const dz = w.hum_z - reed.z;
-        nearest = @min(nearest, @sqrt(dx * dx + dz * dz));
+        nearest = maths.min(nearest, @sqrt(dx * dx + dz * dz));
     }
     try std.testing.expect(nearest >= reed.tall / 300.0 + hum_body - 0.01);
     try std.testing.expect(w.things[w.reed_first].loud > 0.0 or w.things[w.reed_first].rung_at > 0);
@@ -7582,7 +7582,7 @@ test "what stands on the ground is felt: a reed's stem stops Hum and sounds its 
             _ = w.stepOnce(.{ .lx = 127 }, &cues);
             const dx = w.hum_x - b.x;
             const dz = w.hum_z - b.z;
-            nearest = @min(nearest, @sqrt(dx * dx + dz * dz));
+            nearest = maths.min(nearest, @sqrt(dx * dx + dz * dz));
             // Hum never ends a step inside it
             try std.testing.expect(!w.solidAt(w.hum_x, w.hum_z));
         }
@@ -7603,7 +7603,7 @@ test "what stands on the ground is felt: a reed's stem stops Hum and sounds its 
         _ = w.stepOnce(.{ .lx = 127 }, &cues);
         const dx = w.hum_x - fallen.x;
         const dz = w.hum_z - fallen.z;
-        nearest = @min(nearest, @sqrt(dx * dx + dz * dz));
+        nearest = maths.min(nearest, @sqrt(dx * dx + dz * dz));
     }
     // it is round, and its widest is above Hum's head: Hum's feet come in under its bulge, and
     // no nearer than their two skins allow
@@ -7822,7 +7822,7 @@ test "the chords try-out: on the lift a held jump goes higher; on the lean Hum r
         var steps: u32 = 1;
         while (w.airborne and steps < 300) : (steps += 1) {
             _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
-            top.* = @max(top.*, w.hum_y);
+            top.* = maths.max(top.*, w.hum_y);
         }
         try std.testing.expect(!w.airborne);
     }
@@ -7845,7 +7845,7 @@ test "the chords try-out: on the lift a held jump goes higher; on the lean Hum r
         var step: u32 = 0;
         while (step < 200) : (step += 1) {
             _ = w.stepOnce(.{ .lx = 127 }, &cues);
-            f.* = @max(f.*, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
+            f.* = maths.max(f.*, @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz));
         }
     }
     try std.testing.expect(fastest[0] <= run_speed + 0.001);
@@ -7897,7 +7897,7 @@ test "the world answers the chord: colours wake and rest, the lift raises and th
     var least_tilt: f32 = w.react.tilt;
     for (0..400) |_| {
         _ = w.stepOnce(.{}, &cues);
-        least_tilt = @min(least_tilt, w.react.tilt);
+        least_tilt = maths.min(least_tilt, w.react.tilt);
     }
     try std.testing.expect(least_tilt < -0.01);
     try std.testing.expectApproxEqAbs(@as(f32, 0.0), w.react.tilt, 0.005);
@@ -7953,7 +7953,7 @@ test "a fallen leaf in the chord rises on the lift as a plate: Hum rides it up, 
     _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
     for (0..40) |_| {
         _ = w.stepOnce(.{ .buttons = Hands.jump }, &cues);
-        under_top = @max(under_top, w.hum_y);
+        under_top = maths.max(under_top, w.hum_y);
     }
     try std.testing.expect(under_top > 0.5 and under_top < 1.6);
     // back on top, then L2 (amen): Hum rides the settling leaf softly all the way back to the ground
@@ -8093,8 +8093,8 @@ test "running into a tall rock never jolts the camera, and low rocks step smooth
         const dx = cam.eye[0] - prev_cam.eye[0];
         const dy = cam.eye[1] - prev_cam.eye[1];
         const dz = cam.eye[2] - prev_cam.eye[2];
-        worst_jump = @max(worst_jump, @sqrt(dx * dx + dy * dy + dz * dz));
-        worst_fov = @max(worst_fov, @abs(cam.fov - prev_cam.fov));
+        worst_jump = maths.max(worst_jump, @sqrt(dx * dx + dy * dy + dz * dz));
+        worst_fov = maths.max(worst_fov, @abs(cam.fov - prev_cam.fov));
         prev_cam = cam;
         const rx = w.hum_x - tc.x;
         const rz = w.hum_z - tc.z;
@@ -8571,13 +8571,13 @@ test "swung visual beats, cadence slots, and swell-grown fullness stay aligned" 
     w.landCadenceSub(.{ .hit = .downbeat, .slot = 0, .accuracy = 1.0 });
     var short: f32 = 0.0;
     for (w.rings) |ring| {
-        if (ring.live and ring.own) short = @max(short, ring.strength);
+        if (ring.live and ring.own) short = maths.max(short, ring.strength);
     }
     w.swell_bars = 4;
     w.landCadenceSub(.{ .hit = .downbeat, .slot = 0, .accuracy = 1.0 });
     var grown: f32 = 0.0;
     for (w.rings) |ring| {
-        if (ring.live and ring.own) grown = @max(grown, ring.strength);
+        if (ring.live and ring.own) grown = maths.max(grown, ring.strength);
     }
     try std.testing.expect(grown > short);
 }

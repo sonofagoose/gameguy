@@ -238,9 +238,9 @@ pub const Walker = struct {
         while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
         if (@abs(turn) > 0.04) {
             // as fast as a hand turning by the gap, never so slow that the view stops just short
-            const rate = std.math.clamp(turn * 300.0, -110.0, 110.0) / 127.0 * 2.2 / world_mod.yaw_most;
+            const rate = maths.clamp(turn * 300.0, -110.0, 110.0) / 127.0 * 2.2 / world_mod.yaw_most;
             const least = 0.4 / world_mod.yaw_most;
-            const push = world_mod.pushFor(if (rate > 0.0) @max(rate, least) else @min(rate, -least));
+            const push = world_mod.pushFor(if (rate > 0.0) maths.max(rate, least) else maths.min(rate, -least));
             h.rx = @intFromFloat(push * 127.0);
             return false;
         }
@@ -256,7 +256,7 @@ pub const Walker = struct {
             const az = z - w.hum_z;
             const len2 = ax * ax + az * az;
             if (len2 < 1.0) continue;
-            const t = std.math.clamp(((p.x - w.hum_x) * ax + (p.z - w.hum_z) * az) / len2, 0.0, 1.0);
+            const t = maths.clamp(((p.x - w.hum_x) * ax + (p.z - w.hum_z) * az) / len2, 0.0, 1.0);
             const qx = w.hum_x + ax * t - p.x;
             const qz = w.hum_z + az * t - p.z;
             if (qx * qx + qz * qz > (p.r + 4.0) * (p.r + 4.0)) continue;
@@ -264,7 +264,7 @@ pub const Walker = struct {
             var gap = maths.atan2(z - p.z, x - p.x) - here;
             while (gap > std.math.pi) gap -= 2.0 * std.math.pi;
             while (gap < -std.math.pi) gap += 2.0 * std.math.pi;
-            const ang = here + std.math.clamp(gap, -0.3, 0.3);
+            const ang = here + maths.clamp(gap, -0.3, 0.3);
             return .{ p.x + (p.r + 8.0) * maths.cos(ang), p.z + (p.r + 8.0) * maths.sin(ang) };
         }
         return .{ x, z };
@@ -294,7 +294,7 @@ pub const Walker = struct {
             const dx = b.x - w.hum_x;
             const dz = b.z - w.hum_z;
             const far = @sqrt(dx * dx + dz * dz);
-            const ahead = (dx * maths.sin(w.look_yaw) - dz * maths.cos(w.look_yaw)) / @max(far, 0.1);
+            const ahead = (dx * maths.sin(w.look_yaw) - dz * maths.cos(w.look_yaw)) / maths.max(far, 0.1);
             if (far < 40.0 and far > 10.0 and ahead > 0.85 and b.y < 20.0) {
                 self.bee_marked = true;
                 self.mark = "bee";
@@ -436,8 +436,8 @@ pub const Walker = struct {
                     if (step >= at + 240 and w.bumps == self.bumps_before) {
                         const tower = w.towers[0];
                         _ = toward(w, &h, tower.x, tower.z);
-                        h.lx = @intFromFloat(std.math.clamp(@as(f32, @floatFromInt(h.lx)) * 1.15, -127.0, 127.0));
-                        h.ly = @intFromFloat(std.math.clamp(@as(f32, @floatFromInt(h.ly)) * 1.15, -127.0, 127.0));
+                        h.lx = @intFromFloat(maths.clamp(@as(f32, @floatFromInt(h.lx)) * 1.15, -127.0, 127.0));
+                        h.ly = @intFromFloat(maths.clamp(@as(f32, @floatFromInt(h.ly)) * 1.15, -127.0, 127.0));
                         if (step > at + 240 + 60 * 8) self.next(step);
                     } else if (step >= at + 240) {
                         if (self.brushed_at == null) {
@@ -507,8 +507,8 @@ pub const Walker = struct {
                 var turn = want - w.look_yaw;
                 while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
                 while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
-                if (@abs(turn) > 0.03) h.rx = @intFromFloat(world_mod.pushFor(std.math.clamp(turn * 300.0, -110.0, 110.0) / 127.0 * 2.2 / world_mod.yaw_most) * 127.0);
-                if (@abs(w.orbit) > 0.02) h.ry = @intFromFloat(world_mod.pushFor(std.math.clamp(-w.orbit * 4.0, -0.7, 0.7)) * 127.0);
+                if (@abs(turn) > 0.03) h.rx = @intFromFloat(world_mod.pushFor(maths.clamp(turn * 300.0, -110.0, 110.0) / 127.0 * 2.2 / world_mod.yaw_most) * 127.0);
+                if (@abs(w.orbit) > 0.02) h.ry = @intFromFloat(world_mod.pushFor(maths.clamp(-w.orbit * 4.0, -0.7, 0.7)) * 127.0);
                 const six = @as(u32, 1) << 6;
                 if (w.rung_lit & six != 0 and self.six_at == null) self.six_at = step;
                 if (self.six_at) |at| {
@@ -576,7 +576,7 @@ pub const Walker = struct {
                     }
                 }
                 if (@abs(nearest) > 0.01) {
-                    const ang = here + std.math.clamp(nearest, -0.08, 0.08);
+                    const ang = here + maths.clamp(nearest, -0.08, 0.08);
                     _ = toward(w, &h, p.x + (p.r + 3.0) * maths.cos(ang), p.z + (p.r + 3.0) * maths.sin(ang));
                 } else {
                     self.cross_from = goal;

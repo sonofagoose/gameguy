@@ -11,6 +11,7 @@
 //!   3. the screen: the two together, then the black shapes again, then the ground's own light
 //!      (one picture of what has been left on it), then light from things that are only lit.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const plat = @import("../plat/plat.zig");
 const m = @import("../m.zig");
 const feel = @import("../feel.zig");
@@ -687,8 +688,8 @@ pub const Renderer = struct {
         gl.BindFramebuffer(c.GL_FRAMEBUFFER, 0);
 
         // the trail, half size; half floats keep its faint end smooth
-        self.half_w = @max(1, @divTrunc(fb_w, 2));
-        self.half_h = @max(1, @divTrunc(fb_h, 2));
+        self.half_w = maths.max(1, @divTrunc(fb_w, 2));
+        self.half_h = maths.max(1, @divTrunc(fb_h, 2));
         self.half_float = true;
         if (!target(self.half_w, self.half_h, true, &self.fbo[0], &self.tex[0])) self.half_float = false;
         if (!self.half_float) {
@@ -753,7 +754,7 @@ pub const Renderer = struct {
 
     /// Hand the GPU this frame's black shapes of what moves (three points to a triangle).
     pub fn setMovingOcc(self: *Renderer, occ_all: []const [3]f32) void {
-        const occ = occ_all[0..@min(occ_all.len, moving_occ_most)];
+        const occ = occ_all[0..maths.min(occ_all.len, moving_occ_most)];
         self.moving_occ_verts = @intCast(occ.len);
         gl.BindBuffer(c.GL_ARRAY_BUFFER, self.moving_occ_vbo);
         gl.BufferData(c.GL_ARRAY_BUFFER, @intCast(occ.len * 12), if (occ.len > 0) occ.ptr else null, c.GL_DYNAMIC_DRAW);
@@ -851,23 +852,23 @@ pub const Renderer = struct {
             const x0 = self.ground_from[0] + tx * step_x;
             const z0 = self.ground_from[1] + tz * step_z;
             // the tile the eye is over, which fills the lower half of the screen
-            const over_x = std.math.clamp((self.ground_eye[0] - self.ground_from[0]) / step_x, 0.0, @as(f32, ground_tiles_side - 1));
-            const over_z = std.math.clamp((self.ground_eye[1] - self.ground_from[1]) / step_z, 0.0, @as(f32, ground_tiles_side - 1));
+            const over_x = maths.clamp((self.ground_eye[0] - self.ground_from[0]) / step_x, 0.0, @as(f32, ground_tiles_side - 1));
+            const over_z = maths.clamp((self.ground_eye[1] - self.ground_from[1]) / step_z, 0.0, @as(f32, ground_tiles_side - 1));
             const over = @as(usize, @intFromFloat(over_z)) * ground_tiles_side + @as(usize, @intFromFloat(over_x));
             const warming = self.ground_frames < 4 and i == over;
             if (!self.ground_lit[i] and !warming) continue;
             // leave out a tile that is far off, or wholly behind the eye
             const cx = x0 + step_x * 0.5 - self.ground_eye[0];
             const cz = z0 + step_z * 0.5 - self.ground_eye[1];
-            const reach = @max(@abs(step_x), @abs(step_z)) * 0.75;
+            const reach = maths.max(@abs(step_x), @abs(step_z)) * 0.75;
             if (!warming) {
                 if (cx * cx + cz * cz > (420.0 + reach) * (420.0 + reach)) continue;
                 if (cx * self.ground_look[0] + cz * self.ground_look[1] < -reach) continue;
             }
             gl.BindTexture(c.GL_TEXTURE_2D, self.ground_tiles[i]);
             // the detail its distance asks for: squares no smaller on the screen than near by
-            const near_x = @max(@abs(cx) - @abs(step_x) * 0.5, 0.0);
-            const near_z = @max(@abs(cz) - @abs(step_z) * 0.5, 0.0);
+            const near_x = maths.max(@abs(cx) - @abs(step_x) * 0.5, 0.0);
+            const near_z = maths.max(@abs(cz) - @abs(step_z) * 0.5, 0.0);
             const far = @sqrt(near_x * near_x + near_z * near_z);
             const level: usize = if (far < 150.0) 0 else if (far < 300.0) 1 else if (far < 600.0) 2 else 3;
             const pick = self.ground_detail[i][level];
@@ -923,7 +924,7 @@ pub const Renderer = struct {
             // four details, for near and far
             for (0..ground_details) |level| {
                 const skip: u16 = @as(u16, 1) << @intCast(level);
-                const cells: u16 = @intCast(@max(side / skip, 1));
+                const cells: u16 = @intCast(maths.max(side / skip, 1));
                 const by: u16 = @intCast(side / cells);
                 self.ground_detail[i][level] = .{ @intCast(k), @as(u32, cells) * cells * 6 };
                 for (0..@as(usize, cells) * cells) |cell| {
@@ -1120,10 +1121,10 @@ pub const Renderer = struct {
         gl.ActiveTexture(c.GL_TEXTURE1);
         gl.BindTexture(c.GL_TEXTURE_2D, self.cur_tex);
         gl.Uniform1i(self.decay_u_cur, 1);
-        gl.Uniform1f(self.decay_u_keep, std.math.clamp(self.keep, 0.0, 0.995));
+        gl.Uniform1f(self.decay_u_keep, maths.clamp(self.keep, 0.0, 0.995));
         gl.Uniform1f(self.decay_u_floor, if (self.half_float) 0.0008 else 1.5 / 255.0);
         gl.Uniform2f(self.decay_u_texel, 1.0 / @as(f32, @floatFromInt(self.half_w)), 1.0 / @as(f32, @floatFromInt(self.half_h)));
-        gl.Uniform1f(self.decay_u_spread, std.math.clamp(self.bloom, 0.0, 1.0));
+        gl.Uniform1f(self.decay_u_spread, maths.clamp(self.bloom, 0.0, 1.0));
         if (!self.without_trail) self.fullScreen(self.fbo[next], self.half_w, self.half_h);
 
         // 3. the screen: the two together, the black shapes again, then what is only lit

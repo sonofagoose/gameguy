@@ -7,6 +7,7 @@
 //! Pure geometry on `form/shape.zig` and `body/solid.zig`: no world in it and no platform.
 //! Only sums every machine agrees on.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const form = @import("../form/shape.zig");
 const solid = @import("solid.zig");
 const V3 = form.V3;
@@ -45,7 +46,7 @@ pub fn distPoint(s: *const solid.Solid, p: V3) f32 {
         .stalk => |st| {
             const d = form.sub(st.b, st.a);
             const l2 = form.dot(d, d);
-            const t = if (l2 > 1e-9) std.math.clamp(form.dot(form.sub(p, st.a), d) / l2, 0.0, 1.0) else 0.0;
+            const t = if (l2 > 1e-9) maths.clamp(form.dot(form.sub(p, st.a), d) / l2, 0.0, 1.0) else 0.0;
             const at = form.between(st.a, st.b, t);
             const r = st.ra + (st.rb - st.ra) * t;
             return form.length(form.sub(p, at)) - r;
@@ -57,7 +58,7 @@ pub fn distPoint(s: *const solid.Solid, p: V3) f32 {
                 if (p[1] > y) return p[1] - y;
                 const bot = y - pl.thick;
                 if (p[1] < bot) return bot - p[1];
-                return -@min(y - p[1], p[1] - bot);
+                return -maths.min(y - p[1], p[1] - bot);
             }
             const q = solid.nearestOnOutline(pl, p[0], p[2]);
             const ox = p[0] - q[0];
@@ -90,15 +91,15 @@ pub fn hitSegment(s: *const solid.Solid, from: V3, to: V3, pad: f32, start_t: f3
         .ball => |bl| {
             const d = form.sub(b, a);
             const l2 = form.dot(d, d);
-            const s_near = if (l2 > 1e-9) std.math.clamp(form.dot(form.sub(bl.at, a), d) / l2, 0.0, 1.0) else 0.0;
+            const s_near = if (l2 > 1e-9) maths.clamp(form.dot(form.sub(bl.at, a), d) / l2, 0.0, 1.0) else 0.0;
             if (form.length(form.sub(form.between(a, b, s_near), bl.at)) >= bl.r + pad) return null;
             hi = s_near;
         },
         .plate => |pl| {
             if (pl.n < 3) return null;
             const bnd = solid.bounds(s);
-            if (@max(a[0], b[0]) + pad < bnd.min_x or @min(a[0], b[0]) - pad > bnd.max_x) return null;
-            if (@max(a[2], b[2]) + pad < bnd.min_z or @min(a[2], b[2]) - pad > bnd.max_z) return null;
+            if (maths.max(a[0], b[0]) + pad < bnd.min_x or maths.min(a[0], b[0]) - pad > bnd.max_x) return null;
+            if (maths.max(a[2], b[2]) + pad < bnd.min_z or maths.min(a[2], b[2]) - pad > bnd.max_z) return null;
             var hit_s: ?f32 = null;
             var prev_s: f32 = 0.0;
             const steps: usize = 8;
@@ -119,7 +120,7 @@ pub fn hitSegment(s: *const solid.Solid, from: V3, to: V3, pad: f32, start_t: f3
                     if (distPoint(s, form.between(a, b, u_plane)) < pad) {
                         if (hit_s == null or u_plane < hit_s.?) {
                             hit_s = u_plane;
-                            prev_s = @max(0.0, u_plane - 1.0 / @as(f32, @floatFromInt(steps)));
+                            prev_s = maths.max(0.0, u_plane - 1.0 / @as(f32, @floatFromInt(steps)));
                         }
                     }
                 }
@@ -148,8 +149,8 @@ pub fn clearEye(solids: []const *const solid.Solid, target: V3, desired: V3, min
     const seg = form.sub(desired, target);
     const len = form.length(seg);
     if (len < 0.05 or solids.len == 0) return .{};
-    const hard_min = @min(min_pull, hard_min_dist / len);
-    const start_t = @min(hum_skip / len, min_pull);
+    const hard_min = maths.min(min_pull, hard_min_dist / len);
+    const start_t = maths.min(hum_skip / len, min_pull);
     var pull: f32 = 1.0;
     var blocked = false;
 
@@ -158,7 +159,7 @@ pub fn clearEye(solids: []const *const solid.Solid, target: V3, desired: V3, min
     for (solids) |s| {
         if (!blocksSight(s)) continue;
         if (hitSegment(s, target, desired, sight_reach, start_t)) |t_hit| {
-            const safe = @max(min_pull, t_hit - extra);
+            const safe = maths.max(min_pull, t_hit - extra);
             if (safe < pull) {
                 pull = safe;
                 blocked = true;
@@ -180,7 +181,7 @@ pub fn clearEye(solids: []const *const solid.Solid, target: V3, desired: V3, min
         blocked = true;
         if (pull <= hard_min) break;
         const nudge = (eye_reach - worst + 0.05) / len;
-        pull = @max(hard_min, pull - nudge);
+        pull = maths.max(hard_min, pull - nudge);
     }
 
     // 3. Then up: if the eye ball is still inside or within `eye_reach` of a low solid (hose,
@@ -198,16 +199,16 @@ pub fn clearEye(solids: []const *const solid.Solid, target: V3, desired: V3, min
             if (solid.top(s, q[0], q[2])) |top_y| {
                 const over = (top_y + eye_reach) - q[1];
                 if (over > 0.0 and over <= max_solid_lift - lift) {
-                    need = @max(need, over);
+                    need = maths.max(need, over);
                     continue;
                 }
             }
             // beside a curved shoulder or plate edge: step up gently within the cap
-            const step_up = @min(eye_reach - d + 0.08, max_solid_lift - lift);
-            if (step_up > 0.0) need = @max(need, step_up);
+            const step_up = maths.min(eye_reach - d + 0.08, max_solid_lift - lift);
+            if (step_up > 0.0) need = maths.max(need, step_up);
         }
         if (need <= 1e-3) break;
-        lift = @min(max_solid_lift, lift + need);
+        lift = maths.min(max_solid_lift, lift + need);
     }
 
     return .{ .pull = pull, .lift = lift, .blocked = blocked };

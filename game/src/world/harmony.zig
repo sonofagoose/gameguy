@@ -282,11 +282,11 @@ pub fn bodyScale(d: music.Day, cur: music.wheel.Cell, elevator: bool) BodyFeel {
         if (dist < 0) {
             // Flatward: progressively lighter (F=-1 .. Db=-5)
             const k: f32 = @floatFromInt(-dist);
-            const pull = std.math.clamp(1.0 - (1.0 - f.lift_pull) * (0.72 + 0.14 * k), 0.32, 1.0);
+            const pull = maths.clamp(1.0 - (1.0 - f.lift_pull) * (0.72 + 0.14 * k), 0.32, 1.0);
             return .{ .lift_pull = pull, .speed_mul = 1.0 + 0.03 * k, .slide_drag = if (cur.ring == .inner) 0.65 else 1.0, .strike_mul = 1.0 };
         } else if (dist > 0) {
             // Sharpward: progressively faster / more pulling (G=+1 .. F#=+6)
-            const k: f32 = @floatFromInt(@min(dist, 5));
+            const k: f32 = @floatFromInt(maths.min(dist, 5));
             const sp = 1.0 + (f.lean_speed - 1.0) * (0.78 + 0.12 * k);
             return .{ .lift_pull = 1.0 + 0.04 * k, .speed_mul = sp, .slide_drag = 1.0, .strike_mul = 1.0 + 0.08 * k };
         }
@@ -301,7 +301,7 @@ pub fn bodyScale(d: music.Day, cur: music.wheel.Cell, elevator: bool) BodyFeel {
         .remembers => .{ .speed_mul = 0.94 }, // Am: small and close
         .aches => .{ .speed_mul = 1.06, .strike_mul = 1.35 }, // Em: hits hard
         .asleep => switch (d.axis(cur)) {
-            .lift => .{ .lift_pull = @min(0.82, f.lift_pull + 0.18) },
+            .lift => .{ .lift_pull = maths.min(0.82, f.lift_pull + 0.18) },
             .lean => .{ .speed_mul = 1.0 + (f.lean_speed - 1.0) * 0.72, .strike_mul = 1.15 },
             .hold => .{},
         },

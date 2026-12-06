@@ -81,7 +81,7 @@ const Stretch = struct {
 
     fn hear(self: *Stretch, buf: []const f32) void {
         const room = self.samples.len - self.n;
-        const take_n = @min(room, buf.len);
+        const take_n = maths.min(room, buf.len);
         @memcpy(self.samples[self.n..][0..take_n], buf[0..take_n]);
         self.n += take_n;
     }
@@ -143,7 +143,7 @@ const Take = struct {
         for (buf) |x| {
             self.sound_print ^= @as(u32, @bitCast(x));
             self.sound_print *%= 0x100000001b3;
-            self.loudest = @max(self.loudest, @abs(x));
+            self.loudest = maths.max(self.loudest, @abs(x));
         }
         if (self.trace) |file| {
             var record: [16]u8 = undefined;
@@ -342,8 +342,8 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     var shortest: f32 = 1e9;
     var bells: u32 = 0;
     for (world.towers[0..world.tower_count]) |tower| {
-        tallest = @max(tallest, tower.tall);
-        shortest = @min(shortest, tower.tall);
+        tallest = maths.max(tallest, tower.tall);
+        shortest = maths.min(shortest, tower.tall);
         bells += tower.count - world_mod.asters.segments;
     }
     const great = world.towers[0];
@@ -370,18 +370,18 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     // the third note: the octave under Hum, which neither voice sings, while both hold; and in
     // a quiet stretch before they met
     const third_hz: f64 = @as(f64, world_mod.garden_hz) * 0.5;
-    const third = tone(hold_heard.samples[0..@min(hold_heard.n, 48000)], third_hz).size;
-    const before = tone(quiet_heard.samples[0..@min(quiet_heard.n, 48000)], third_hz).size;
-    const hum_itself = tone(hold_heard.samples[0..@min(hold_heard.n, 48000)], world_mod.garden_hz).size;
+    const third = tone(hold_heard.samples[0..maths.min(hold_heard.n, 48000)], third_hz).size;
+    const before = tone(quiet_heard.samples[0..maths.min(quiet_heard.n, 48000)], third_hz).size;
+    const hum_itself = tone(hold_heard.samples[0..maths.min(hold_heard.n, 48000)], world_mod.garden_hz).size;
     fact("ears.third_note_db_under_hum", if (third > 0.0 and hum_itself > 0.0) 20.0 * maths.log10(third / hum_itself) else -200.0);
-    fact("ears.third_note_db_over_quiet", if (third > 0.0) 20.0 * maths.log10(third / @max(before, 1e-9)) else -200.0);
+    fact("ears.third_note_db_over_quiet", if (third > 0.0) 20.0 * maths.log10(third / maths.max(before, 1e-9)) else -200.0);
     // the bridge puddle sings Hum's note back: how much louder the note is once the water
     // stands, and how fast the two beat (nought, if the water sings the very note it is sung)
     const c4: f64 = world_mod.garden_hz;
     if (pool_alone.n > 4800 and pool_standing.n > 48000) {
         const alone = tone(pool_alone.samples[0..pool_alone.n], c4).size;
         const both = tone(pool_standing.samples[0..48000], c4).size;
-        fact("ears.pool_adds_db", 20.0 * maths.log10(both / @max(alone, 1e-12)));
+        fact("ears.pool_adds_db", 20.0 * maths.log10(both / maths.max(alone, 1e-12)));
         fact("ears.pool_beats_hz", @abs(pitchNear(pool_standing.samples[0..pool_standing.n], c4) - c4));
         // and anything a little off the note, which would be heard as roughness: the strongest
         // pitch within a semitone either side, below the note itself
@@ -389,9 +389,9 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
         var cents: f64 = -100.0;
         while (cents <= 100.0) : (cents += 10.0) {
             if (@abs(cents) < 15.0) continue;
-            rough = @max(rough, tone(pool_standing.samples[0..48000], c4 * maths.pow(f64, 2.0, cents / 1200.0)).size);
+            rough = maths.max(rough, tone(pool_standing.samples[0..48000], c4 * maths.pow(f64, 2.0, cents / 1200.0)).size);
         }
-        fact("ears.pool_near_note_db", 20.0 * maths.log10(@max(rough, 1e-12) / @max(both, 1e-12)));
+        fact("ears.pool_near_note_db", 20.0 * maths.log10(maths.max(rough, 1e-12) / maths.max(both, 1e-12)));
     } else {
         fact("ears.pool_adds_db", -200.0);
         fact("ears.pool_beats_hz", 99.0);

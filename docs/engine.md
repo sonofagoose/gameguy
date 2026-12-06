@@ -780,6 +780,10 @@ the compiler had worked it out itself for the laptop's build. The game's maths i
 functions (`game/src/maths.zig`), and the whole world is the same on both machines after every step
 (`game/results/whole/`).
 
+Row 9 was measured the same day. The laptop's own `@max` and `@min` break the standard's rule in
+exactly the two cases of the two noughts; the black's keep it. `maths.max`, `maths.min` and
+`maths.clamp` are that rule, written once.
+
 An exact match can be had for the world; for the sound, sample for sample, on the replay path; and
 for everything handed to the graphics chip (buffers, tables, uniforms, the shaders' text). The
 pixels are the driver's: they are compared on the laptop's software path and by reading them back on

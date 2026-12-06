@@ -8,6 +8,7 @@
 //! Only sums every machine agrees on: add, take, times, divide and square root. No world in it and
 //! no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const form = @import("../form/shape.zig");
 const V3 = form.V3;
 
@@ -37,7 +38,7 @@ pub const Body = struct {
     }
 
     fn high(self: Body) V3 {
-        return .{ self.x, self.feet + @max(self.tall - self.reach, self.reach), self.z };
+        return .{ self.x, self.feet + maths.max(self.tall - self.reach, self.reach), self.z };
     }
 
     pub fn head(self: Body) f32 {
@@ -72,19 +73,19 @@ pub fn nearest(p1: V3, q1: V3, p2: V3, q2: V3) Pair {
     const e = form.dot(d2, d2);
     const f = form.dot(d2, r);
     if (a <= tiny and e <= tiny) return .{ .s = 0.0, .t = 0.0 };
-    if (a <= tiny) return .{ .s = 0.0, .t = std.math.clamp(f / e, 0.0, 1.0) };
+    if (a <= tiny) return .{ .s = 0.0, .t = maths.clamp(f / e, 0.0, 1.0) };
     const c = form.dot(d1, r);
-    if (e <= tiny) return .{ .s = std.math.clamp(-c / a, 0.0, 1.0), .t = 0.0 };
+    if (e <= tiny) return .{ .s = maths.clamp(-c / a, 0.0, 1.0), .t = 0.0 };
     const b = form.dot(d1, d2);
     const denom = a * e - b * b;
-    var s: f32 = if (denom > tiny) std.math.clamp((b * f - c * e) / denom, 0.0, 1.0) else 0.0;
+    var s: f32 = if (denom > tiny) maths.clamp((b * f - c * e) / denom, 0.0, 1.0) else 0.0;
     var t = (b * s + f) / e;
     if (t < 0.0) {
         t = 0.0;
-        s = std.math.clamp(-c / a, 0.0, 1.0);
+        s = maths.clamp(-c / a, 0.0, 1.0);
     } else if (t > 1.0) {
         t = 1.0;
-        s = std.math.clamp((b - c) / a, 0.0, 1.0);
+        s = maths.clamp((b - c) / a, 0.0, 1.0);
     }
     return .{ .s = s, .t = t };
 }
@@ -131,7 +132,7 @@ fn alongStalk(s: form.Stalk, x: f32, z: f32) ?Under {
     const dz = s.b[2] - s.a[2];
     const l2 = dx * dx + dz * dz;
     if (l2 < 1e-9) return null;
-    const t = std.math.clamp(((x - s.a[0]) * dx + (z - s.a[2]) * dz) / l2, 0.0, 1.0);
+    const t = maths.clamp(((x - s.a[0]) * dx + (z - s.a[2]) * dz) / l2, 0.0, 1.0);
     const at = form.between(s.a, s.b, t);
     const reach = s.ra + (s.rb - s.ra) * t;
     const ox = x - at[0];
@@ -181,7 +182,7 @@ pub fn nearestOnOutline(p: form.Plate, x: f32, z: f32) V3 {
         const dx = b[0] - a[0];
         const dz = b[2] - a[2];
         const l2 = dx * dx + dz * dz;
-        const t = if (l2 > 1e-9) std.math.clamp(((x - a[0]) * dx + (z - a[2]) * dz) / l2, 0.0, 1.0) else 0.0;
+        const t = if (l2 > 1e-9) maths.clamp(((x - a[0]) * dx + (z - a[2]) * dz) / l2, 0.0, 1.0) else 0.0;
         const q = form.between(a, b, t);
         const ox = x - q[0];
         const oz = z - q[2];
@@ -249,7 +250,7 @@ pub fn floorTo(solid: *const Solid, body: Body, step: f32) bool {
 pub fn steppable(solid: *const Solid, body: Body, step: f32) bool {
     const limit = body.feet + step;
     switch (solid.shape) {
-        .stalk => |s| return !lies(s) and @max(s.a[1], s.b[1]) <= limit,
+        .stalk => |s| return !lies(s) and maths.max(s.a[1], s.b[1]) <= limit,
         .plate => |p| {
             if (p.n < 3) return false;
             for (p.slice()) |c| {
@@ -296,7 +297,7 @@ pub fn meet(solid: *const Solid, body: Body, step: f32, from_x: f32, from_z: f32
                 const mid = p.middle();
                 const mx = body.x - mid[0];
                 const mz = body.z - mid[2];
-                const ml = @max(@sqrt(mx * mx + mz * mz), 1e-4);
+                const ml = maths.max(@sqrt(mx * mx + mz * mz), 1e-4);
                 return .{ .nx = mx / ml, .nz = mz / ml, .by = body.reach };
             }
             return .{ .nx = ox / d, .nz = oz / d, .by = body.reach - d };
@@ -308,17 +309,17 @@ pub fn meet(solid: *const Solid, body: Body, step: f32, from_x: f32, from_z: f32
 pub fn bounds(solid: *const Solid) struct { min_x: f32, max_x: f32, min_z: f32, max_z: f32 } {
     switch (solid.shape) {
         .stalk => |s| {
-            const r = @max(s.ra, s.rb);
-            return .{ .min_x = @min(s.a[0], s.b[0]) - r, .max_x = @max(s.a[0], s.b[0]) + r, .min_z = @min(s.a[2], s.b[2]) - r, .max_z = @max(s.a[2], s.b[2]) + r };
+            const r = maths.max(s.ra, s.rb);
+            return .{ .min_x = maths.min(s.a[0], s.b[0]) - r, .max_x = maths.max(s.a[0], s.b[0]) + r, .min_z = maths.min(s.a[2], s.b[2]) - r, .max_z = maths.max(s.a[2], s.b[2]) + r };
         },
         .ball => |b| return .{ .min_x = b.at[0] - b.r, .max_x = b.at[0] + b.r, .min_z = b.at[2] - b.r, .max_z = b.at[2] + b.r },
         .plate => |p| {
             var out = .{ .min_x = p.corners[0][0], .max_x = p.corners[0][0], .min_z = p.corners[0][2], .max_z = p.corners[0][2] };
             for (p.slice()) |c| {
-                out.min_x = @min(out.min_x, c[0]);
-                out.max_x = @max(out.max_x, c[0]);
-                out.min_z = @min(out.min_z, c[2]);
-                out.max_z = @max(out.max_z, c[2]);
+                out.min_x = maths.min(out.min_x, c[0]);
+                out.max_x = maths.max(out.max_x, c[0]);
+                out.min_z = maths.min(out.min_z, c[2]);
+                out.max_z = maths.max(out.max_z, c[2]);
             }
             return .{ .min_x = out.min_x, .max_x = out.max_x, .min_z = out.min_z, .max_z = out.max_z };
         },

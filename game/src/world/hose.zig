@@ -4,6 +4,7 @@
 //! Catmull-Rom curve through the points, each stretch between two of them cut into the same number
 //! of pieces, and how far along it each piece starts.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const land = @import("land.zig");
 const form = @import("../form/shape.zig");
 
@@ -83,7 +84,7 @@ pub fn nearest(x: f32, z: f32) Near {
         const dz = path[i + 1][1] - az;
         const l2 = dx * dx + dz * dz;
         var t: f32 = 0.0;
-        if (l2 > 0.0) t = std.math.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0.0, 1.0);
+        if (l2 > 0.0) t = maths.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0.0, 1.0);
         const qx = ax + dx * t;
         const qz = az + dz * t;
         const px = x - qx;
@@ -113,10 +114,10 @@ pub fn distance(x: f32, z: f32) f32 {
         const dz = path[i + 1][1] - az;
         const l2 = dx * dx + dz * dz;
         var t: f32 = 0.0;
-        if (l2 > 0.0) t = std.math.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0.0, 1.0);
+        if (l2 > 0.0) t = maths.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0.0, 1.0);
         const px = x - (ax + dx * t);
         const pz = z - (az + dz * t);
-        best = @min(best, px * px + pz * pz);
+        best = maths.min(best, px * px + pz * pz);
     }
     return @sqrt(best);
 }
@@ -137,14 +138,14 @@ const stretch_laps: f32 = reach * 0.12;
 fn heading(i: usize) [2]f32 {
     const dx = path[i + 1][0] - path[i][0];
     const dz = path[i + 1][1] - path[i][1];
-    const l = @max(@sqrt(dx * dx + dz * dz), 1e-6);
+    const l = maths.max(@sqrt(dx * dx + dz * dz), 1e-6);
     return .{ dx / l, dz / l };
 }
 
 /// The hose as shapes, between two of its curve's points: stretches of tube. What stops Hum and
 /// what hides are both made from these.
 pub fn shapes(first: usize, last: usize, sink: *form.Sink) void {
-    const end = @min(last, count - 1);
+    const end = maths.min(last, count - 1);
     var from = first;
     while (from < end) {
         const way = heading(from);
@@ -156,7 +157,7 @@ pub fn shapes(first: usize, last: usize, sink: *form.Sink) void {
         }
         const dx = path[to][0] - path[from][0];
         const dz = path[to][1] - path[from][1];
-        const l = @max(@sqrt(dx * dx + dz * dz), 1e-6);
+        const l = maths.max(@sqrt(dx * dx + dz * dz), 1e-6);
         const lx = dx / l * stretch_laps;
         const lz = dz / l * stretch_laps;
         sink.stalk(.{ path[from][0] - lx, reach, path[from][1] - lz }, .{ path[to][0] + lx, reach, path[to][1] + lz }, reach, reach);

@@ -128,8 +128,9 @@ python3 spec/tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 - **Thumbs.** Nothing may need the right stick and a face button at once. Before calling a control
   done, name the digit that performs each of any two things done together.
 - **The same on every machine.** Never fuse a multiply and an add; maths only through
-  `game/src/maths.zig` (`maths.sin`, never `@sin`: the compiler answers a builtin its own way on one
-  machine and not another, and the build refuses one); a float remainder only by a power of two; the
+  `game/src/maths.zig` (`maths.sin`, never `@sin`; `maths.max`, never `@max`: the compiler answers a
+  builtin its own way on one machine and not another, and the build refuses one); a float remainder
+  only by a power of two; the
   world never reads a clock. Run the same-take test. `game/build.sh laptop` also checks every number
   in the world after every step against `game/results/whole/reference.txt`.
 - **It must sound good.** Consonant by default; roughness brief and going somewhere. Claude can't

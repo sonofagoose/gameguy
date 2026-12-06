@@ -8,6 +8,7 @@
 //! thing in the same call that sends the sound on its way, so the two can't be mistimed: the
 //! light is at the thing at once, and the sound reaches the ears when it has travelled.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const sound = @import("../sound/sound.zig");
 
 /// What is heard of it.
@@ -55,7 +56,7 @@ pub const Cue = struct {
     /// the square root, which is how loudness and brightness are both felt), fading for as long
     /// as it rings.
     pub fn of(s: Sound, shape: Light.Shape) Cue {
-        return .{ .sound = s, .light = .{ .hz = s.hz, .brightness = @sqrt(@max(s.strength, 0.0)), .fades = s.ring, .shape = shape } };
+        return .{ .sound = s, .light = .{ .hz = s.hz, .brightness = @sqrt(maths.max(s.strength, 0.0)), .fades = s.ring, .shape = shape } };
     }
 };
 

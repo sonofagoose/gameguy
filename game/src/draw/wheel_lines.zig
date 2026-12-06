@@ -162,7 +162,7 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
     // In full top-down (52 m / 45 deg -> 21.54 m half-height), scale smoothly to 0.76x (18.24 m)
     // so all 24 cells and labels sit cleanly inside all four edges with zero camera tilt/bob.
     const u = w.orbitNow();
-    const td_t = std.math.clamp((u - 0.5) * 2.0, 0.0, 1.0);
+    const td_t = maths.clamp((u - 0.5) * 2.0, 0.0, 1.0);
     const dial_fold = td_t * td_t * (3.0 - 2.0 * td_t);
     const outer_scale: f32 = 1.0 - 0.24 * dial_fold;
 

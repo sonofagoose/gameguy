@@ -7,6 +7,7 @@
 //!
 //! No world in it and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 /// The five ways the world is touched (docs/engine.md, section 12).
 pub const Touch = enum(u8) {
@@ -46,7 +47,7 @@ pub fn distanceDull(dist_m: f32, carry: f32) f32 {
 
 /// Perceived brightness from acoustic strength (both follow the square root).
 pub fn lightBrightness(strength: f32) f32 {
-    return @sqrt(@max(strength, 0.0));
+    return @sqrt(maths.max(strength, 0.0));
 }
 
 /// Acoustic beat rate (Hz) between two nearby frequencies: shimmer rate on screen matches beats.

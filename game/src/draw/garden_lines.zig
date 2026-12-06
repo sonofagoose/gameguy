@@ -120,7 +120,7 @@ fn buildHose() void {
     const piece = 24;
     var start: usize = 0;
     while (start + 1 < hose.count) : (start += piece) {
-        const end = @min(start + piece, hose.count - 1);
+        const end = maths.min(start + piece, hose.count - 1);
         const mid_i = (start + end) / 2;
         const m = newModel(hose.path[mid_i][0], hose.path[mid_i][1]);
         var i = start;
@@ -129,7 +129,7 @@ fn buildHose() void {
             const q = hose.path[i + 1];
             const tx = q[0] - p[0];
             const tz = q[1] - p[1];
-            const tl = @max(@sqrt(tx * tx + tz * tz), 0.001);
+            const tl = maths.max(@sqrt(tx * tx + tz * tz), 0.001);
             const nx = -tz / tl * rb;
             const nz = tx / tl * rb;
             const top_a = V{ p[0], 2.0 * rb, p[1] };
@@ -149,7 +149,7 @@ fn buildHose() void {
             m.midLine(top_a, top_b, 1.2, col8(green, 0.5));
             m.midLine(.{ p[0] + nx, rb, p[1] + nz }, .{ q[0] + nx, rb, q[1] + nz }, 1.0, col8(green, 0.3));
             if (i % 3 == 0 or i + 1 == end) {
-                const r = @min(i + 3, end);
+                const r = maths.min(i + 3, end);
                 m.farLine(top_a, .{ hose.path[r][0], 2.0 * rb, hose.path[r][1] }, 1.3, col8(green, 0.45));
             }
         }
@@ -324,7 +324,7 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         // Water-surface ripple ring under floating cove/puddle leaves (stays calm on the water)
         if (lf.on_water) {
             m.of(lines.no_note, 0);
-            const rr = @max(lf.len, lf.wide) * 1.05;
+            const rr = maths.max(lf.len, lf.wide) * 1.05;
             for (0..16) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 16.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 16.0);
@@ -340,7 +340,7 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         const m = newModel((st.x0 + st.x1) * 0.5, (st.z0 + st.z1) * 0.5);
         const rdx = st.x1 - st.x0;
         const rdz = st.z1 - st.z0;
-        const rlen = @max(@sqrt(rdx * rdx + rdz * rdz), 0.001);
+        const rlen = maths.max(@sqrt(rdx * rdx + rdz * rdz), 0.001);
         const dir_a = maths.atan2(rdz, rdx);
         for (0..st.count) |i| {
             const b = features.stripBlade(st, i);
@@ -560,11 +560,11 @@ pub fn humLines(w: *const world_mod.World, out: []Inst) usize {
     const beat = 0.5 + 0.5 * maths.sin(2.0 * std.math.pi * t * hz / 256.0);
     const glow = (0.18 + 0.30 * beat) * (1.0 - near.d / reach) * (if (w.hose_open) @as(f32, 1.4) else 1.0);
     var n: usize = 0;
-    var d = @max(0.0, near.along - 80.0);
-    const end = @min(hose.length, near.along + 80.0);
+    var d = maths.max(0.0, near.along - 80.0);
+    const end = maths.min(hose.length, near.along + 80.0);
     while (d < end and n < out.len) : (d += 5.0) {
         const p = hose.at(d);
-        const q = hose.at(@min(d + 5.0, hose.length));
+        const q = hose.at(maths.min(d + 5.0, hose.length));
         const fade = 1.0 - @abs(d - near.along) / 80.0;
         out[n] = .{ .a = .{ p[0], land.hose_bore, p[1] }, .b = .{ q[0], land.hose_bore, q[1] }, .half_width = 1.8, .body = 0.0, .col = col8(hum_green, glow * fade) };
         n += 1;
@@ -582,10 +582,10 @@ pub fn waterLines(w: *const world_mod.World, out: []Inst) usize {
     const knot_along = hose.length - land.hose_knot;
     if (w.water_at == world_mod.never) {
         const front = knot_along + since * world_mod.water_speed;
-        var d = @max(knot_along, front - 60.0);
+        var d = maths.max(knot_along, front - 60.0);
         while (d < front and n < out.len) : (d += 4.0) {
             const p = hose.at(d);
-            const q = hose.at(@min(d + 4.0, front));
+            const q = hose.at(maths.min(d + 4.0, front));
             const bright = 0.35 + 0.6 * (1.0 - (front - d) / 60.0);
             out[n] = .{ .a = .{ p[0], land.hose_bore * 1.05, p[1] }, .b = .{ q[0], land.hose_bore * 1.05, q[1] }, .half_width = 2.0, .body = 0.0, .col = col8(water, bright) };
             n += 1;
@@ -598,7 +598,7 @@ pub fn waterLines(w: *const world_mod.World, out: []Inst) usize {
     var d: f32 = shift;
     while (d < hose.length and n < out.len) : (d += 30.0) {
         const p = hose.at(d);
-        const q = hose.at(@min(d + 5.0, hose.length));
+        const q = hose.at(maths.min(d + 5.0, hose.length));
         out[n] = .{ .a = .{ p[0], land.hose_bore * 1.05, p[1] }, .b = .{ q[0], land.hose_bore * 1.05, q[1] }, .half_width = 1.6, .body = 0.0, .col = col8(water, 0.55) };
         n += 1;
     }
@@ -608,7 +608,7 @@ pub fn waterLines(w: *const world_mod.World, out: []Inst) usize {
     const pz = land.pool[1];
     const ox = px - m[0];
     const oz = pz - m[1];
-    const ol = @max(@sqrt(ox * ox + oz * oz), 0.001);
+    const ol = maths.max(@sqrt(ox * ox + oz * oz), 0.001);
     const inflow = [2]f32{ px - ox / ol * land.pool[2], pz - oz / ol * land.pool[2] };
     for (0..3) |k| {
         const s = @as(f32, @floatFromInt(k)) - 1.0;
@@ -654,14 +654,14 @@ pub fn figureLines(w: *const world_mod.World, out: []Inst) usize {
     const at = world_mod.figure_at;
     const fx = land.pool[0] - at[0];
     const fz = land.pool[1] - at[1];
-    const fl = @max(@sqrt(fx * fx + fz * fz), 0.001);
+    const fl = maths.max(@sqrt(fx * fx + fz * fz), 0.001);
     const u = [2]f32{ fx / fl, fz / fl };
     const r = [2]f32{ -u[1], u[0] };
     // there at once and gone at once, a few steps either way
     const into = w.step - w.figure_from;
     const left = world_mod.figure_for - into;
-    const edge = @min(into, left);
-    const col = col8(figure_blue, @min(1.0, @as(f32, @floatFromInt(edge)) / 6.0));
+    const edge = maths.min(into, left);
+    const col = col8(figure_blue, maths.min(1.0, @as(f32, @floatFromInt(edge)) / 6.0));
     const P = struct {
         fn place(a: [2]f32, uu: [2]f32, rr: [2]f32, fwd: f32, side: f32, up: f32) V {
             return .{ a[0] + uu[0] * fwd + rr[0] * side, up, a[1] + uu[1] * fwd + rr[1] * side };

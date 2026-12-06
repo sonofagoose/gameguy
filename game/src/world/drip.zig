@@ -3,6 +3,7 @@
 //! acts as Hum's traveling companion, and sleeps during peaceful exploration
 //! to prevent metronome auditory fatigue.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 pub const DripMood = enum {
     hanging,
@@ -111,7 +112,7 @@ pub const DripState = struct {
 
         // Wake animation & crown beat-halo decay
         if (self.wake_anim > 0.0) {
-            self.wake_anim = @max(0.0, self.wake_anim - 3.0 * dt);
+            self.wake_anim = maths.max(0.0, self.wake_anim - 3.0 * dt);
             if (self.wake_anim <= 0.0 and self.mood == .waking) {
                 self.mood = .awake;
             }
@@ -123,7 +124,7 @@ pub const DripState = struct {
         if (w.airborne) {
             if (w.hum_vy > 2.0) {
                 // Launch / upward ascent: stretch tall
-                const stretch = @min(1.30, 1.0 + w.hum_vy * 0.015);
+                const stretch = maths.min(1.30, 1.0 + w.hum_vy * 0.015);
                 self.squash_y += (stretch - self.squash_y) * 0.25;
             } else if (w.hum_vy < -2.0) {
                 // Falling: streamline slightly
@@ -142,7 +143,7 @@ pub const DripState = struct {
             const target_y: f32 = if (self.mood == .asleep) 0.48 else 1.08;
             self.squash_y += (target_y - self.squash_y) * 0.18;
         }
-        self.squash_xz = 1.0 / @sqrt(@max(0.1, self.squash_y));
+        self.squash_xz = 1.0 / @sqrt(maths.max(0.1, self.squash_y));
 
         // Inertial tilt from Hum's velocity and turns
         const speed2 = w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz;

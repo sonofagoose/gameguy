@@ -11,6 +11,7 @@
 //! Draws exclusively through existing `songbook.Sketch` and `room.Type`, adding zero GL programs
 //! and zero overhead during normal play (except when the optional 1-line Corner HUD is enabled).
 const std = @import("std");
+const maths = @import("../maths.zig");
 const colour = @import("colour.zig");
 const songbook = @import("songbook.zig");
 const circle_hud = @import("circle_hud.zig");
@@ -243,7 +244,7 @@ pub const State = struct {
     }
 
     pub fn say(self: *State, now_s: f64, msg: []const u8) void {
-        const n = @min(msg.len, self.notice.len);
+        const n = maths.min(msg.len, self.notice.len);
         @memcpy(self.notice[0..n], msg[0..n]);
         self.notice_len = n;
         self.notice_until = now_s + 2.4;
@@ -323,7 +324,7 @@ pub const State = struct {
                     const k = bench_knobs[self.bench_row];
                     const ptr = knobPtr(self.bench_row);
                     if (h_step != 0) {
-                        const next = std.math.clamp(ptr.* + @as(f32, @floatFromInt(h_step)) * k.step, k.min, k.max);
+                        const next = maths.clamp(ptr.* + @as(f32, @floatFromInt(h_step)) * k.step, k.min, k.max);
                         // snap cleanly to exact default when crossing within half a step
                         const def = knobDefault(self.bench_row);
                         ptr.* = if (@abs(next - def) < k.step * 0.35) def else next;
@@ -436,7 +437,7 @@ pub const State = struct {
     pub fn draw(self: *const State, sk: *songbook.Sketch, words: *room.Type, w: *const World, tel: *const Telemetry, now_s: f64) void {
         if (self.tab == .songbook) {
             const whole: f32 = if (songbook.learned(w, self.book_page)) 1.0 else 0.55;
-            songbook.draw(sk, self.book_page, @floatCast(@max(0.0, now_s - self.opened_at)), whole);
+            songbook.draw(sk, self.book_page, @floatCast(maths.max(0.0, now_s - self.opened_at)), whole);
             drawTabBar(sk, words, self.tab);
             sk.flush();
             words.flush();
@@ -536,7 +537,7 @@ fn drawTabBar(sk: *songbook.Sketch, words: *room.Type, active: Tab) void {
 
 fn drawGauge(sk: *songbook.Sketch, x: f32, y: f32, w: f32, h: f32, frac: f32, rgb: [3]f32) void {
     sk.rect(x, y, w, h, bar_bg, 0.95);
-    const fill = std.math.clamp(frac, 0.0, 1.0) * w;
+    const fill = maths.clamp(frac, 0.0, 1.0) * w;
     if (fill > 0.5) sk.rect(x, y, fill, h, rgb, 0.90);
 }
 
@@ -696,7 +697,7 @@ fn drawBench(self: *const State, sk: *songbook.Sketch, words: *room.Type, tel: *
             const frac = (val - k.min) / (k.max - k.min);
             drawGauge(sk, 316.0, y + 9.0, 165.0, 10.0, frac, if (mod) amber else teal);
             // default tick mark on slider
-            const def_x = 316.0 + std.math.clamp((def - k.min) / (k.max - k.min), 0.0, 1.0) * 165.0;
+            const def_x = 316.0 + maths.clamp((def - k.min) / (k.max - k.min), 0.0, 1.0) * 165.0;
             sk.seg(def_x, y + 6.0, def_x, y + 22.0, 1.6, bone, 0.65);
 
             var vbuf: [32]u8 = undefined;
