@@ -1,0 +1,24 @@
+# The Rust build of the game (docs/engine.md, "The language"; ROADMAP.md, steps 0.13 to 0.20).
+# It grows a crate at a time, each proved against the Zig build in game/, which stays the game
+# until Morgan's hands have compared the two. The crates' names are working names.
+[workspace]
+resolver = "3"
+members = ["crates/gg-math", "crates/gg-zig-reference"]
+
+[workspace.package]
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+# The rules of the core, kept by the compiler. A crate that needs to break one says so in its own
+# Cargo.toml and is not part of the core.
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# `as` wraps, pins and drops bits without a word. Conversions go through checked helpers.
+as_conversions = "deny"
+
+# The Zig game is built ReleaseSafe: it stops on an overflow. So does this.
+[profile.release]
+overflow-checks = true

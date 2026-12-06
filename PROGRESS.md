@@ -93,10 +93,21 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **Morgan's, when he has ten minutes with the black:** play the game as it is. That take, of his
   own hands on the reference build, joins the scripted ones as something the Rust build must play
   back to the same world.
-- **Owed next: 0.14,** the maths and the music in Rust. The maths is the fifteen files in
-  `game/src/maths/from_zig` and the rule for min and max, carried across and proved equal over every
-  f32. Known for it already: the arc tangent and arc sine fuse a multiply and an add on purpose, and
-  the power routine asks for the game's own exponential and logarithm.
+- **0.14 is begun (2026-12-06): the first Rust.** A workspace at the repository's root
+  (`Cargo.toml`, `crates/`). `gg-math` has no standard library and forbids `unsafe`; `as` is refused
+  by a lint outside one small file of checked conversions. In it so far: the exponential for an f32,
+  and the scaling by a power of two it ends with, each carried from the Zig branch for branch.
+  `gg-zig-reference` is for tests only: its build script builds the Zig game's functions into a
+  library with the pinned compiler (`game/tools/reference_abi.zig`), so a Rust test can hand the
+  Rust and the Zig the same numbers. Measured on the laptop: the Rust exponential gives the Zig's
+  bits for every one of the 4,294,967,296 f32 there are, and the one the two machines once disagreed
+  on comes out 0x3f5b9ba6. The tests are built for the handheld with the pinned Zig as the linker
+  and run on the black. `game/build.sh test` runs the quick ones with the rest; `game/build.sh
+  rust-proof` runs every f32 and the lints.
+- **Owed next in 0.14:** the rest of the maths the same way (sine, cosine, tangent, the logarithms,
+  the power, the arc tangents and arc sine, each in both widths, and the rule for min and max), then
+  the music. Known for it already: the arc tangent and arc sine fuse a multiply and an add on
+  purpose, and the power routine asks for the game's own exponential and logarithm.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
@@ -165,7 +176,8 @@ the scripted player reaches it.
 | 0.10 | built by another model (2026-11-27); read today in part, not line by line |
 | 0.11, 0.12 | not done |
 | 0.13 | done (2026-12-06), on the laptop and the black: the whole-world mark and its trace, the maths as plain functions, min and max by one rule, the sound's samples and the graphics chip's inputs as tools; tagged `zig-reference` |
-| 0.14 to 0.20 | not begun |
+| 0.14 | begun (2026-12-06): `gg-math` has the f32 exponential, equal to the Zig's for every f32 on the laptop |
+| 0.15 to 0.20 | not begun |
 | 1.1 | done (2026-11-27): his try-out takes were pulled and read |
 | 1.2 | in: the bench has 23 numbers and switches |
 | 1.3 | partly: chord stepping is on in every run, and the switch is still a variable in the code |

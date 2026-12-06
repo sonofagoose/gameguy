@@ -1,0 +1,12 @@
+[package]
+name = "gg-zig-reference"
+description = "The Zig game's own functions, for the Rust build's tests to be compared with. Tests only."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+build = "build.rs"
+links = "ggzig"
+
+# Not part of the core: it calls into the Zig game's library, which is `unsafe` by its nature.
+[lints.rust]
+unsafe_code = "allow"

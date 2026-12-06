@@ -1,0 +1,24 @@
+//! The Zig game's own functions, for the Rust build's tests to be compared with.
+//!
+//! The move to Rust is proved a function at a time: the Rust and the Zig are handed the same
+//! numbers and must hand back the same bits (docs/engine.md, "The language"). This crate is how a
+//! Rust test reaches the Zig. Its build script builds game/tools/reference_abi.zig with the pinned
+//! compiler. It is a dev-dependency only: nothing in the game links it.
+//!
+//! Each function here takes numbers and gives a number back, with no memory shared, so each is
+//! declared safe to call.
+
+unsafe extern "C" {
+    safe fn ggz_exp_f32(x: f32) -> f32;
+    safe fn ggz_ldexp_f32(x: f32, n: i32) -> f32;
+}
+
+/// The Zig game's exponential (game/src/maths.zig, `exp`).
+pub fn exp_f32(x: f32) -> f32 {
+    ggz_exp_f32(x)
+}
+
+/// Zig's own scaling by a power of two (`std.math.scalbn`), which its exponential ends with.
+pub fn ldexp_f32(x: f32, n: i32) -> f32 {
+    ggz_ldexp_f32(x, n)
+}

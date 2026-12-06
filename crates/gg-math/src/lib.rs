@@ -1,0 +1,24 @@
+//! The game's maths: plain functions that give the same bits on every machine.
+//!
+//! Each function here is the Zig game's own (game/src/maths.zig, over the routines in
+//! game/src/maths/from_zig), carried across branch for branch. The test of each is not that it is
+//! close: it is that it gives the Zig's answer in every bit, for every f32 there is
+//! (tests/against_zig.rs; ROADMAP.md, 0.14).
+//!
+//! The crate has no standard library, so it has no clock, no file and no system sine to reach for,
+//! and it forbids `unsafe`. Nothing here fuses a multiply and an add unless the Zig does, and where
+//! the Zig does, this says so.
+//!
+//! Conversions between kinds of number go through `cast`, which stops the program where the
+//! Zig's stop it. `as` is not written anywhere else.
+#![no_std]
+#![forbid(unsafe_code)]
+// The written numbers are the Zig's, digit for digit, so that the two can be read side by side.
+#![allow(clippy::excessive_precision)]
+
+mod cast;
+pub mod exp;
+pub mod ldexp;
+
+pub use exp::exp_f32;
+pub use ldexp::ldexp_f32;
