@@ -10,7 +10,12 @@
 //! that the scripted player met by playing.
 //!
 //!   game/build.sh            builds it for the laptop and the handheld, and runs the laptop's
-//!   build/same-take-x86_64 [minutes]
+//!   build/same-take-x86_64 [minutes] [take to write] [save to write]
+//!       --trace PREFIX          after every step, the mark of the whole world (keep/whole.zig) and
+//!                               the sound's print so far, sixteen bytes a step, into PREFIXdark.trace
+//!                               and PREFIXevening.trace: what a build in another language must match
+//!       --fields RUN:STEP FILE  every number in the world after that step of that run (dark or
+//!                               evening), one to a line with its name: to find where two builds part
 const std = @import("std");
 const rules = @import("rules");
 const world_mod = rules.world;
@@ -90,6 +95,25 @@ var pool_standing: Stretch = undefined;
 var world: world_mod.World = undefined;
 var snd: sound_mod.Sound = undefined;
 
+/// Writes every number of the world to a file, one to a line: its name, its width in bits, its bits.
+const Lister = struct {
+    pub const named = true;
+    file: *anyopaque,
+
+    pub fn leaf(self: *Lister, path: []const u8, bits: u64, wide: u16) void {
+        var buf: [320]u8 = undefined;
+        const text = std.fmt.bufPrint(&buf, "{s} {d} {x}\n", .{ path, wide, bits }) catch return;
+        _ = fwrite(text.ptr, 1, text.len, self.file);
+    }
+};
+
+fn open(prefix: []const u8, name: []const u8) ?*anyopaque {
+    var buf: [512]u8 = undefined;
+    const path = std.fmt.bufPrint(&buf, "{s}{s}\x00", .{ prefix, name }) catch return null;
+    const ended: [*:0]const u8 = @ptrCast(path.ptr);
+    return fopen(ended, "wb");
+}
+
 const Take = struct {
     sound_print: u64 = 0xcbf29ce484222325,
     loudest: f32 = 0.0,
@@ -98,6 +122,13 @@ const Take = struct {
 
     /// The samples of the step just made, for the ears.
     last: [world_mod.samples_per_step]f32 = undefined,
+    /// How many steps this take has made.
+    made: u64 = 0,
+    /// Where the mark of every step goes, when asked for.
+    trace: ?*anyopaque = null,
+    /// The step after which every number is listed, and where to.
+    list_at: u64 = world_mod.never,
+    list_to: ?[*:0]const u8 = null,
 
     fn step(self: *Take, hands: world_mod.Hands) void {
         var cues: [world_mod.max_cues]sound_mod.Cue = undefined;
@@ -113,6 +144,27 @@ const Take = struct {
             self.sound_print *%= 0x100000001b3;
             self.loudest = @max(self.loudest, @abs(x));
         }
+        if (self.trace) |file| {
+            var record: [16]u8 = undefined;
+            std.mem.writeInt(u64, record[0..8], rules.whole.mark(&world), .little);
+            std.mem.writeInt(u64, record[8..16], self.sound_print, .little);
+            _ = fwrite(&record, 1, record.len, file);
+        }
+        if (self.made == self.list_at) {
+            if (self.list_to) |path| {
+                if (fopen(path, "wb")) |file| {
+                    var lister = Lister{ .file = file };
+                    rules.whole.each(&world, &lister);
+                    _ = fclose(file);
+                }
+            }
+        }
+        self.made += 1;
+    }
+
+    fn close(self: *Take) void {
+        if (self.trace) |file| _ = fclose(file);
+        self.trace = null;
     }
 
     fn line(self: *const Take, label: []const u8, number: u64) void {
@@ -143,8 +195,40 @@ fn fact(key: []const u8, value: f64) void {
 }
 
 pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
+    // the plain arguments in their old order, and the switches wherever they stand
+    var plain: [3]?[*:0]u8 = .{ null, null, null };
+    var plain_n: usize = 0;
+    var trace_prefix: ?[]const u8 = null;
+    var list_run: []const u8 = "";
+    var list_step: u64 = world_mod.never;
+    var list_to: ?[*:0]const u8 = null;
+    const args: usize = @intCast(argc);
+    var arg: usize = 1;
+    while (arg < args) : (arg += 1) {
+        const word = std.mem.span(argv[arg]);
+        if (std.mem.eql(u8, word, "--trace") and arg + 1 < args) {
+            trace_prefix = std.mem.span(argv[arg + 1]);
+            arg += 1;
+        } else if (std.mem.eql(u8, word, "--fields") and arg + 2 < args) {
+            const which = std.mem.span(argv[arg + 1]);
+            if (std.mem.indexOfScalar(u8, which, ':')) |colon| {
+                list_run = which[0..colon];
+                list_step = std.fmt.parseInt(u64, which[colon + 1 ..], 10) catch world_mod.never;
+                list_to = argv[arg + 2];
+            }
+            arg += 2;
+        } else if (plain_n < plain.len) {
+            plain[plain_n] = argv[arg];
+            plain_n += 1;
+        }
+    }
+    // nothing from outside the world is left as a run before this one may have set it
+    rules.feel.reset();
+    world_mod.chords_tryout = true;
+    world_mod.tryout = .{};
+
     var minutes: u32 = 10;
-    if (argc > 1) minutes = std.fmt.parseInt(u32, std.mem.span(argv[1]), 10) catch 10;
+    if (plain[0]) |text| minutes = std.fmt.parseInt(u32, std.mem.span(text), 10) catch 10;
     const per_minute: u64 = 60 * world_mod.steps_per_second;
 
     // the dark, from the scripted hands
@@ -152,12 +236,18 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     snd.init();
     var script = rules.script.Script{};
     var dark = Take{};
+    if (trace_prefix) |prefix| dark.trace = open(prefix, "dark.trace");
+    if (std.mem.eql(u8, list_run, "dark")) {
+        dark.list_at = list_step;
+        dark.list_to = list_to;
+    }
     const steps: u64 = @as(u64, minutes) * per_minute;
     var step: u64 = 0;
     while (step < steps) : (step += 1) {
         dark.step(script.hands(step));
         if ((step + 1) % per_minute == 0) dark.line("minute", (step + 1) / per_minute);
     }
+    dark.close();
     witnesses();
 
     // the first evening and the walk to the great aster, by a player that plays by rules
@@ -168,6 +258,11 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     snd.init();
     var bot = rules.walker.Walker{};
     var walk = Take{};
+    if (trace_prefix) |prefix| walk.trace = open(prefix, "evening.trace");
+    if (std.mem.eql(u8, list_run, "evening")) {
+        walk.list_at = list_step;
+        walk.list_to = list_to;
+    }
     var recorder = rules.take.Recorder{ .changes = &walk_changes };
     for (&breaths_heard) |*stretch| stretch.n = 0;
     hold_heard.n = 0;
@@ -195,6 +290,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
         if ((step + 1) % per_minute == 0) walk.line("evening minute", (step + 1) / per_minute);
     }
     walk.line("evening end, minute", step / per_minute + 1);
+    walk.close();
     witnesses();
     const walk_end = world.fingerprint();
 
@@ -222,8 +318,8 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
             same_end = world.fingerprint() == walk_end;
         } else |_| {}
     }
-    if (argc > 3) {
-        if (fopen(argv[3], "wb")) |file| {
+    if (plain[2]) |path| {
+        if (fopen(path, "wb")) |file| {
             _ = fwrite(&middle_save, 1, middle_save.len, file);
             _ = fclose(file);
         }
@@ -233,8 +329,8 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     fact("take.changes", @floatFromInt(recorder.count));
     fact("take.bytes", @floatFromInt(size));
     fact("take.replays_same", if (same_again) 1.0 else 0.0);
-    if (argc > 2) {
-        if (fopen(argv[2], "wb")) |file| {
+    if (plain[1]) |path| {
+        if (fopen(path, "wb")) |file| {
             _ = fwrite(&walk_bytes, 1, size, file);
             _ = fclose(file);
         }

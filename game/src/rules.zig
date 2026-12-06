@@ -11,6 +11,7 @@ pub const pages = @import("world/pages.zig");
 pub const colour = @import("draw/colour.zig");
 pub const take = @import("keep/take.zig");
 pub const save = @import("keep/save.zig");
+pub const whole = @import("keep/whole.zig");
 pub const progress = @import("keep/progress.zig");
 pub const feel = @import("feel.zig");
 
@@ -50,5 +51,6 @@ test {
     _ = colour;
     _ = take;
     _ = save;
+    _ = whole;
     _ = progress;
 }

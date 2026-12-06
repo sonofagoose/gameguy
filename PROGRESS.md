@@ -33,8 +33,21 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **The game is to move from Zig to Rust.** Claude's decision of today under the grant, and his to
   overrule: `docs/engine.md`, "The language", and the road's steps 0.13 to 0.20. The Zig build stays
   the game, unchanged in what it does, until the Rust build matches it by machine and then under his
-  hands. Owed first is 0.13, the judge made exact, in Zig. None of the move is begun: only the
-  decision, its reasons and its steps are written down.
+  hands. Owed first is 0.13, the judge made exact, in Zig.
+- **0.13 is begun (2026-12-06), and its first tool found something.** `game/src/keep/whole.zig`
+  marks every number in the world (120,774 of them, with the bench's table and the try-out's), and
+  `same-take --trace` writes that mark after every step; `--fields` lists every number at one step.
+  241 tests pass, and the 77 same-take lines have not moved. Run on the laptop and on the black: the
+  dark is the same at every one of its 36,000 steps. **The evening is not.** From its first step
+  one number differs by one unit in its last place: `mix.tones[0].decay`, which is an `@exp` in
+  `game/src/law/mix.zig`. The old print never read the mix, so same-take could not see it, and "the
+  same on every machine" was not quite true. What was measured is in
+  `game/results/whole/first-run-2026-12-06.txt`. The cause is not pinned down yet. The suspect is
+  row 6 of the table in `docs/engine.md`, "The language": the compiler working a maths builtin its
+  own way on one machine. Putting all maths through plain functions, which is the next part of
+  0.13, is the cure either way, and the evening's trace matching on both machines is its test.
+- **Still to do in 0.13:** the maths through plain functions; min, max and clamp defined once; the
+  sound's raw samples and the graphics chip's inputs as tools; then the tag.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

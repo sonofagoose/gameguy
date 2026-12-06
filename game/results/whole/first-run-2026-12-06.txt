@@ -1,0 +1,19 @@
+The whole-world mark (game/src/keep/whole.zig), first run, 2026-12-06.
+Build: the commit that added it, on top of f003ce8. same-take 10 --trace.
+The world holds 120,774 numbers (with the bench's table and the try-out's).
+
+sha256 of the traces (16 bytes a step: the world's mark, the sound's print so far):
+381219c150360d982e3c12b78de3bb73998f6f521bece9c412a0dc483ed471ca  laptop dark.trace (36000 steps)
+6ce00d1d482931ccb520007376ced8aa301921b3705ba17e06abc14f42844d2e  laptop evening.trace (50400 steps)
+381219c150360d982e3c12b78de3bb73998f6f521bece9c412a0dc483ed471ca  black dark.trace (36000 steps)
+193fe0f9f0d89d7471f1f42457eb314384e06206e1a1ca9a6c38786d58829b74  black evening.trace (50400 steps)
+
+The dark: the same on the laptop and the black at every one of 36,000 steps.
+The evening: different from its first step. Every number after that step, listed on both
+(same-take 1 --fields evening:0), differs in exactly one:
+
+   laptop: world.mix.tones[0].decay 32 3f5b9ba5
+   black:  world.mix.tones[0].decay 32 3f5b9ba6
+
+It is set in game/src/law/mix.zig by @exp(...). The 77 same-take lines are the same on both
+machines all the same: the old print does not read the mix.
