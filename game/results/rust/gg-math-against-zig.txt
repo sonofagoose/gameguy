@@ -1,0 +1,16 @@
+gg-math (crates/gg-math) against the Zig game's own maths (game/src/maths.zig), bit for bit.
+Each line is one test of crates/gg-math/tests/against_zig.rs that takes every f32 there is:
+4,294,967,296 numbers handed to the Rust and to the Zig, and every answer compared in every bit.
+Run with: game/build.sh rust-proof (the laptop), or the test program sent to a handheld.
+
+2026-12-06, the laptop (x86_64), build 4856e36:
+  exp_f32     every f32 the same
+  sin_f32     every f32 the same
+  cos_f32     every f32 the same
+  tan_f32     every f32 the same
+  log_f32     every f32 the same
+  log2_f32    every f32 the same
+  log10_f32   every f32 the same
+
+2026-12-06, the black (Cortex-A35), build ec71d78:
+  exp_f32     every f32 the same (316 s)
