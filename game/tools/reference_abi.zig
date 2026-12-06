@@ -39,3 +39,15 @@ export fn ggz_ldexp_f64(x: f64, n: i32) f64 {
 export fn ggz_floor_f64(x: f64) f64 {
     return @floor(x);
 }
+
+export fn ggz_log_f32(x: f32) f32 {
+    return maths.log(x);
+}
+
+export fn ggz_log2_f32(x: f32) f32 {
+    return maths.log2(x);
+}
+
+export fn ggz_log10_f32(x: f32) f32 {
+    return maths.log10(x);
+}

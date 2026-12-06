@@ -16,6 +16,9 @@ unsafe extern "C" {
     safe fn ggz_tan_f32(x: f32) -> f32;
     safe fn ggz_ldexp_f64(x: f64, n: i32) -> f64;
     safe fn ggz_floor_f64(x: f64) -> f64;
+    safe fn ggz_log_f32(x: f32) -> f32;
+    safe fn ggz_log2_f32(x: f32) -> f32;
+    safe fn ggz_log10_f32(x: f32) -> f32;
 }
 
 /// The Zig game's exponential (game/src/maths.zig, `exp`).
@@ -51,4 +54,19 @@ pub fn ldexp_f64(x: f64, n: i32) -> f64 {
 /// Zig's `@floor` of a double.
 pub fn floor_f64(x: f64) -> f64 {
     ggz_floor_f64(x)
+}
+
+/// The Zig game's natural logarithm.
+pub fn log_f32(x: f32) -> f32 {
+    ggz_log_f32(x)
+}
+
+/// The Zig game's logarithm to the base two.
+pub fn log2_f32(x: f32) -> f32 {
+    ggz_log2_f32(x)
+}
+
+/// The Zig game's logarithm to the base ten.
+pub fn log10_f32(x: f32) -> f32 {
+    ggz_log10_f32(x)
 }

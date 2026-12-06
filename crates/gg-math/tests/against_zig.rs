@@ -195,3 +195,51 @@ fn the_reduction_table_is_the_zig_file_s() {
     assert_eq!(zig_table.len(), 690);
     assert_eq!(zig_table, rust_table);
 }
+
+fn log_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::log_f32(x).to_bits(), zig::log_f32(x).to_bits())
+}
+
+#[test]
+fn log_f32_a_spread() {
+    assert_eq!(differing("log_f32", spread(), log_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: about a minute"]
+fn log_f32_every_one() {
+    assert_eq!(differing("log_f32", 0..=u32::MAX, log_f32_both), 0);
+}
+
+fn log2_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::log2_f32(x).to_bits(), zig::log2_f32(x).to_bits())
+}
+
+#[test]
+fn log2_f32_a_spread() {
+    assert_eq!(differing("log2_f32", spread(), log2_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: about a minute"]
+fn log2_f32_every_one() {
+    assert_eq!(differing("log2_f32", 0..=u32::MAX, log2_f32_both), 0);
+}
+
+fn log10_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::log10_f32(x).to_bits(), zig::log10_f32(x).to_bits())
+}
+
+#[test]
+fn log10_f32_a_spread() {
+    assert_eq!(differing("log10_f32", spread(), log10_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: about a minute"]
+fn log10_f32_every_one() {
+    assert_eq!(differing("log10_f32", 0..=u32::MAX, log10_f32_both), 0);
+}

@@ -111,12 +111,14 @@ Where the build stands, so a new session can pick it up. Newest first.
   of four million numbers, great angles among them, on the laptop and on the black. The black has
   also confirmed the exponential for every f32 (316 s). Running as this is written: every f32
   through the sine, cosine and tangent, on both machines.
-- **Owed next in 0.14:** the logarithms, the power, the arc tangents and the arc sine for an f32;
-  all of them again for a double; the rule for min and max; then the music. Known for it already:
-  the arc tangent and arc sine fuse a multiply and an add on purpose, and the power routine asks for
-  the game's own exponential and logarithm. One more thing learned: where the Zig makes a
-  not-a-number by taking a number from itself, its sign is the machine's own (the laptop's and the
-  black's differ), so such a number must never reach the world.
+- **The three logarithms for an f32 are in Rust (2026-12-06):** natural, to the base two and to the
+  base ten. Each gives the Zig's bits for every f32 there is, on the laptop.
+- **Owed next in 0.14:** the power, the arc tangents and the arc sine for an f32; all of the maths
+  again for a double; the rule for min and max; then the music. Known for it already: the arc
+  tangent and arc sine fuse a multiply and an add on purpose, and the power routine asks for the
+  game's own exponential and logarithm. One more thing learned: where the Zig makes a not-a-number
+  by taking a number from itself, or by dividing nought by nought, its sign is the machine's own
+  (the laptop's and the black's differ), so such a number must never reach the world.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
