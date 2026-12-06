@@ -124,12 +124,22 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **The power for an f32 is in Rust (2026-12-06),** with the two helpers it needs. It gives the
   Zig's bits for every pair of special numbers and for six million other pairs, on the laptop and on
   the black. Its long run on the laptop, ten thousand million pairs, found no difference.
-- **Owed next in 0.14:** the arc tangents and the arc sine for an f32; all of the maths again for a
-  double; the rule for min and max; then the music. Known for it already: the arc tangent and arc
-  sine fuse a multiply and an add on purpose, and the power routine asks for the game's own
-  exponential and logarithm. One more thing learned: where the Zig makes a not-a-number by taking a
-  number from itself, or by dividing nought by nought, its sign is the machine's own (the laptop's
-  and the black's differ), so such a number must never reach the world.
+- **The question the move rests on first, answered (2026-12-06).** Morgan asked whether all the
+  maths had to be carried before a real decision. It does not: the maths proved the method, and more
+  of it proves the same thing again. What had not been measured was speed. So the overtone bank's
+  bench has a Rust twin (`crates/gg-bench`), and on one core of the black the two are level: 3.8 to
+  3.9 ns for an overtone's sample four abreast in both, about 2,570 overtones in half a buffer in
+  both, with the Rust's four abreast a plain array and no `unsafe`. Every sample is the same in
+  both, on both machines (`game/results/rust/modes-bench-2026-12-06.txt`). From here a maths routine
+  is carried when something being carried calls it, and not before.
+- **Owed next:** the sound engine itself (0.15), which needs only the maths already carried and the
+  rule for min and max, and is the first test of the method on the game's own code. Then, as their
+  callers come: the arc tangents and the arc sine for an f32; all of the maths again for a double;
+  the rule for min and max; then the music. Known for it already: the arc tangent and arc sine fuse
+  a multiply and an add on purpose, and the power routine asks for the game's own exponential and
+  logarithm. One more thing learned: where the Zig makes a not-a-number by taking a number from
+  itself, or by dividing nought by nought, its sign is the machine's own (the laptop's and the
+  black's differ), so such a number must never reach the world.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

@@ -1,0 +1,23 @@
+The overtone bank, Zig against Rust, 2026-12-06.
+
+game/bench/modes.zig (ReleaseFast) and its twin crates/gg-bench/src/bin/modes.rs (release), each
+pinned to one core of the black (Cortex-A35 at 1,200 MHz), two runs of each, 3,000 buffers of 128
+frames timed in each line. The Rust keeps its four abreast in a plain array of four and leaves the
+four-wide instructions to the compiler: no processor instruction is asked for by name, and no
+unsafe.
+
+                               ns for one overtone's sample    fit in half a buffer
+  four abreast, 2,048    Zig   3.88  3.79                      2,531  2,609
+                         Rust  3.83  3.80                      2,567  2,610
+  four abreast, 4,096    Zig   3.98  3.84                      2,387  2,567
+                         Rust  3.88  3.83                      2,496  2,567
+  one at a time, 2,048   Zig   12.18  12.22                    836  835
+                         Rust  11.90  11.92                    854  852
+
+The same speed. And the same sound: the mark of every sample rendered is the same for the Zig and
+the Rust in all nine lines, on the black and on the laptop alike (2,048 four abreast:
+c26c1d2d8bf3afb9; 4,096: a89bc6ea3548e77d; 2,048 one at a time: 78c4023aa4ff1840). The Rust's
+filters are set up with gg-math's power, exponential and cosine.
+
+On the laptop the two are level as well (8,192 four abreast: 9,049 fit for the Zig, 9,139 for the
+Rust).

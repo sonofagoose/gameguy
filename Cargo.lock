@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "gg-bench"
+version = "0.0.0"
+dependencies = [
+ "gg-math",
+]
+
+[[package]]
 name = "gg-math"
 version = "0.0.0"
 dependencies = [

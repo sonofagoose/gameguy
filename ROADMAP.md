@@ -254,12 +254,15 @@ Each step below is done when its comparison passes, and not before._
   world after every step; the sound's raw samples; a hash of everything handed to the graphics chip
   in each frame. Proven when the 77 same-take lines have not moved on the laptop or on the black and
   the tests pass. Then the commit is tagged, and that build is the reference.
-- **0.14 The maths and the music.** `gg-math`: Zig's own sine, cosine, tangent, exponential,
-  logarithms, arc tangent, power and arc sine, carried across in both widths. `gg-music`: the note,
-  the wheel, the day, the change, the pulse. Proven when each one-number f32 function is equal over
-  every one of its 2^32 inputs, on the laptop and on a handheld; the f64 and two-number ones over
-  ten thousand million random inputs and every branch; every written constant bit for bit; and every
-  table the Zig tests check, the 576 changes among them.
+- **0.14 The maths and the music.** (Since 2026-12-06 a routine is carried when something being
+  carried calls it, and the sound of 0.15 goes ahead of the rest: Morgan asked whether all the maths
+  had to come first, and it did not. What is carried and proved so far is in `PROGRESS.md`.)
+  `gg-math`: Zig's own sine, cosine, tangent, exponential, logarithms, arc tangent, power and arc
+  sine, carried across in both widths. `gg-music`: the note, the wheel, the day, the change, the
+  pulse. Proven when each one-number f32 function is equal over every one of its 2^32 inputs, on the
+  laptop and on a handheld; the f64 and two-number ones over ten thousand million random inputs and
+  every branch; every written constant bit for bit; and every table the Zig tests check, the 576
+  changes among them.
 - **0.15 The sound.** `gg-sound`, with its lanes of four written out for NEON and SSE2. Proven when
   the raw samples are equal for both scripted runs, for the cues of the 19 kept takes and for random
   cues, in buffers of 128, of 800 and of odd sizes. Measured on both units against the Zig build's
