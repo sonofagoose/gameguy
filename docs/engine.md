@@ -688,6 +688,127 @@ This is leg 0 of `ROADMAP.md`, where each step is written out.
 10. **The rules file split by the step's order,** and the scene loop made blind to kinds.
 11. **All of it measured on the purple.**
 
+## The language
+
+_Added 2026-12-05 by Claude. Morgan, that day: "I almost wish we would have started this project in
+rust because of my project 'Sonido'... idk it was Claude's suggestion to go with Zig and I kinda
+just let it happen... maybe it's still the best option?" And earlier that day, of another technical
+call: "I just want the most powerful and maintainable and empowering option possible and I do not
+mind how much work it takes from us." What follows is my decision under his grant. It is his to
+overrule, and nothing in it changes what the game he plays does until his hands have compared the
+two builds._
+
+**The decision.** The game moves from Zig to Rust, whole. The Zig build stays the game that is
+played, unchanged in what it does, until the Rust build has matched it by machine at every stage and
+then under his hands.
+
+**How Zig came to be chosen.** The first brainstorm knew Rust was "Morgan's home turf (sonido,
+Two-Top/Bevy)" and set it aside as "maximum control, maximum work" and "a harder one-shot"
+(`r36s-game-brainstorm.md`, section 19). It then chose "Native C (or Zig)" for the cross-build
+(27.5). A week later `DECISIONS.md` gave as the reason that "the cross-build, the headless run and
+the same-take proof exist in it". None of those is a reason now. Work is never a reason, by his
+rule. And Handy, his pocket synth for the same handheld, cross-builds Rust today with this
+repository's own Zig as its linker (`../handy/scripts/zig-cc-aarch64.sh`).
+
+**Why move.**
+
+- **He reads Rust.** The game is the one project of his that he has to ask a model about.
+- **One machine has been written twice.** The game's sound and Sonido's `ModalBank` are both a bank
+  of two-pole resonators, four abreast, down to the same table for a struck bar: 2.756, 5.404,
+  8.933, 13.34 (`game/src/sound/sound.zig`; `../sonido/crates/sonido-synth/src/modal.rs`). Handy's
+  `jack.rs` says it was ported from this game's `jack.zig`. The two launchers pin the same
+  interrupts to the same core. Each picks the screen's mode in its own way.
+- **Sonido is what the lands' great instruments should be made of.** Its three `no_std` crates are
+  62,921 lines with 1,185 tests (counted 2026-12-05): a modal bank, a plucked string, FM,
+  wavetables; plate, spring and feedback reverbs and a pitch-aware modal one; a looper; a limiter.
+  The game's engine has no delay line at all, and part two's Cistern is half a minute of echo.
+  Sonido has no tuning code: this game's `music` module is exactly what it lacks. In Rust each is a
+  crate the other uses.
+- **The rules become the compiler's.** A crate built without the standard library has no clock, no
+  file, no thread and no system sine to call, and no changing global without `unsafe`. Today those
+  rules are kept by habit and by one test. Sonido already lives this way (its ADR-002).
+- **Zig is not yet stable.** The compiler is pinned at 0.17.1, and the game's prints are tied to
+  that one compiler's maths (row 5 below).
+
+**What Rust does not give, and Zig did.**
+
+- **Zig's defaults are the right ones for this game.** Its maths is its own and is linked in. A bad
+  cast or an overflow stops the program. In Rust each of those has to be switched on: the standard
+  library's sine is the system's, `as` wraps, and a release build does not check overflow unless
+  told. Handy's handheld binary takes its sine, its exponential and its power from the unit's C
+  library. So the boundary is set once, in the workspace, and is not left to whoever writes the next
+  file: the core crates are `no_std`; `as` is refused by a lint; overflow checks are on; casts go
+  through checked helpers.
+- **Four numbers abreast** is part of the Zig language. In stable Rust it is NEON and SSE2
+  intrinsics behind one small lane type, giving the same instructions.
+- **No compiler catches wrong music theory.** Nothing the audit of 2026-12-05 found was a compiler's
+  to catch. The tests stay, and every table of theory still gets one that checks every case.
+
+**The judge.** `same-take` runs the world and the sound from scripted hands with no screen and
+prints a mark of each for every minute. Its 77 lines are the same on the laptop and on the black
+(2026-12-05). The move is judged by more than those lines, because of row 1 below.
+
+**What an exact match has to get past.** An independent reviewer read the Zig for this on
+2026-12-05, without being told which way I leaned, and came to the same decision. I checked rows 1,
+3, 5 and 14 in the code myself. The rest, and every line number, are its reading, and each is
+checked again when its stage reaches it.
+
+| | what | where | how it is handled |
+|---|---|---|---|
+| 1 | The world's print is a hash of chosen fields, so equal prints do not prove equal worlds | `world.zig`, `fingerprint` | the gate is every field after every step (by reflection in Zig, by a derive in Rust), and not the print |
+| 2 | The sound's print hashes each sample's bits | `tools/same_take.zig` | already exact; the gate is the raw samples |
+| 3 | A save is the world's own memory, padding and all, keyed by a print of its layout | `keep/save.zig` | a Zig save never opens in Rust, and already dies with any change of layout. Rust writes a save field by field; the gate is "kept at a step, opened, same end" |
+| 4 | A take is written byte by byte, little-endian, in two versions | `keep/take.zig` | exact; all 19 kept takes must open and replay |
+| 5 | The maths is Zig's own, after musl (and `pow` after Go's), and is linked in: neither same-take program asks the system for a maths library | `.tools/zig/lib/compiler_rt/`, `lib/std/math/pow.zig` | against the `libm` crate 0.2.16 the f32 sine, exponential and logarithms match statement for statement; the f64 logarithm and `powf` do not, and `pow` shapes both sticks. So Zig's functions are carried across into one Rust module and tested against the originals |
+| 6 | The compiler rewrites the maths builtins: the laptop's same-take has 51 calls to a joined sine-and-cosine, and it may work a builtin on a constant by a routine of its own | `game/build/same-take-x86_64` | step 0.13: all maths goes through plain functions in Zig first, and the 77 lines must not move |
+| 7 | An expression made only of written numbers is worked at 128 bits and rounded once; Rust would round at each step | `world.zig:375`, `:1528`, `:4684`; `sound.zig:238`, `:547` | each becomes a named constant; a Zig tool prints its bits and Rust asserts them |
+| 8 | An f32 widens to f64 without being asked | `world.zig:489`, `:2749`, `:3109` | written as a cast, on the same operand |
+| 9 | The sign of nought. A clamp is a max of a min, and which nought a max returns is the backend's choice. Zig and Rust carry different LLVMs, the core has 62 clamps, and the prints hash bits | `.tools/zig/lib/std/math.zig:536` | step 0.13: min, max and clamp are defined once, the same on both sides |
+| 10 | A float made a whole number, in 132 places: equal in range; out of range Zig stops and Rust's `as` quietly pins | `world.zig:375`, `:491`, `:2716`; `world/footing.zig` | one checked helper |
+| 11 | Whole numbers: 246 narrowing casts stop where `as` wraps; overflow stops in Zig's safe build; `u4` is used 99 times; one packed byte is read by the shader | `world/ground.zig:9`; `law/react.zig:26` | overflow checks on, checked casts, `as` refused, small types of our own |
+| 12 | Zig's float remainder is not Rust's `rem_euclid` | none in the live core; `draw/songbook.zig:273` | Zig's formula is carried across. For whole numbers `@mod(x, 12)` is `rem_euclid` |
+| 13 | Four abreast | `sound.zig:14`; sums in a fixed order at `:683` and `:734` | lane operations are exact; one lane type over NEON and SSE2 gives the same bits |
+| 14 | State outside the world, in no save, take or print: the bench's table, read on 66 lines of `world.zig`, and the try-out's switches | `feel.zig`; `world.zig:174`, `:187` | the reference resets them at every start. In Rust they are fields of the world. Until then a take recorded with the bench changed does not play back as it was played |
+| 15 | Zig may pass a struct by reference and writes a literal in place; Rust copies | `world.zig:6738` | the dump of every field at every step shows any place where it matters |
+| 16 | The two languages print a float differently | `tools/same_take.zig:119`; `draw/lines.zig:99` | bits are compared, never decimals; the shaders' text is pinned |
+| 17 | Tables written by a script | `tools/score.py` | they are written numbers: the script writes Rust as well |
+| 18 | The world steps on one thread, but the sound's thread starts Hum's own sounds at the edges of buffers | `dark.zig:305` to `:382` | live sound was never a function of the take. This is for measuring and for ears, not for prints |
+
+An exact match can be had for the world; for the sound, sample for sample, on the replay path; and
+for everything handed to the graphics chip (buffers, tables, uniforms, the shaders' text). The
+pixels are the driver's: they are compared on the laptop's software path and by reading them back on
+one unit, and nothing is gated on the panel.
+
+**The crates.** Working names; the game's name is Morgan's. `gg-math`, `gg-music`, `gg-core` (law,
+body, form, place, world, keep, the scripted player) and `gg-sound` are `no_std` with no statics,
+and the core forbids `unsafe`. `gg-draw` draws. `r36s-plat` is the handheld's screen, sound and
+buttons, shared with Handy. Zig stays as the linker for the handhelds' C library, as Handy uses it.
+Its file today: `.tools/zig/zig`, sha256
+`58959f01285c05a74276f09327b551d42ed6006bf325a78dc661a024e314987b`.
+
+**The stages** are steps 0.13 to 0.20 of `ROADMAP.md`. There is no seam in the game he plays. The
+two languages meet only in the tests, where the Zig core is a library the Rust tests call.
+
+**If it cannot be done.** If the maths, the sound or the world cannot be brought to equality for a
+cause that is not in the table, the move stops and Zig stays. Sonido then comes in as a library at
+the queue of cues, where `Cue` is already laid out for C. Step 0.13 is worth having either way.
+
+**Open.**
+
+- **Sonido has never been built for the handheld's Linux, or tested for equal bits on two
+  machines.** Open until step 0.20.
+- **Lines that nothing reaches.** The takes and the scripted player cover the first evening only.
+  Lines of the world that neither they nor random hands reach are carried across unproved, and are
+  listed.
+- **What is known to be wrong is carried across first** (the two timers, the Garden pieces with code
+  of their own), and removed after, so that the reference stays fixed.
+- **The world is large** (about 390 KB, the reviewer's figure). In Rust it is built in place and
+  never passed by value.
+- **Handy builds from files Sonido has not committed** (`arp.rs`, `pluck.rs`, `poly_engine.rs`, and
+  four changed files, since 2026-11-27). They are Morgan's to commit.
+- **The licence.** This repository is public and has none. Sonido is AGPL-3.0 and his alone. His to
+  say.
+
 ## Mine, his, and not yet measured
 
 - **Mine, and decided here:** the note as whole numbers; the standing; reactions as the only way a

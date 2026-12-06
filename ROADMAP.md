@@ -237,6 +237,59 @@ answers by one law._
   the mix; the path from a press to its sound. Each is measured, and the same-take check is run
   again.
 
+### The move to Rust
+
+_Added 2026-12-05. Morgan asked that day whether the game should have been Rust, "because of my
+project 'Sonido'". `docs/engine.md`, "The language", holds the decision, which is Claude's under his
+grant and his to overrule, the reasons, and the table of what an exact match has to get past. The
+Zig build stays the game that is played, unchanged in what it does, until 0.18. No new game work
+goes into Zig after 0.13: the opening and everything after it are built in Rust, once his hands have
+said the two builds are one game. Steps 0.3, 0.11 and 0.12, never done, are done after 0.18 too.
+Each step below is done when its comparison passes, and not before._
+
+- **0.13 The judge, made exact.** In Zig. All maths goes through plain functions, so the reference
+  works out what its source says and the compiler cannot join a sine to a cosine or fold a constant
+  its own way. Min, max and clamp are defined once, with the sign of nought settled. The bench's
+  table and the try-out's switches are set back at every start. Three tools: every field of the
+  world after every step; the sound's raw samples; a hash of everything handed to the graphics chip
+  in each frame. Proven when the 77 same-take lines have not moved on the laptop or on the black and
+  the tests pass. Then the commit is tagged, and that build is the reference.
+- **0.14 The maths and the music.** `gg-math`: Zig's own sine, cosine, tangent, exponential,
+  logarithms, arc tangent, power and arc sine, carried across in both widths. `gg-music`: the note,
+  the wheel, the day, the change, the pulse. Proven when each one-number f32 function is equal over
+  every one of its 2^32 inputs, on the laptop and on a handheld; the f64 and two-number ones over
+  ten thousand million random inputs and every branch; every written constant bit for bit; and every
+  table the Zig tests check, the 576 changes among them.
+- **0.15 The sound.** `gg-sound`, with its lanes of four written out for NEON and SSE2. Proven when
+  the raw samples are equal for both scripted runs, for the cues of the 19 kept takes and for random
+  cues, in buffers of 128, of 800 and of odd sizes. Measured on both units against the Zig build's
+  own figures (`docs/hardware-target.md`: 4.7 ns for an overtone's sample four abreast at 1,008 MHz;
+  the slowest fill of a buffer 0.87 ms). And his ears: a player of its own through the speaker,
+  clean.
+- **0.16 The world.** `gg-core`: law, body, form, place, world, keep and the scripted player. Proven
+  when every field is equal after every step, for both scripted runs, for the 19 kept takes and for
+  random hands; when a world kept at a step and opened again ends the same; and when Rust's
+  same-take prints the 77 lines on the laptop and on both units. The lines that none of those reach
+  are listed.
+- **0.17 The drawing.** `gg-draw`. Proven when a hash of everything handed to the graphics chip is
+  equal for every frame of the scripted evening; when the pixels are equal on the laptop's software
+  path and by reading them back on one unit; and when the line bench on both units is no slower.
+- **0.18 The loop, and his hands.** The whole game in Rust, still on SDL, so that the language is
+  the only thing that has changed. Measured over 900 frames on both units: the work in a frame, the
+  time between frames, late cues, and the time from a press to its sound, none of them worse. Then
+  Morgan plays the two builds without being told which is which, on what his hands have already
+  judged: the opening, letting go on the tick, the camera, the hum's level, the right stick while
+  singing. On his word the Rust build becomes the game, and the Zig source is set aside with its
+  traces kept.
+- **0.19 The handheld's own layer.** `r36s-plat`: the screen through the kernel's own interface with
+  its mode set by its timing, the speaker through ALSA, the buttons from the input devices. No SDL.
+  It is proved first under Handy, and then under the game. A frame every 16.67 ms; the press to its
+  sound again; and how it feels again. (This is experiment 1 of `../r36s-cradle/PLAN.md`.)
+- **0.20 Sonido in.** Ways into its instruments by a pitch in hertz, since its plucked string takes
+  a note number today; its standard-library feature off; a test for every kernel the game uses that
+  a render is bit for bit the same on the laptop and on a handheld. Then each instrument is measured
+  for its cost and heard by him. From here a land's great instrument can be made of Sonido.
+
 ## Leg 1. An evening
 
 _You wake in the dark beside a spigot that has stopped dripping, and its last drop asks for your
@@ -1086,7 +1139,8 @@ Every section of the four documents, and where the road builds it.
 
 ## The next step
 
-What is owed first is in `PROGRESS.md`, under "Now". In short: the opening as Morgan told it (1.41
+What is owed first is in `PROGRESS.md`, under "Now". First the move to Rust, from 0.13. Then, in
+Rust, the game's own work. In short: the opening as Morgan told it (1.41
 to 1.48), in a Garden rebuilt to part four (the hose out and the spigot where Hum wakes; the arch of
 stones, the pot and the two timers out; the three scenes as data on the shared reactions, which is
 0.3 and 0.11 at last), with the pulse (1.10 and 1.11), and then the spigot's water (1.34).

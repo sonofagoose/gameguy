@@ -30,7 +30,12 @@ Where the build stands, so a new session can pick it up. Newest first.
   step 2.58 ms, the pools' lines 2.05 ms) and then about 24,000 lines to draw. (An earlier version
   of this entry, in commit `5f561ba`, said the switch to 60 did not take. That was wrong: the
   kernel's state had been read before the game had switched.)
-- **Owed next, in order:**
+- **The game is to move from Zig to Rust.** Claude's decision of today under the grant, and his to
+  overrule: `docs/engine.md`, "The language", and the road's steps 0.13 to 0.20. The Zig build stays
+  the game, unchanged in what it does, until the Rust build matches it by machine and then under his
+  hands. Owed first is 0.13, the judge made exact, in Zig. None of the move is begun: only the
+  decision, its reasons and its steps are written down.
+- **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
      the four it lists near 60.
