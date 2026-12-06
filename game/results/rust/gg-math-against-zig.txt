@@ -13,7 +13,10 @@ Run with: game/build.sh rust-proof (the laptop), or the test program sent to a h
   log10_f32   every f32 the same
   sqrt_f32    every f32 the same (the processor's own instruction on both sides; build after 2ee4846)
   trunc_f32   every f32 the same
-  pow_f32     1,600 pairs of special numbers and six million other pairs the same (build 2aec021)
+  pow_f32     1,600 pairs of special numbers and ten thousand million other pairs the same
+              (1,521 s; build 2aec021). The pairs are of three kinds in equal number: any two
+              patterns at all; a base up to 16 with a power between -16 and 16; and a base below
+              nought with a whole power.
 
 2026-12-06, the black (Cortex-A35):
   exp_f32     every f32 the same (316 s; build ec71d78)

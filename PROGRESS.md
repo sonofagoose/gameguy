@@ -123,8 +123,7 @@ Where the build stands, so a new session can pick it up. Newest first.
   Rust now does too.
 - **The power for an f32 is in Rust (2026-12-06),** with the two helpers it needs. It gives the
   Zig's bits for every pair of special numbers and for six million other pairs, on the laptop and on
-  the black. Its
-  long run, ten thousand million pairs, was started when this was written.
+  the black. Its long run on the laptop, ten thousand million pairs, found no difference.
 - **Owed next in 0.14:** the arc tangents and the arc sine for an f32; all of the maths again for a
   double; the rule for min and max; then the music. Known for it already: the arc tangent and arc
   sine fuse a multiply and an add on purpose, and the power routine asks for the game's own
