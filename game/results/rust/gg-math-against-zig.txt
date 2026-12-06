@@ -13,9 +13,16 @@ Run with: game/build.sh rust-proof (the laptop), or the test program sent to a h
   log10_f32   every f32 the same
   sqrt_f32    every f32 the same (the processor's own instruction on both sides; build after 2ee4846)
   trunc_f32   every f32 the same
+  pow_f32     1,600 pairs of special numbers and six million other pairs the same (build 2aec021)
 
 2026-12-06, the black (Cortex-A35):
   exp_f32     every f32 the same (316 s; build ec71d78)
   sin_f32     every f32 the same
   cos_f32     every f32 the same
   tan_f32     every f32 the same (the three together, 2,712 s; build 7c19f4b)
+  log_f32     every f32 the same
+  log2_f32    every f32 the same
+  log10_f32   every f32 the same (the three together, 533 s; build 2ee4846)
+  sqrt_f32    every f32 the same
+  trunc_f32   every f32 the same (the two together, 128 s; build 2aec021)
+  pow_f32     1,600 pairs of special numbers and six million other pairs the same (build 2aec021)

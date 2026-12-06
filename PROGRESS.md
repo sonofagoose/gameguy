@@ -113,15 +113,17 @@ Where the build stands, so a new session can pick it up. Newest first.
   each of the three, with no difference (`game/results/rust/gg-math-against-zig.txt`); and so has
   the black.
 - **The three logarithms for an f32 are in Rust (2026-12-06):** natural, to the base two and to the
-  base ten. Each gives the Zig's bits for every f32 there is, on the laptop.
+  base ten. Each gives the Zig's bits for every f32 there is, on the laptop and on the black.
 - **A square root and a truncation (2026-12-06).** Rust will not let a processor's instruction be
   called without `unsafe`, so the square root lives in its own small crate, `gg-sqrt`: the one place
   the core says `unsafe`, twice, each with its reason. `gg-math` hands it on and still forbids
-  `unsafe` itself. Both give the Zig's bits for every f32 on the laptop. The tests caught one thing
+  `unsafe` itself. Both give the Zig's bits for every f32 on the laptop and on the black. The tests
+  caught one thing
   on the way: the processor hands a signalling not-a-number back quiet from its rounding, and the
   Rust now does too.
 - **The power for an f32 is in Rust (2026-12-06),** with the two helpers it needs. It gives the
-  Zig's bits for every pair of special numbers and for six million other pairs on the laptop. Its
+  Zig's bits for every pair of special numbers and for six million other pairs, on the laptop and on
+  the black. Its
   long run, ten thousand million pairs, was started when this was written.
 - **Owed next in 0.14:** the arc tangents and the arc sine for an f32; all of the maths again for a
   double; the rule for min and max; then the music. Known for it already: the arc tangent and arc
