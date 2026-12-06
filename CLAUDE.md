@@ -25,8 +25,12 @@ that grant.
 - **Morgan decides what the game is.** His word in a session outranks every file, including one
   Claude wrote under the grant.
 - **His own layer is never decided for him:** the name of the game; who the vine is, who sat on the
-  pool's edge and in the chair; who first sings the third with Hum; the odd and even passage. JJ's
-  idea, a secret in each place, is JJ's.
+  pool's edge and in the chair; who first sings the third with Hum; the odd and even passage; every
+  word Drip says. JJ's idea, a secret in each place, is JJ's.
+- **The opening is his, and it was nearly lost.** He told it to another model on 2026-11-27 and no
+  file here held it until 2026-12-05. His words are in `material/the-opening.md`, and the direction
+  follows them beat by beat in `the-pulse.md`, "The opening, as Morgan told it". Never retell it
+  from memory or shorter than he did: read the file.
 - **Building a thing does not make it tested.** Each part has a table, "What is sure, and what is
   still a bet". A thing counts as tested when his hands or ears have said so, and his words are
   quoted where they land.

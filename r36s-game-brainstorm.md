@@ -4,6 +4,8 @@
 > favourite games, his poem (Appendix A), noodles, wasatch and the hardware investigation are
 > material and stand. Its Part 0, the protocol for Fable sessions (an interview, a decided
 > `SPEC.md`, a build in stages), is history. What the game is: `design/the-game.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 **Status of this entire document: BRAINSTORM. Nothing in here is invariant,
 decided, promised, or final.**

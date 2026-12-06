@@ -35,9 +35,10 @@ Nothing in the world keeps time at you. Drip sleeps while things are simple. Whe
 home, or something near you pulls against it, Drip wakes and ticks what that thing is against the
 day, so the harder a moment is to resolve, the busier Drip is.
 
-The Garden has a spigot on a rise, and it is off. Nobody says why. Bringing its water back is the
-first evening, and it is done by keeping time. The water brings the third with it. Then it runs
-down, and under the Garden you find the third's other face.
+The game begins at a spigot that is off. Drops fall from it in the dark, in time, and stop when Hum
+reaches it. The last one hangs there, and that is Drip. Nobody says why the water is off. Bringing
+it back is the first evening, and it is done by keeping time. The water brings the third with it.
+Then it runs down, and under the Garden you find the third's other face.
 
 Every land is like that: one idea, one great instrument made of the land's own stuff, one phrase the
 land keeps starting and can't finish, and a river that runs when you finish it.
@@ -207,6 +208,118 @@ the 4/4 of whatever tempo is going on."
 - **Keeping the same place deepens it.** That is the rut, as part two has it, and it is the next
   section's water.
 
+## The opening, as Morgan told it
+
+_Added later on 2026-12-05, when Morgan asked whether this had been lost. It had been. He told it to
+another model on 2026-11-27, no file here held it, and this part had two lines of it, written "at
+second hand" and wrong in two places. His words are in `material/the-opening.md`, whole and
+unedited. This section follows them beat by beat. The scene is his. What is marked as mine is
+staging, and every piece of it is a bet until he has played it._
+
+**What he told.**
+
+1. "at first nothing - black screen, then Hum awakens. we are in the view from above looking down on
+   a world that is percieved as top-down 2D and we see just Hum."
+2. "and then a drip enters from the top of the screen and splashes halfway between hum and the top
+   of the screen. then another, and another (telling the story that something **WAS** flowing). this
+   is the introduction to the "metronome"/rhythm, the introduction to the sound and function of
+   Drip."
+3. "Hum walks up toward the commotion and comes across what looks like (from the top-down viewpoint
+   of the player at this time) the image/outline of a hose spigot sticking up and out of the ground
+   (I'm thinking the cool kind), curving back down toward the earth, dripping out the
+   drops/metronome".
+4. "and right as he stops, so does the dripping - finally, Drip (the last of his kind now) is just
+   barely hanging on to the faucet (this all framed and "camera'd" tastefully, still in
+   top-down/sneaky-2D view)".
+5. "as the camera get's a little more framed on Drip and Drip's dialogue/actions begin, a cute
+   little beat at the same tempo as the initial dripping is snuck in as a bit of a "Drip theme
+   song"".
+6. Drip "introduces himself in a quirky and "don't you know me?" - type way, "and who are you?"".
+   And, about a week later: "drip speaks with captions."
+7. "then the player is prompted to press R1, they do and it's beautiful. after it rings and is
+   appreciated, Drip says "Er, hum? what's that?"
+8. "Drip becomes visually indicative of his theme song's tempo and the "metronome"/Drip pulses a bit
+   with it and the player is soft-prompted to press R1 in time with the beats (at least 1/4 notes)".
+9. "once they nail a whole bar's beats maybe it feels at this point like prompting an R2 manuever in
+   timing might almost be "deserved"/"charged-up-by-the-successfully-timed R1's"/more
+   meaningful/impactful/cohesive? not even sure i like it until we fully explore how cool the
+   "pocket" and rhythm can be in this game."
+10. "and boom - alignment/harmony/beautiful succes and then the "Oh, you're in."/cinematic 3D reveal
+    moment..."
+
+**What he said round it.**
+
+- Why the drops must be seen (2026-11-21, when the pipe was still a hose): "we need to make sure
+  that the cinematic scene actually makes sense and gets the point across to the player that Drip is
+  really a drop from this hose and that's the whole reason we gain the ability to "keep time"/have a
+  metronome/downbeat at all."
+- What Drip does next: "then our little Drip friend (after teaching us those early basics), decides
+  to hop up and take a ride on Hum's head (basically becoming his hat/cap - this can be the
+  equivilant of Tael the fairy from Zelda)".
+- How it is shot: "I want the game to open how GameguyPage opens, I want R1 and R2 to be introduced
+  the way that GameguyPage introduces them... look at how GameguyPage manages to do things in a very
+  "Cinema"-way".
+- What the two buttons are: "R1 is observation/passive but beautiful and "breathes" with the world
+  and R2 is more like actually singing/chanting/spending breathe/HUMMING".
+- How Hum looks: "his visual behaviour should always breath with his sonic behavior cause they
+  should be the same thing!"
+- The pipe (2026-12-05): "maybe just a slightly raised spigot instead of a hose? and the reason it's
+  off is left unsaid but still it's a goal to turn it on by mastering rhythm".
+- And aloud, the same day, of Drip: "he introduces himself and he like wants help".
+
+**How it stands in this part.** Mine, under his grant, and his to change.
+
+- **The pipe is where the game begins.** Hum wakes a little way down the page from it. The build has
+  had this spigot all along, at the head of the hose on the Garden's highest ground: ten metres of
+  brass with a riser, a handle and "a spout bent down" (`game/src/world/spigot.zig`). Hum is one
+  metre tall. At his size a slightly raised garden spigot is a tower. It moves to where he wakes,
+  the hose goes, and the Garden is laid out again around it. An earlier version of this part left it
+  "on a rise where it can be seen from across the Garden" and made reaching it a run. That was
+  wrong: his telling starts here.
+- **The page already draws his picture.** On the page the world is seen from straight above, and
+  everything that could stand lies flat and points up the page, "the way a flower lies in a book"
+  (`toys/page/src/cam.zig`; the game's hinge is the same). So the pipe lies there in profile with
+  its curve plain to see, and a drop's fall is a line down the page from its mouth. That is why it
+  reads as a flat game, and why sneaky is the right word: nothing in the picture is false, and all
+  of it stands up the moment the page does. Only Hum is lit.
+- **The frame is close.** Today's page shows about 98 m of ground from top to bottom (the eye 105 m
+  up, 50 degrees), and Hum is a few pixels in it. At about a quarter of that, ten metres of pipe
+  laid up the page puts its mouth at the top edge, so a drop comes in from the top and lands partway
+  down to Hum, as he saw it. The quarter is my estimate and a number for the bench. The build's page
+  already comes closer than that when Hum stands beside Drip.
+- **The drops keep the day's pulse.** One to a beat: 61.32 a minute by this part's sum, with 72
+  beside it on the bench. Each is a spark coming down the page and a ring where it lands, and each
+  has its sound. They are the first time kept in the game, before anything is pressed. An earlier
+  version of this part had them slow down. They do not. They keep time until Hum stops beside the
+  pipe, and then the one that is due swells at the lip and does not fall.
+- **Drip's theme is that same pulse.** As the frame closes on the drop, a small beat comes in under
+  it at the tempo the drops had, and Drip moves with it. Drip is awake here because he is meeting
+  someone. Once he rides on Hum's head he sleeps while things are simple, as "Drip" above has it.
+- **Drip speaks in captions, one line at a time, and his lines are Morgan's.** He has given four: a
+  hello in a "don't you know me?" way, "and who are you?", "Er, hum? what's that?" and "Oh, you're
+  in." Nothing else is written for Drip here. If the third of those is where Hum gets his name, that
+  is Morgan's to say.
+- **R1 first.** The call is the first thing the hands do. It is asked for the way the page toy asks:
+  one soft line, shown only while it is needed. It rings out from Hum and lights the pipe and the
+  ground.
+- **A bar of calls.** Then four calls on four beats in a row. A call off the beat still rings, as
+  everything in this part does, and it does not count. Nobody is told they missed. How near a beat a
+  call must fall is a number for the bench.
+- **Then the hum.** The bar is what earns R2: Hum holds his note with Drip and lets go on a tick.
+  This is the lock the game has had since the page toy, and his hands said yes to it. His own doubt
+  about earning it this way stands until he has played it.
+- **"Oh, you're in."** The page stands up into the place. The pipe rises over Hum, the asters turn
+  out to be as tall as cathedrals, and Drip lets go at last and lands on Hum's head.
+- **Drip asks for help.** In what words is Morgan's. What it sets going is the first evening, below:
+  the pipe is shut, nobody says why, and keeping time is what brings its water back. The evening
+  ends where it began.
+
+**What the build has of this.** Read in the code on 2026-12-05, and not run that day
+(`game/src/world/world.zig`, `initEvening`; `game/src/dark.zig`). It has the dark page, the lean-in
+beside Drip, the hold, the drop landing on Hum's head, the page standing up, and one line of words.
+It does not have the drops that fall, the pipe at the start, the stop, the theme, captions, or the
+bar of calls. The road has them as steps 1.41 to 1.48.
+
 ## The Garden, told again
 
 Morgan: "I almost think maybe just a slightly raised spigot instead of a hose? and the reason it's
@@ -214,12 +327,10 @@ off is left unsaid but still it's a goal to turn it on by mastering rhythm".
 
 Yes. The hose and its knot go. The Garden's great instrument is the spigot.
 
-- **It stands on a rise where it can be seen from across the Garden.** It is a standing pipe, shut.
-  Nothing says why.
-- **His opening leads to it.** As he described it to an earlier session, and I have it only at
-  second hand: drops fall in the dark in time, slow, and stop, and the last one hangs without
-  falling. That drop is Drip. So the Garden's own phrase is a bar that never reached its one. The
-  whole place has been waiting on a downbeat.
+- **It is where the game began.** A standing pipe, shut. Nothing says why. The evening's work is
+  done at the place Hum woke.
+- **The Garden's own phrase is a bar that never reached its one.** The drops kept time and stopped,
+  and the last of them, Drip, never fell. The whole place has been waiting on a downbeat.
 - **A shut pipe is a real instrument.** A pipe closed at one end sounds only its odd overtones: the
   first, the third and the fifth. Blown harder it jumps from one to the next. Those three are a
   root, the fifth above its octave, and the pure third above two octaves. They are exactly what
@@ -346,8 +457,8 @@ One thing in the hands had changed before this part was written, and it stays.
 
 In parts one to three, each marked where it stands:
 
-- `the-game.md`, "The first hour": steps 6 and 7. The well is not by a stopped hose; the third
-  comes with the water; the knots open nothing.
+- `the-game.md`, "The first hour": step 1 is the opening as he told it. Steps 6 and 7: the well is
+  not by a stopped hose; the third comes with the water; the knots open nothing.
 - `the-game.md`, "The lake, the ice and the rivers": the Garden's river is stopped at the spigot.
 - `the-game.md`, "What grows": the third is found in the pipe, and its other face under the Garden.
 - `the-game.md`, "The hands": the triggers go cell to cell again, as it first said.
@@ -363,7 +474,10 @@ In the build, as it stood on 2026-12-05:
   crossing. It leaves the crossing. The wonder is still true and can come back at its own size.
 - **The arch of stones, the bridge that shuts for six seconds and the perch that rises for eight**
   go. A thing in this world answers the chord that is under it now. It does not answer a timer.
-- **The hose** leaves the Garden's score. The spigot moves to a rise.
+- **The hose** leaves the Garden's score. The spigot moves to where Hum wakes, and the Garden is
+  laid out again around it.
+- **The opening** gains what he told and the build lacks: the drops that fall, the pipe at the
+  start, the stop, Drip's theme, captions, and the bar of calls.
 - **A new game begins in open fifths.**
 - **What stays from that work:** the leaf on the puddle, the run, the high landing, firm and soft
   footing, the fork as a tune, both candidates for Hum's body in the dark cells, Drip sent with the
@@ -377,6 +491,9 @@ In the build, as it stood on 2026-12-05:
 | 61.32 is a good pulse for the Garden | his hands liked 72 and 90; 91.98 is the lean's | both anchors on the bench |
 | Drip's busyness reads as how far from home you are | nothing | the same, with the six chords |
 | a release that always rings, coloured by where it falls, is better than windows | his own sentence asks for it | the two side by side |
+| the opening as he told it plays as well as it reads | the older opening is tested (the dark, the call, Drip, the hold, "Oh. You're in.", the page standing up); what he added on 2026-11-27 is not built | his hands on steps 1.41 to 1.48 |
+| a bar of calls in time makes the hum feel earned | his own doubt: "not even sure i like it until we fully explore how cool the 'pocket' and rhythm can be" | the opening with the bar and without it, on the bench |
+| the page framed close, with the pipe lying up it, reads as a flat game | the page itself is tested as a look; this framing is not | his eyes on step 1.41 |
 | working a pipe with lift and home, in time, is a good first goal | the gesture that ends it is tested: letting go on the tick "felt like landing" | the spigot as a try-out |
 | the third arriving with the water is the right first event | open fifths: "ANCIENT AND STRONG YES" | his ears, at the spigot |
 | the cave's pools showing yesterday is worth going down for | nothing | the first evening's take played back under the Garden |
@@ -386,8 +503,9 @@ In the build, as it stood on 2026-12-05:
 
 - **Morgan's:** the spigot in place of the hose, raised, off for a reason nobody gives, and opened
   by mastering rhythm; Drip answering how dissonant or complex a moment is; a concept for each
-  land; a great instrument that decides a land's sounds and what it opens; the river of time; his
-  opening. And, as always: the name of the game; who the vine is, who sat on the pool's edge and in
+  land; a great instrument that decides a land's sounds and what it opens; the river of time; the
+  opening, whole, as he told it (`material/the-opening.md`), and every word Drip says. And, as
+  always: the name of the game; who the vine is, who sat on the pool's edge and in
   the chair; who first sings the third with Hum; the odd and even passage.
 - **JJ's:** a secret melody or progression in each place that opens something when you find how to
   sound it.
@@ -395,7 +513,8 @@ In the build, as it stood on 2026-12-05:
   down, and every number that follows from it; Drip ticking a thing's pulse against the day's; the
   release that always rings; the pipe worked by the chords, and its ladder; the groove as the
   channel; the third's two faces; the pools that keep yesterday; the land's unfinished phrase as
-  JJ's secret; what leaves the build.
+  JJ's secret; what leaves the build; and the staging of the opening where he left it open (the
+  frame, the drops on the day's pulse, how the bar is counted).
 
 ## The arithmetic
 

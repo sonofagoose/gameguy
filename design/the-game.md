@@ -50,10 +50,21 @@ In this design harmony is in every press. Tuning is a story and five places (see
 
 ## The first hour, as played
 
-1. **Black, and a drop.** A drop falls. Another. You hum, you call, and something calls back. You
-   breathe with it four times and a third note comes in under you both. "Oh. You're in." The flat
-   page stands up into a garden of asters as tall as cathedrals, and Drip is on your head. _This is
-   in the game today, and Morgan's hands said yes to it._
+1. **Black, and a drop.** Hum wakes alone in the dark, seen from above, on what looks like a flat
+   page. A drop comes down from the top of the screen and lands partway to him. Another. Another, in
+   time. He walks up toward them and finds a spigot standing out of the ground and curving back
+   down, and as he stops beside it the drops stop. One is left hanging at its lip. That is Drip.
+   Drip says hello as if you should know him, and asks who you are. You call, and it is beautiful.
+   You call on his beat, four times running, and then you hum with him and let go on his tick, and a
+   third note comes in under you both. "Oh. You're in." The flat page stands up into a garden of
+   asters as tall as cathedrals, the spigot stands over you, and Drip lets go and lands on your
+   head. He wants your help. _(Rewritten 2026-12-05 to the opening as Morgan told it on 2026-11-27:
+   `the-pulse.md`, "The opening, as Morgan told it", with his words in `material/the-opening.md`. In
+   the game today, and tested by his hands: the dark page, the call, Drip, humming together, "Oh.
+   You're in.", the page standing up, Drip on your head. Not built yet: the falling drops, the
+   spigot at the start, Drip's words, the four calls. Until this date the step read: "A drop falls.
+   Another. You hum, you call, and something calls back. You breathe with it four times and a third
+   note comes in under you both.")_
 2. **The first chord.** Drip hops ahead to a puddle. Out on the water is a leaf, teal, sitting low.
    Drip leans left. You squeeze L1. The whole garden takes a breath upward: the music opens,
    everything teal and green brightens, the leaf rises off the water, and Hum is suddenly light. You
@@ -68,18 +79,23 @@ In this design harmony is in every press. Tuning is a story and five places (see
    lift to leap, home to land. Each answers the instant you ask, and each one you land on Drip's
    tick rings fuller and carries you further. It sounds like a song because it is one, and you are
    choosing the order.
-6. **Underneath.** By the stopped hose a well goes down. Under the garden it is dark, the roots of
-   the asters hang like pillars, and you see by calling. Someone is singing down there, a note you
-   have never heard in your own voice. When you fall in with them you find it there, your three
-   plain chords turn warm, and three more wake under them. (Changed in part four. There is no hose:
-   the Garden's spigot stands on a rise, shut, and the well is where its water runs down. The third
-   comes with that water, at the spigot, and under the Garden you find its other face: Hum's own
-   note is the third there.)
-7. **Dusk.** The knots come out. Each is two things pulling against each other with nothing under
-   them. You put the right chord under one, ring it until it leans, hold your breath and let go on
-   the one, and it comes home. The hose opens and water runs to the pool, and over its lip, and down
-   a dry channel toward the lake. (Changed in part four. The knots open nothing. They pull at the
-   pulse while you work the spigot with lift and home, in time, and that is what brings the water.)
+6. **Underneath.** Where the spigot's water runs down, a well goes under the Garden. It is dark
+   there, the roots of the asters hang like pillars, and you see by calling. The ground sounds A and
+   E, and your own note, which never moved, is the third between them: the place is minor because
+   you are in it. Three more chords wake under your first three. If someone is singing down there,
+   who it is belongs to Morgan. This is the second evening, because the water has to run first.
+   _(Rewritten 2026-12-05 to part four: `the-pulse.md`, "The third has two faces". Until then the
+   well was "by the stopped hose", and the third was found down here, from someone singing "a note
+   you have never heard in your own voice".)_
+7. **Dusk.** You are back at the spigot where you woke. You work it with lift and home, in time, and
+   each stroke kept in time holds what the last one raised. The knots come out, each of them two
+   things pulling against each other with nothing under them, and each pulls at your pulse. You put
+   the right chord under one, ring it until it leans, hold your breath and let go on the one, and it
+   comes home and falls in with you. The last stroke at the spigot is that same gesture. The pipe
+   sounds a note you have never had, your chords turn warm, and water runs to the pool, and over its
+   lip, and down a dry channel toward the lake. _(Rewritten 2026-12-05 to part four: `the-pulse.md`,
+   "The Garden, told again". Until then the knots opened a hose: "The hose opens and water runs to
+   the pool".)_
 8. **Night.** You lie down in the running water. The river carries you, and the day comes back as a
    short song made of what you played. You wake on an island in the middle of a low lake, with
    twelve posts round its shore and one of them lit.
@@ -161,8 +177,8 @@ Every land and every cave has these three days. On the other nine it sleeps.
 ### The lake, the ice and the rivers
 
 - **The lake is low because the rivers don't reach it.** Each land's river is stopped by something.
-  In the garden it is the knot in the hose. (Changed in part four: it is the spigot, shut, for a
-  reason nobody gives.)
+  In the Garden it is the spigot, shut, for a reason nobody gives. (Until part four, 2026-12-05,
+  this said the knot in the hose.)
 - **Freeing a river joins that land to the island,** and it does three things. The lake rises. That
   land's post on the island lights, so you can wake in its key. And its voice joins the island's
   song.
@@ -548,11 +564,12 @@ In order:
 
 1. **The three chords on the two triggers, everywhere.** Lift, home and lean, each changing at once
    the music, the light of the garden's things by their notes, and Hum's body.
-2. **Drip shows each one where it is needed:** the leaf on the first puddle for lift, a long run
-   beside the hose for lean, a high landing by the great aster for home.
+2. **Drip shows each one where it is needed:** the leaf on the first puddle for lift, a long run for
+   lean, a high landing by the great aster for home.
 3. **The well, and the three chords underneath.**
 4. **The knots come at dusk,** after the peaceful time Morgan asked for, as things that lean with
-   nothing under them. The hose opens.
+   nothing under them. You work the spigot in time, and its water comes. (Items 2 and 4 named the
+   hose until 2026-12-05.)
 5. **The evening ends.** Hum lies down in the water, the river sings the day back, and he wakes on
    the island with one post lit.
 

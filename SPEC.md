@@ -8,6 +8,8 @@
 > (section 21) and its start for a build session (section 22) are retired. The game's code was built
 > to this file between 2026-11-19 and 23. What the direction keeps of it, piece by piece, is in
 > `the-game.md`, "What the older notes had, and where each stands".
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 _Working title of the game: **Oh. You're in.** They are the first words anyone says in it. Morgan
 names the game; other candidates are in `DECISIONS.md`._

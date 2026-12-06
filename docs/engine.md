@@ -443,7 +443,8 @@ kind leaf_on_water
 - **A creature or a person is a kind too:** a form, reactions, a pulse, and a round that says where
   it is on which day.
 - **The Garden's kinds get written this way first:** aster, bell, reed, blade, clover, crumb, leaf,
-  puddle, hose, spigot, drop. As each is, its own code in `world.zig` goes.
+  puddle, spigot, drop. As each is, its own code in `world.zig` goes. (The hose was in this list
+  until 2026-12-05, when it left the Garden: `design/the-pulse.md`.)
 
 ### 7. Forms
 
@@ -452,7 +453,7 @@ always the same thing.
 
 | form | for | its solid | its black shape | its lines |
 |---|---|---|---|---|
-| stalk | asters, reeds, posts, stems, the hose, the spigot | round, along a line, tapering | a prism | its edges and joints |
+| stalk | asters, reeds, posts, stems, the spigot | round, along a line, tapering | a prism | its edges and joints |
 | plate | leaves, pads, planks, steps, ledges, boards, panes | flat, with a top and an underside | both faces | its rim and ribs |
 | ball | bells, drops, crumbs, heads, Hum | round | a disc that faces the eye, or a few faces | its rings |
 | block | walls, stairs, boxes | a box | its faces | its edges |

@@ -8,6 +8,8 @@
 > controls (the stick at rest as the island, Drip as lock-on on L2) are not the direction's. Part
 > four, the game as it stood on 2026-11-25, is still the record of what the build did that day. Its
 > sketches a to i are in `design/listen/sketches/`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 _A brainstorm note, not canon. Written by Fable in a session with Morgan, who asked for a return to
 brainstorming: read everything as raw material, say honestly what is alive and what is scaffolding,

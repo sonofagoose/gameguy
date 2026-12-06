@@ -33,14 +33,22 @@ a minute in C, and it never moves. Every chord and every land has a pulse of its
 ratio to that. Drip sleeps while things are simple, and wakes to tick what a thing is against the
 day. A release always rings, and keeping your place deepens it. Nothing speeds up because Hum does.
 
-**The first evening.** Black, and drops that slow and stop; the last one is Drip. Breathe with it
-and the flat page stands up into a garden of asters as tall as cathedrals. Cross it on three chords,
-in open fifths: lift to leap, lean to run, home to land. On a rise stands a spigot, shut, and nobody
-says why. You work it with lift and home, in time, while dusk's knots pull at the pulse. The last
-stroke is a lean, a held breath, a step home and a release on the one. The pipe sounds its third,
-the chords turn warm, and the water comes. You lie down in it, and the river carries you to the
-island and sings the day back as eight bars. On the second evening you follow the water down. Under
-the Garden your own note is the third, and the pools show yesterday.
+**The opening is Morgan's, and it is told whole** in `material/the-opening.md` (his words) and
+`the-pulse.md`, "The opening, as Morgan told it". Black. Hum wakes alone, seen from above, on what
+looks like a flat page. Drops come down from the top of the screen in time and land partway to him.
+He walks up to them and finds a spigot standing out of the ground and curving back down, and as he
+stops, they stop. The last drop hangs at its lip. That is Drip, who speaks in captions, in Morgan's
+words. Call, and it is beautiful. Call on Drip's beat four times running, then hum with him and let
+go on his tick. "Oh. You're in." The flat page stands up into a garden of asters as tall as
+cathedrals, and Drip lands on Hum's head and wants help.
+
+**The first evening.** Cross the Garden on three chords, in open fifths: lift to leap, lean to run,
+home to land. Then back to the spigot where Hum woke, shut for a reason nobody gives. You work it
+with lift and home, in time, while dusk's knots pull at the pulse. The last stroke is a lean, a held
+breath, a step home and a release on the one. The pipe sounds its third, the chords turn warm, and
+the water comes. You lie down in it, and the river carries you to the island and sings the day back
+as eight bars. On the second evening you follow the water down. Under the Garden your own note is
+the third, and the pools show yesterday.
 
 **Every land** is one idea, held in one great instrument made of the land's own stuff, with one
 phrase it can't finish, on one river. Finish the phrase on the instrument and the river runs: the
@@ -57,10 +65,12 @@ the game; who the vine is, who sat on the pool's edge and in the chair; who firs
 with Hum; the odd and even passage. JJ's idea is the secret in each place.
 
 **Tested, or a bet.** Building a thing does not make it tested. Each part has a table, "What is
-sure, and what is still a bet". By 2026-12-05 his hands and ears had said yes to: the opening with
-Drip; letting go on the tick ("felt like landing"); open fifths ("ANCIENT AND STRONG YES"); one note
-meaning different things over different chords; the four ways home, by ear; the quieter hum; the
-closer camera; the right stick free while singing. Everything in part four is still a bet.
+sure, and what is still a bet". By 2026-12-05 his hands and ears had said yes to: the older opening
+with Drip (the dark page, the call, humming together, the page standing up), though not yet the
+opening as he told it, whose falling drops, spigot, captions and bar of calls are not built; letting
+go on the tick ("felt like landing"); open fifths ("ANCIENT AND STRONG YES"); one note meaning
+different things over different chords; the four ways home, by ear; the quieter hum; the closer
+camera; the right stick free while singing. Everything in part four is still a bet.
 
 **Before saying what the game does, run it and look.** `PROGRESS.md` says which steps of the road
 are in. It is not evidence that a thing can be reached by playing.

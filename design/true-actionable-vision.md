@@ -4,6 +4,8 @@
 > and its promise board. It is not the direction. Its controls (the mood wheel on R1, the voice
 > wheel on L1, the guard on L2), its thirteen mornings and its plan by stages are retired. What the
 > game is: `design/the-game.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 > _"A game that could have been made for anyone, on any machine, has failed even if it runs."_  
 > — Morgan, `SPEC.md` §2

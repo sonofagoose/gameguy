@@ -9,6 +9,8 @@
 > gone to the voices (`the-game.md`, "The hands"); the measured facts stand (no rumble, no
 > microphone, the clock is the sound card's, how the jack reads). What the direction keeps of the
 > rest is in `the-game.md`, "What the older notes had, and where each stands".
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 _Every question the documents left open, decided, with the reason. Part 0 of the brainstorm asks for
 this file: "decide them yourself in line with the why below, and record each decision and its

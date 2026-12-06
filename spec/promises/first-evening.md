@@ -4,6 +4,8 @@
 > (Morgan: other models "treated the experiments as settled commitments and built process machinery
 > on top of them"). The build still runs `spec/tools/promises.py --zig` to write the list the game's
 > witness code reads; nothing else uses it. Don't extend it. What the game is: `design/the-game.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 _Part of the promise book (`../promises.md`). `SPEC.md` 6.1, beat by beat. These are the first
 twenty minutes anyone has with the game, so each one is held to its largest reading._

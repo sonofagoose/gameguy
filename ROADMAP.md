@@ -133,14 +133,14 @@ Paths are under `game/`.
 |---|---|---|
 | the opening, and the call on a tapped R1: two drops, the call, Drip answering, four breaths, "Oh. You're in.", the page standing up | `src/dark.zig`, `src/world/world.zig` | kept as it is: Morgan's hands said yes to it |
 | Hum's legs: a run of 12 m/s, a sprint of 20, the skid, a 3 m jump that lasts 0.68 s with a short hop on a tap, the dash | `world.zig` | kept; every number goes on the bench (1.2); the sprint is open |
-| the Garden: 67 asters as tall as cathedrals, reeds, its ground covers, the puddles, the stopped hose and its spigot, the bee, the sky | `scores/garden.txt`, `src/world/` | kept, and laid out again so that it asks for chords |
+| the Garden: 67 asters as tall as cathedrals, reeds, its ground covers, the puddles, the spigot, the bee, the sky | `scores/garden.txt`, `src/world/` | kept, and laid out again round the spigot where Hum wakes, so that it asks for chords; the hose goes (2026-12-05) |
 | the day's note, and the chord's place in the day, as two numbers (`day_hz`, `home_k`) | `world.zig` | they are already the direction's day and chord; they take its names |
 | the chords try-out: L1 and L2 among the lift, home and the lean; Hum light, drawn forward, thrown | `chordStep`, `wakeKin` | becomes the game's rule, round the whole ring of seven |
 | the wheel on a held R1: twenty-four letters, half a push and a full push, a soft preview, time at a quarter of its pace, drawn on top; two cells can be chosen | `wheelStep`, `src/draw/wheel_lines.zig` | all twenty-four cells can be gone to |
 | the swell on R2, a voice a bar, with L1 and L2 stepping inside it and four endings told apart | `swellStep`, `landCadence` | kept |
 | the strike: home's chord a note at a time, fuller on the tick | `strike` | becomes the fork as the tune |
 | knots, the dodge, the pocket, layers of strikes, the clap | `src/world/knots.zig`, `knotStep` | in the code and switched off (`knot_count = 0`); rebuilt as things that lean with nothing under them |
-| the hose as a stopped pipe that can spring open | `src/world/hose.zig`, `openHose` | kept; it can be reached once the knots can |
+| the hose as a stopped pipe that can spring open | `src/world/hose.zig`, `openHose` | goes (2026-12-05, `the-pulse.md`): the spigot is the stopped pipe, and keeping time is what opens it |
 | colour by fifths round the wheel | `src/draw/colour.zig` | kept: it is rule 1 |
 | the sound: one bank of resonators; 192 sounding things of 8 overtones each, 4 held voices that are pulses through a vowel, 16 held tones | `src/sound/sound.zig` | kept and grown: six voices for the band, the ground, the lands' instruments |
 | lines of light kept on the GPU, in three passes | `src/draw/lines.zig` | kept |
@@ -187,7 +187,7 @@ From `docs/hardware-target.md` and `game/README.md`. Every leg is sized against 
 
 ## Leg 0. Solid ground
 
-_Nothing in the Garden is see-through. The hose is a dark tube with light along its edges, and what
+_Nothing in the Garden is see-through. The spigot is dark brass with light along its edges, and what
 is behind it is behind it. Hum can't walk through a blade of grass: it bends out of his way. He can
 stand on a leaf and bump his head on one. And when he changes the chord, every thing in the Garden
 answers by one law._
@@ -210,14 +210,15 @@ answers by one law._
   the script that checked them comes into the repository here. Nothing in the game changes yet.
 - **0.2 Forms.** One description of a shape that gives its solid, its black shape and its lines:
   stalk, plate, ball, block, shell, ground, strand.
-- **0.3 The Garden's kinds, as data.** Aster, bell, reed, blade, clover, crumb, leaf, puddle, hose,
-  spigot, drop: each a form, a material, its reactions and its voice. As each is written, its own
-  code leaves the rules file.
+- **0.3 The Garden's kinds, as data.** Aster, bell, reed, blade, clover, crumb, leaf, puddle,
+  spigot, drop: each a form, a material, its reactions and its voice. (The hose was in this list
+  until 2026-12-05, when it left the Garden.) As each is written, its own code leaves the rules
+  file.
 - **0.4 Everything solid hides.** A black shape for every form. A second list for what moves, with
   Hum and Drip in it. 24 bits of depth. Lines that stand proud of their own solids.
 - **0.5 Everything solid stops.** Solids with tops, undersides and sides, found through a grid. Hum
-  moved by one routine: he can stand on a leaf and hit his head on one. He can also walk along the
-  top of the hose, which is new, and for his feet to judge.
+  moved by one routine: he can stand on a leaf and hit his head on one. (Until 2026-12-05 this step
+  ended with Hum walking along the top of the hose, which has left the Garden.)
 - **0.6 Soft things part.** Blades and reeds bend round Hum. Nothing is walked through.
 - **0.7 The eye.** Never inside anything. When something big is in the way it moves in, then up.
   When something thin is in the way, the thing parts. Then the rule that makes near things
@@ -238,19 +239,21 @@ answers by one law._
 
 ## Leg 1. An evening
 
-_You cross the garden on three chords. You find a voice in the dark under it and your own voice
-turns warm. At dusk you bring three knots home, the hose opens, and you fall asleep in its water.
-You wake on an island, and your day is a song._
+_You wake in the dark beside a spigot that has stopped dripping, and its last drop asks for your
+help. You cross the garden on three chords. At dusk you work the spigot in time while knots pull at
+you, its water comes, your voice turns warm, and you fall asleep in it. You wake on an island, and
+your day is a song. On the second evening you follow the water down._
 
 - **In the direction:** `the-game.md`, "The first hour, as played", "The hands", "The rules" and
   "Where the game stands, and what I would build first"; `the-depths.md`, "The third", "What moves
   least" and "When"; `the-wormhole.md`, 1, 2, 3, 7 and 8.
 - **It is whole when** Morgan can play it from the first drop to the island and start a second
   evening, the scripted player can do the same with no screen, and the measures hold on the purple.
-- **Its order, since part four (2026-12-05):** A, B and C, then E (dusk, and the water), then F
-  (night). D (underneath) is the second evening. The steps keep their numbers.
-- **In part four:** `the-pulse.md`, "A beat is a note, slowed down", "Drip", "The Garden, told
-  again" and "The third has two faces".
+- **Its order, since part four (2026-12-05):** O (the opening, added that day as steps 1.41 to
+  1.48), then A, B and C, then E (dusk, and the water), then F (night). D (underneath) is the second
+  evening. The steps keep their numbers.
+- **In part four:** `the-pulse.md`, "A beat is a note, slowed down", "Drip", "The opening, as Morgan
+  told it", "The Garden, told again" and "The third has two faces".
 
 ### Before anything
 
@@ -264,6 +267,44 @@ You wake on an island, and your day is a song._
   is his hands' to set can be nudged there while he plays, and each either-or has a switch. What he
   leaves it on is written to the session's log. `the-game.md`, "Yours": "Every number in the body.
   Your hands." (Proposal. It is a tool, and no part of the game.)
+
+### O. The opening
+
+_Added 2026-12-05. Morgan told it on 2026-11-27. His words are in `material/the-opening.md`, and the
+direction follows them in `the-pulse.md`, "The opening, as Morgan told it". The build has the back
+half of it, and his hands said yes to that: the dark page, the lean-in beside Drip, the hold, the
+drop landing on Hum's head, the page standing up, the one line of words. These steps add what he
+told and the build lacks. The left thumb walks and the right index finger calls and then hums;
+nothing in the opening is pressed together._
+
+- **1.41 Alone in the black.** A new game opens on the page, framed close, with only Hum lit.
+  Nothing else is seen until something lights it: a drop, a splash, Hum coming near, a call. How
+  close the frame is goes on the bench. My first guess is a quarter of today's page, which shows
+  about 98 m of ground from top to bottom.
+- **1.42 The spigot where he wakes.** The spigot becomes a kind (0.3) and moves in the Garden's
+  score to a little way up the page from where Hum wakes. On the page it lies in profile with its
+  mouth above the top of the frame. It is solid: it hides and it stops. The hose leaves the score
+  and the code, and the Garden is laid out again round the spigot.
+- **1.43 Drops on the pulse.** A drop comes down the page from the pipe's mouth on every beat of the
+  day's pulse (1.10 comes in with this step). It lands with a spark, a ring of light on the ground
+  and a sound. Walking toward the drops is the only verb. When Hum stops beside the pipe, the drop
+  that is due swells at the lip and does not fall. That drop is Drip.
+- **1.44 Drip's words.** Captions: one line at a time, each with a sound and a light, held as data
+  and never as code. Only the lines Morgan has given go in: the hello, "and who are you?", "Er, hum?
+  what's that?" and "Oh. You're in." The rest wait for him.
+- **1.45 The frame closes, and Drip's theme.** The page leans in on the drop, as it already does
+  beside Drip. A small beat at the drops' tempo comes in under it, and Drip moves with it.
+- **1.46 The call, and a bar of calls.** R1 is asked for the way the page toy asks: one soft line,
+  shown only while it is needed. The call lights the pipe and the ground. Then four calls on four
+  beats running. A call off the beat rings and does not count, and nobody is told they missed. How
+  near a beat is near enough goes on the bench, once 1.22 has measured the triggers.
+- **1.47 The hum, earned.** After the bar, R2, and the lock the build already has: Hum and Drip
+  hold, he lets go on a tick, the third note comes in under them, "Oh. You're in.", and the page
+  stands up with the pipe rising over him. Drip lets go and lands on his head. On the bench: the
+  opening with the bar of calls and without it, because Morgan was "not even sure" of it.
+- **1.48 Drip asks, and the scripted player plays it through.** Drip asks for help, in Morgan's
+  words once he has written them. The scripted player plays the opening from the first drop to the
+  page standing up, with no screen, and the cues it meets are counted as the evening's are.
 
 ### A. The chord becomes the game
 
@@ -317,10 +358,10 @@ You wake on an island, and your day is a song._
 - **1.12 The leaf on the first puddle.** Drip hops ahead to a puddle. A teal leaf sits low on the
   water, and Drip leans left. On the lift the leaf rises and Hum is light enough to reach it. Then
   L2, and everything settles: the first amen.
-- **1.13 The run to the spigot.** The hose leaves the Garden's score, and the spigot stands on a
-  rise where it can be seen from across the Garden. On the lean the grass bends toward the middle of
-  the garden and Hum is drawn along it. Stepping home on the beat lands everything at once and
-  throws him: the long jump.
+- **1.13 The run.** On the lean the grass bends toward the middle of the garden and Hum is drawn
+  along it. Stepping home on the beat lands everything at once and throws him: the long jump.
+  (Changed twice on 2026-12-05. It was a run beside the hose, and then a run to a spigot on a rise.
+  The spigot is where the game begins, 1.42, and the run needs neither.)
 - **1.14 The high landing by the great aster.** Home is the body that lands anything.
 - **1.15 Crossing by ear.** The garden is laid out so that the three chords, in any order, take you
   somewhere: lean to run, lift to leap, home to land. The scripted player crosses it. Each thing
@@ -407,14 +448,14 @@ _Before D, since part four._
 - **1.33 The fight is in time.** A knot lunges on its own pulse. The right face pressed on its beat
   is the dodge that opens the pocket. Clicking the right stick sends Drip to whatever you are
   facing, to tick its time.
-- **1.34 The spigot.** It is worked with the chords: lift raises the handle and home brings it
-  down. Kept in time, each stroke holds what the last one raised, and the pipe's note climbs from
-  its first overtone to its third to its fifth. Out of time it sinks back, and nobody is told they
-  missed. The last stroke is a lean, a held breath, a step home and a release on the one. The pipe
-  sounds its fifth overtone, Hum's chords turn warm, the fork gains its third, and water runs to the
-  pool, over its lip, and down a dry channel toward the lake. Who sits on the pool's edge is
-  Morgan's, and so is who, if anyone, is at the far end of that pipe. (Changed 2026-12-05. This was
-  "The hose opens", when three knots brought home.)
+- **1.34 The spigot.** Back where Hum woke (1.42). It is worked with the chords: lift raises the
+  handle and home brings it down. Kept in time, each stroke holds what the last one raised, and the
+  pipe's note climbs from its first overtone to its third to its fifth. Out of time it sinks back,
+  and nobody is told they missed. The last stroke is a lean, a held breath, a step home and a
+  release on the one. The pipe sounds its fifth overtone, Hum's chords turn warm, the fork gains its
+  third, and water runs to the pool, over its lip, and down a dry channel toward the lake. Who sits
+  on the pool's edge is Morgan's, and so is who, if anyone, is at the far end of that pipe. (Changed
+  2026-12-05. This was "The hose opens", when three knots brought home.)
 
 ### F. Night
 
@@ -431,8 +472,8 @@ _Before D, since part four._
   for opening a dawn again.
 - **1.39 The island, first cut.** Hum wakes on an island in a low lake. Twelve posts stand round its
   shore and one is lit. The verse plays. Waking the post begins the next day.
-- **1.40 The second evening.** The hose runs, the Garden's own music lands more often, and what was
-  kept stands on the island. The loop is whole.
+- **1.40 The second evening.** The spigot runs, the Garden's own music lands more often, and what
+  was kept stands on the island. The loop is whole.
 
 ### What leg 1 settles
 
@@ -535,12 +576,12 @@ evening is floating._
   can be planted on the island, and the band starts to use it. Taking hold and planting are the top
   face.
 - **3.4 The Garden whole.** Its twelve wonders from the notebook, as things to find. Its people and
-  its creatures. Its second and third ways down. And the Hose as a place to go inside on the
-  Garden's own day, where its standing wave is the floor plan. At its heart the notebook put the
-  Great Knot, five against seven. Five and seven are the third and the low seventh of the leaning
-  chord when it is tuned 4, 5, 6, 7, so the Great Knot is the seam itself, the top of the lean with
-  its root missing (7/5, 582.512 cents), and it comes home by the full close. (That reading is a
-  proposal.)
+  its creatures. Its second and third ways down. And the Spigot's pipe as a place to go inside on
+  the Garden's own day, where its standing wave is the floor plan. (Until 2026-12-05 this was the
+  Hose.) At its heart the notebook put the Great Knot, five against seven. Five and seven are the
+  third and the low seventh of the leaning chord when it is tuned 4, 5, 6, 7, so the Great Knot is
+  the seam itself, the top of the lean with its root missing (7/5, 582.512 cents), and it comes home
+  by the full close. (That reading is a proposal.)
 - **3.5 The Alfalfa, met leaning.** Strings and stalks, and wind. Three, as a field sways: the long
   breath. Its river is the irrigation ditch and its stop is the Wind Harp, where a light touch a
   fifth of the way along a ringing string leaves only its fifth overtone: the third, inside the
@@ -823,7 +864,7 @@ flatward of what you have joined a land is met floating, and sharpward it is met
 
 | land | key | first met | made of | its river | its feel: what the hands learn | its great instrument: the place to learn | its cave | leg |
 |---|---|---|---|---|---|---|---|---|
-| the Garden | C | at home, on the first evening | water and stems | the hose's water | four, with Drip's swing: the tick, and landing on the one | the Hose: the pulse; three against two; the three chords and the two ways home | A minor | 1, 3 |
+| the Garden | C | at home, on the first evening | water and stems | the spigot's water | four, with Drip's swing: the tick, and landing on the one | the Spigot: the pulse; three against two; the three chords and the two ways home | A minor | 1, 3 |
 | the Alfalfa | G | leaning, on a day in C | strings and stalks; wind | the irrigation ditch | three: the long breath | the Wind Harp: the ladder of overtones, and the third inside the note | E minor | 3 |
 | the Porch | F | floating, on a day in C | wood | the narrow water between it and the Garden | the chair's slow two: laying back | the Guitar: one chord in many shapes; the strum | D minor | 3 |
 | the Glass Hills | D | leaning, on a day in G | glass | meltwater from the frost | none, long tones: time with no beat | the Armonica: holding a note over a change and letting it settle | B minor | 5 |
@@ -1034,7 +1075,8 @@ Every section of the four documents, and where the road builds it.
 | Round the lake | 2.6, 2.7, 2.12, and each land as it is made whole |
 | Drip | 1.10, 1.33 |
 | Letting go, and the pocket | 1.22 |
-| The Garden, told again | 1.13, 1.32, 1.34 |
+| The opening, as Morgan told it | 1.41 to 1.48 |
+| The Garden, told again | 1.13, 1.32, 1.34, 1.42 |
 | The third has two faces | 1.34, 1.26 |
 | Every land | 3.1, 3.3, and each land as it is made whole |
 | The river and the island | 1.35 to 1.39, 2.5, 6.3 |
@@ -1044,7 +1086,7 @@ Every section of the four documents, and where the road builds it.
 
 ## The next step
 
-What is owed first is in `PROGRESS.md`, under "Now". In short: the Garden rebuilt to part four (the
-hose out and the spigot on its rise; the arch of stones, the pot and the two timers out; the three
-scenes as data on the shared reactions, which is 0.3 and 0.11 at last), then the pulse (1.10 and
-1.11), then the spigot (1.34).
+What is owed first is in `PROGRESS.md`, under "Now". In short: the opening as Morgan told it (1.41
+to 1.48), in a Garden rebuilt to part four (the hose out and the spigot where Hum wakes; the arch of
+stones, the pot and the two timers out; the three scenes as data on the shared reactions, which is
+0.3 and 0.11 at last), with the pulse (1.10 and 1.11), and then the spigot's water (1.34).

@@ -4,6 +4,8 @@
 > page that stands up at "Oh. You're in.", and the view on the right stick going all the way up to
 > the page (Morgan's own call). Its uses of the page for the wheel, memory and the map are material.
 > What the game is: `design/the-game.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 _Is the game flat or deep? Both, and the music gives the reason. Written on 2026-11-14 in answer to
 three questions from Morgan: if the ultimate form is 3D, should the toys be 3D; does the 2D toy

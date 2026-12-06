@@ -3,6 +3,8 @@
 > **Status, 2026-11-26.** History: a build plan of 2026-11-21 for the specification's stage 2,
 > written by another model. It is not the plan now: the order to build in is in
 > `design/the-game.md`, "Where the game stands, and what I would build first", and in `PROGRESS.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
 ## Goal Description
 

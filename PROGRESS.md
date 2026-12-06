@@ -34,9 +34,13 @@ Where the build stands, so a new session can pick it up. Newest first.
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
      the four it lists near 60.
-  2. The Garden rebuilt to part four: the hose out and the spigot on a rise; the arch of stones, the
-     pot, and the bridge and perch that run on timers out; left and right on the D-pad freed; the
-     leaf, the run and the high landing as data on the shared reactions (steps 0.3 and 0.11).
+  2. The opening as Morgan told it (1.41 to 1.48; `material/the-opening.md`). The build has its back
+     half (the dark page, the lean-in beside Drip, the hold, the page standing up, one line of
+     words) and not its front: no drops fall, the spigot is far off at the head of the hose, Drip
+     has no words, and no bar of calls is asked for. With it, the Garden rebuilt to part four: the
+     hose out and the spigot where Hum wakes; the arch of stones, the pot, and the bridge and perch
+     that run on timers out; left and right on the D-pad freed; the leaf, the run and the high
+     landing as data on the shared reactions (steps 0.3 and 0.11).
   3. The pulse (1.10 and 1.11), with both anchors on the bench.
   4. The pocket (1.22): a release that always rings.
   5. The spigot (1.34), then night, then underneath.
@@ -105,6 +109,7 @@ the scripted player reaches it.
 | 1.38 | in: `keep/progress.txt` |
 | 1.10, 1.11, 1.22 | not done; what the build of 2026-12-03 did under these names is being replaced |
 | 1.15, 1.17 to 1.19, 1.23 to 1.37, 1.39, 1.40 | not done |
+| 1.41 to 1.48 | not done: the opening as Morgan told it, added to the road on 2026-12-05. What the build has of it is from the older opening |
 | legs 2 to 8 | not begun |
 
 ## Before 2026-12-05: entries as they were written

@@ -3,6 +3,8 @@
 > as the Tael, L1 and L2 stepping the swell, a real circle of fifths with its letters, the wheel
 > never under foliage, the view going all the way to the page, the world as a circle of fifths. The
 > rest is history. What the game is: `design/the-game.md`.
+> The opening is now told in `design/the-pulse.md`, "The opening, as Morgan told it", from his own
+> words in `material/the-opening.md` (2026-12-05). Where this file tells it another way, that wins.
 
    Brainstorm: Drip, Rhythm, Movement, and the Whole First Touch
 
