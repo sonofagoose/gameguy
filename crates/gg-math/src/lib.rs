@@ -11,6 +11,9 @@
 //!
 //! Conversions between kinds of number go through `cast`, which stops the program where the
 //! Zig's stop it. `as` is not written anywhere else.
+//!
+//! The square root is the processor's own instruction, which cannot be asked for without `unsafe`:
+//! it lives in the small crate `gg-sqrt` and is handed on from here.
 #![no_std]
 #![forbid(unsafe_code)]
 // The written numbers are the Zig's, digit for digit, so that the two can be read side by side.
@@ -25,9 +28,12 @@ mod nan;
 mod rem_pio2;
 mod rem_pio2_table;
 pub mod trig;
+pub mod trunc;
 
 pub use exp::exp_f32;
 pub use floor::floor_f64;
 pub use ldexp::{ldexp_f32, ldexp_f64};
 pub use log::{log2_f32, log10_f32, log_f32};
+pub use gg_sqrt::{sqrt_f32, sqrt_f64};
 pub use trig::{cos_f32, sin_f32, tan_f32};
+pub use trunc::{trunc_f32, trunc_f64};

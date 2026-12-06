@@ -51,3 +51,20 @@ export fn ggz_log2_f32(x: f32) f32 {
 export fn ggz_log10_f32(x: f32) f32 {
     return maths.log10(x);
 }
+
+/// The builtins that are exact by their definition: the Rust's own are held to them.
+export fn ggz_sqrt_f32(x: f32) f32 {
+    return @sqrt(x);
+}
+
+export fn ggz_sqrt_f64(x: f64) f64 {
+    return @sqrt(x);
+}
+
+export fn ggz_trunc_f32(x: f32) f32 {
+    return @trunc(x);
+}
+
+export fn ggz_trunc_f64(x: f64) f64 {
+    return @trunc(x);
+}

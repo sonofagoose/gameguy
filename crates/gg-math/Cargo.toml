@@ -8,5 +8,8 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[dependencies]
+gg-sqrt = { path = "../gg-sqrt" }
+
 [dev-dependencies]
 gg-zig-reference = { path = "../gg-zig-reference" }

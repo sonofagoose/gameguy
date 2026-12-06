@@ -19,6 +19,10 @@ unsafe extern "C" {
     safe fn ggz_log_f32(x: f32) -> f32;
     safe fn ggz_log2_f32(x: f32) -> f32;
     safe fn ggz_log10_f32(x: f32) -> f32;
+    safe fn ggz_sqrt_f32(x: f32) -> f32;
+    safe fn ggz_sqrt_f64(x: f64) -> f64;
+    safe fn ggz_trunc_f32(x: f32) -> f32;
+    safe fn ggz_trunc_f64(x: f64) -> f64;
 }
 
 /// The Zig game's exponential (game/src/maths.zig, `exp`).
@@ -69,4 +73,24 @@ pub fn log2_f32(x: f32) -> f32 {
 /// The Zig game's logarithm to the base ten.
 pub fn log10_f32(x: f32) -> f32 {
     ggz_log10_f32(x)
+}
+
+/// Zig's `@sqrt` of an f32: the processor's own.
+pub fn sqrt_f32(x: f32) -> f32 {
+    ggz_sqrt_f32(x)
+}
+
+/// Zig's `@sqrt` of a double.
+pub fn sqrt_f64(x: f64) -> f64 {
+    ggz_sqrt_f64(x)
+}
+
+/// Zig's `@trunc` of an f32.
+pub fn trunc_f32(x: f32) -> f32 {
+    ggz_trunc_f32(x)
+}
+
+/// Zig's `@trunc` of a double.
+pub fn trunc_f64(x: f64) -> f64 {
+    ggz_trunc_f64(x)
 }

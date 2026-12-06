@@ -114,12 +114,18 @@ Where the build stands, so a new session can pick it up. Newest first.
   the black.
 - **The three logarithms for an f32 are in Rust (2026-12-06):** natural, to the base two and to the
   base ten. Each gives the Zig's bits for every f32 there is, on the laptop.
-- **Owed next in 0.14:** the power, the arc tangents and the arc sine for an f32; all of the maths
-  again for a double; the rule for min and max; then the music. Known for it already: the arc
-  tangent and arc sine fuse a multiply and an add on purpose, and the power routine asks for the
-  game's own exponential and logarithm. One more thing learned: where the Zig makes a not-a-number
-  by taking a number from itself, or by dividing nought by nought, its sign is the machine's own
-  (the laptop's and the black's differ), so such a number must never reach the world.
+- **A square root and a truncation (2026-12-06).** Rust will not let a processor's instruction be
+  called without `unsafe`, so the square root lives in its own small crate, `gg-sqrt`: the one place
+  the core says `unsafe`, twice, each with its reason. `gg-math` hands it on and still forbids
+  `unsafe` itself. Both give the Zig's bits for every f32 on the laptop. The tests caught one thing
+  on the way: the processor hands a signalling not-a-number back quiet from its rounding, and the
+  Rust now does too.
+- **Owed next in 0.14:** the power (read, not yet carried), the arc tangents and the arc sine for an
+  f32; all of the maths again for a double; the rule for min and max; then the music. Known for it
+  already: the arc tangent and arc sine fuse a multiply and an add on purpose, and the power routine
+  asks for the game's own exponential and logarithm. One more thing learned: where the Zig makes a
+  not-a-number by taking a number from itself, or by dividing nought by nought, its sign is the
+  machine's own (the laptop's and the black's differ), so such a number must never reach the world.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

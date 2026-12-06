@@ -3,7 +3,7 @@
 # until Morgan's hands have compared the two. The crates' names are working names.
 [workspace]
 resolver = "3"
-members = ["crates/gg-math", "crates/gg-zig-reference"]
+members = ["crates/gg-math", "crates/gg-sqrt", "crates/gg-zig-reference"]
 
 [workspace.package]
 edition = "2024"

@@ -8,7 +8,11 @@ use crate::cast::trunc_small_f64;
 pub fn floor_f64(x: f64) -> f64 {
     // nought (of either sign), not a number, infinity, and anything too big to have a fraction
     // (two to the 52 and over) are their own floor
-    if x == 0.0 || !x.is_finite() || x.abs() >= 4_503_599_627_370_496.0 {
+    if !x.is_finite() {
+        // infinity is its own floor; a signalling not-a-number comes back quiet, as the processor's does
+        return x + x;
+    }
+    if x == 0.0 || x.abs() >= 4_503_599_627_370_496.0 {
         return x;
     }
     let toward_nought = trunc_small_f64(x);

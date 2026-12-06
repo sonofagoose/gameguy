@@ -1,0 +1,15 @@
+[package]
+name = "gg-sqrt"
+description = "The square root, by the processor's own instruction. The one place the game's core says unsafe."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+# Not `lints.workspace = true`: this crate exists to hold the one `unsafe` the core needs, so it
+# allows it, and refuses any block of it that does not say why it is sound.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+as_conversions = "deny"
+undocumented_unsafe_blocks = "deny"

@@ -126,11 +126,12 @@ fn tan_f32_every_one() {
 
 /// A spread of doubles: the special ones, and one in every great many of all the patterns.
 fn spread_f64() -> impl Iterator<Item = u64> {
-    let special = [
+    let special: [u64; 25] = [
         0u64, 1 << 63, 1, 0x000f_ffff_ffff_ffff, 0x0010_0000_0000_0000, 0x3ff0_0000_0000_0000, 0xbff0_0000_0000_0000,
         0x3fe0_0000_0000_0000, 0xbfe0_0000_0000_0000, 0x3fef_ffff_ffff_ffff, 0xbfef_ffff_ffff_ffff, 0x4330_0000_0000_0000,
         0xc330_0000_0000_0000, 0x432f_ffff_ffff_ffff, 0xc32f_ffff_ffff_ffff, 0x7fef_ffff_ffff_ffff, 0x7ff0_0000_0000_0000,
         0xfff0_0000_0000_0000, 0x7ff8_0000_0000_0000, 0x4008_0000_0000_0001, 0xc008_0000_0000_0001,
+        0x7ff0_0000_0000_0001, 0xfff0_0000_0000_0001, 0x7ff4_0000_1234_5678, 0xfff8_0000_0000_0000,
     ];
     special.into_iter().chain((0..=u64::MAX).step_by(4_611_686_018_427_389))
 }
@@ -242,4 +243,70 @@ fn log10_f32_a_spread() {
 #[ignore = "every f32 there is: about a minute"]
 fn log10_f32_every_one() {
     assert_eq!(differing("log10_f32", 0..=u32::MAX, log10_f32_both), 0);
+}
+
+fn sqrt_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::sqrt_f32(x).to_bits(), zig::sqrt_f32(x).to_bits())
+}
+
+#[test]
+fn sqrt_f32_a_spread() {
+    assert_eq!(differing("sqrt_f32", spread(), sqrt_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: about a minute"]
+fn sqrt_f32_every_one() {
+    assert_eq!(differing("sqrt_f32", 0..=u32::MAX, sqrt_f32_both), 0);
+}
+
+#[test]
+fn sqrt_f64_a_spread() {
+    let mut wrong = 0u64;
+    let near = (-200_000..=200_000).map(|k| (f64::from(k) * 0.000_731).to_bits());
+    for bits in spread_f64().chain(near) {
+        let x = f64::from_bits(bits);
+        let (rust, zig) = (gg_math::sqrt_f64(x).to_bits(), zig::sqrt_f64(x).to_bits());
+        if rust != zig {
+            if wrong < 8 {
+                eprintln!("   sqrt_f64({bits:#018x}): rust {rust:#018x}, zig {zig:#018x}");
+            }
+            wrong += 1;
+        }
+    }
+    assert_eq!(wrong, 0);
+}
+
+fn trunc_f32_both(bits: u32) -> (u32, u32) {
+    let x = f32::from_bits(bits);
+    (gg_math::trunc_f32(x).to_bits(), zig::trunc_f32(x).to_bits())
+}
+
+#[test]
+fn trunc_f32_a_spread() {
+    assert_eq!(differing("trunc_f32", spread(), trunc_f32_both), 0);
+}
+
+#[test]
+#[ignore = "every f32 there is: about a minute"]
+fn trunc_f32_every_one() {
+    assert_eq!(differing("trunc_f32", 0..=u32::MAX, trunc_f32_both), 0);
+}
+
+#[test]
+fn trunc_f64_a_spread() {
+    let mut wrong = 0u64;
+    let near = (-200_000..=200_000).map(|k| (f64::from(k) * 0.000_731).to_bits());
+    for bits in spread_f64().chain(near) {
+        let x = f64::from_bits(bits);
+        let (rust, zig) = (gg_math::trunc_f64(x).to_bits(), zig::trunc_f64(x).to_bits());
+        if rust != zig {
+            if wrong < 8 {
+                eprintln!("   trunc_f64({bits:#018x}): rust {rust:#018x}, zig {zig:#018x}");
+            }
+            wrong += 1;
+        }
+    }
+    assert_eq!(wrong, 0);
 }
