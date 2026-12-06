@@ -4,6 +4,7 @@
 //! bells of the crown have been heard; then it backs away looking down, to see what light was left
 //! on the ground. `mark` names the moments a promise wants a frame of.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("../world/world.zig");
 const World = world_mod.World;
 const Hands = world_mod.Hands;
@@ -96,8 +97,8 @@ pub const Walker = struct {
                     h.buttons |= Hands.call;
                     if (after >= from + 40) {
                         const a = @as(f32, @floatFromInt(root)) * (std.math.pi / 6.0);
-                        h.rx = @intFromFloat(@sin(a) * 120.0);
-                        h.ry = @intFromFloat(-@cos(a) * 120.0);
+                        h.rx = @intFromFloat(maths.sin(a) * 120.0);
+                        h.ry = @intFromFloat(-maths.cos(a) * 120.0);
                     }
                     if (after == from + 80 and !self.wheel_marked) {
                         self.wheel_marked = true;
@@ -264,7 +265,7 @@ pub const Walker = struct {
             while (gap > std.math.pi) gap -= 2.0 * std.math.pi;
             while (gap < -std.math.pi) gap += 2.0 * std.math.pi;
             const ang = here + std.math.clamp(gap, -0.3, 0.3);
-            return .{ p.x + (p.r + 8.0) * @cos(ang), p.z + (p.r + 8.0) * @sin(ang) };
+            return .{ p.x + (p.r + 8.0) * maths.cos(ang), p.z + (p.r + 8.0) * maths.sin(ang) };
         }
         return .{ x, z };
     }
@@ -276,8 +277,8 @@ pub const Walker = struct {
         const far = @sqrt(dx * dx + dz * dz);
         if (far < 0.01) return far;
         // the stick's directions, as the world reads them (World.stick_yaw)
-        const cy = @cos(w.stick_yaw);
-        const sy = @sin(w.stick_yaw);
+        const cy = maths.cos(w.stick_yaw);
+        const sy = maths.sin(w.stick_yaw);
         h.lx = @intFromFloat(110.0 * (cy * dx / far + sy * dz / far));
         h.ly = @intFromFloat(110.0 * (-sy * dx / far + cy * dz / far));
         // the hose across the way: jump it, as a person would (hold jump through upward arc)
@@ -293,7 +294,7 @@ pub const Walker = struct {
             const dx = b.x - w.hum_x;
             const dz = b.z - w.hum_z;
             const far = @sqrt(dx * dx + dz * dz);
-            const ahead = (dx * @sin(w.look_yaw) - dz * @cos(w.look_yaw)) / @max(far, 0.1);
+            const ahead = (dx * maths.sin(w.look_yaw) - dz * maths.cos(w.look_yaw)) / @max(far, 0.1);
             if (far < 40.0 and far > 10.0 and ahead > 0.85 and b.y < 20.0) {
                 self.bee_marked = true;
                 self.mark = "bee";
@@ -576,7 +577,7 @@ pub const Walker = struct {
                 }
                 if (@abs(nearest) > 0.01) {
                     const ang = here + std.math.clamp(nearest, -0.08, 0.08);
-                    _ = toward(w, &h, p.x + (p.r + 3.0) * @cos(ang), p.z + (p.r + 3.0) * @sin(ang));
+                    _ = toward(w, &h, p.x + (p.r + 3.0) * maths.cos(ang), p.z + (p.r + 3.0) * maths.sin(ang));
                 } else {
                     self.cross_from = goal;
                     self.next(step);
@@ -586,8 +587,8 @@ pub const Walker = struct {
                 // face across, and walk the still line to the far side, humming all the way
                 h.buttons |= Hands.sing;
                 const p = &w.pools[0];
-                const tx = p.x - (p.r + 8.0) * @cos(self.cross_from);
-                const tz = p.z - (p.r + 8.0) * @sin(self.cross_from);
+                const tx = p.x - (p.r + 8.0) * maths.cos(self.cross_from);
+                const tz = p.z - (p.r + 8.0) * maths.sin(self.cross_from);
                 if (after < 240 and !face(w, &h, tx, tz)) return h;
                 var probe = Hands{};
                 const far = toward(w, &probe, tx, tz);

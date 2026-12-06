@@ -1,6 +1,7 @@
 //! Procedural line rendering for Drip, ground guidance ripples, and the Lissajous entrainment figure.
 //! Extracted from dark.zig for separation of concerns and DRY modularity.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const lines = @import("lines.zig");
 const colour = @import("colour.zig");
 const Inst = lines.Inst;
@@ -29,8 +30,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                 const a0 = way + (@as(f32, @floatFromInt(k)) - 3.0) * 0.07;
                 const a1 = a0 + 0.07;
                 out[n] = .{
-                    .a = .{ w.hum_x + d * @cos(a0), 0.08, w.hum_z + d * @sin(a0) },
-                    .b = .{ w.hum_x + d * @cos(a1), 0.08, w.hum_z + d * @sin(a1) },
+                    .a = .{ w.hum_x + d * maths.cos(a0), 0.08, w.hum_z + d * maths.sin(a0) },
+                    .b = .{ w.hum_x + d * maths.cos(a1), 0.08, w.hum_z + d * maths.sin(a1) },
                     .half_width = 1.8,
                     .body = 0.0,
                     .col = col8(teal, alpha),
@@ -42,8 +43,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
 
     // 2. Drip riding Hum's head (or hopping/waiting)
     if (w.drip_met) {
-        const rx = @cos(w.look_yaw);
-        const rz = @sin(w.look_yaw);
+        const rx = maths.cos(w.look_yaw);
+        const rz = maths.sin(w.look_yaw);
         const is_asleep = (w.drip_state.mood == .asleep);
         const e_vis = std.math.clamp((w.live_bpm - 70.0) / 50.0, 0.0, 1.0);
         const bp = w.drip_state.beat_pulse;
@@ -52,7 +53,7 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         // Unmistakable visual contrast: dim flat twilight droplet when asleep vs bright
         // luminous aqua (warming gently with tempo 70->120 BPM) + subtle wordless teal/lime
         // hint lean near Zones 1 & 2 (1.12 Lift / 1.13 Lean)
-        const sleep_breath = if (is_asleep) @sin(@as(f32, @floatFromInt(w.clock)) * 0.04) * 0.05 else 0.0;
+        const sleep_breath = if (is_asleep) maths.sin(@as(f32, @floatFromInt(w.clock)) * 0.04) * 0.05 else 0.0;
         const hint_lean: f32 = if (w.drip_out == 0 and !is_asleep) @floatFromInt(w.drip_hint_lean) else 0.0;
         const base_awake = [3]f32{
             0.16 + 0.26 * e_vis + 0.18 * bp * ba,
@@ -82,8 +83,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, parts));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, parts));
 
-            const s0 = @sin(a0);
-            const s1 = @sin(a1);
+            const s0 = maths.sin(a0);
+            const s1 = maths.sin(a1);
 
             // Teardrop profile: round bulb below, tapered point above
             const narrow0: f32 = if (s0 > 0.0) 1.0 - 0.72 * s0 * s0 else 1.0;
@@ -102,10 +103,10 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             const y0 = base_y + 0.20 * s0 * tall0;
             const y1 = base_y + 0.20 * s1 * tall1;
 
-            const p0x = drip.x + (rx * (r0 * @cos(a0) + curl0) + w.drip_state.tilt_x * s0 * 0.1);
-            const p0z = drip.z + (rz * (r0 * @cos(a0) + curl0) + w.drip_state.tilt_z * s0 * 0.1);
-            const p1x = drip.x + (rx * (r1 * @cos(a1) + curl1) + w.drip_state.tilt_x * s1 * 0.1);
-            const p1z = drip.z + (rz * (r1 * @cos(a1) + curl1) + w.drip_state.tilt_z * s1 * 0.1);
+            const p0x = drip.x + (rx * (r0 * maths.cos(a0) + curl0) + w.drip_state.tilt_x * s0 * 0.1);
+            const p0z = drip.z + (rz * (r0 * maths.cos(a0) + curl0) + w.drip_state.tilt_z * s0 * 0.1);
+            const p1x = drip.x + (rx * (r1 * maths.cos(a1) + curl1) + w.drip_state.tilt_x * s1 * 0.1);
+            const p1z = drip.z + (rz * (r1 * maths.cos(a1) + curl1) + w.drip_state.tilt_z * s1 * 0.1);
 
             out[n] = .{
                 .a = .{ p0x, y0, p0z },
@@ -125,11 +126,11 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                 const ga1 = (1.8 + @as(f32, @floatFromInt(k + 1)) * 0.3) * (std.math.pi / 4.0);
                 const gr0 = 0.11 * sxz;
                 const gr1 = 0.11 * sxz;
-                const gy0 = base_y + 0.16 * sy + @sin(ga0) * 0.08;
-                const gy1 = base_y + 0.16 * sy + @sin(ga1) * 0.08;
+                const gy0 = base_y + 0.16 * sy + maths.sin(ga0) * 0.08;
+                const gy1 = base_y + 0.16 * sy + maths.sin(ga1) * 0.08;
                 out[n] = .{
-                    .a = .{ drip.x + rx * gr0 * @cos(ga0), gy0, drip.z + rz * gr0 * @cos(ga0) },
-                    .b = .{ drip.x + rx * gr1 * @cos(ga1), gy1, drip.z + rz * gr1 * @cos(ga1) },
+                    .a = .{ drip.x + rx * gr0 * maths.cos(ga0), gy0, drip.z + rz * gr0 * maths.cos(ga0) },
+                    .b = .{ drip.x + rx * gr1 * maths.cos(ga1), gy1, drip.z + rz * gr1 * maths.cos(ga1) },
                     .half_width = 1.2 + 0.3 * bp,
                     .body = 0.0,
                     .col = glint_tint,
@@ -147,8 +148,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                 const ha0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 10.0);
                 const ha1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 10.0);
                 out[n] = .{
-                    .a = .{ drip.x + halo_r * @cos(ha0), halo_y, drip.z + halo_r * @sin(ha0) },
-                    .b = .{ drip.x + halo_r * @cos(ha1), halo_y, drip.z + halo_r * @sin(ha1) },
+                    .a = .{ drip.x + halo_r * maths.cos(ha0), halo_y, drip.z + halo_r * maths.sin(ha0) },
+                    .b = .{ drip.x + halo_r * maths.cos(ha1), halo_y, drip.z + halo_r * maths.sin(ha1) },
                     .half_width = 1.1 + 0.7 * ba * bp,
                     .body = 0.0,
                     .col = halo_col,
@@ -165,8 +166,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                 const ta0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 12.0);
                 const ta1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 12.0);
                 out[n] = .{
-                    .a = .{ drip.x + tr * @cos(ta0), base_y + 0.10, drip.z + tr * @sin(ta0) },
-                    .b = .{ drip.x + tr * @cos(ta1), base_y + 0.10, drip.z + tr * @sin(ta1) },
+                    .a = .{ drip.x + tr * maths.cos(ta0), base_y + 0.10, drip.z + tr * maths.sin(ta0) },
+                    .b = .{ drip.x + tr * maths.cos(ta1), base_y + 0.10, drip.z + tr * maths.sin(ta1) },
                     .half_width = 1.5 + 0.5 * bp,
                     .body = 0.0,
                     .col = t_col,
@@ -177,8 +178,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             for (0..4) |k| {
                 const a = @as(f32, @floatFromInt(k)) * (std.math.pi * 0.5);
                 out[n] = .{
-                    .a = .{ drip.x + (tr + 0.14) * @cos(a), base_y + 0.10, drip.z + (tr + 0.14) * @sin(a) },
-                    .b = .{ drip.x + (tr + 0.46) * @cos(a), base_y + 0.10, drip.z + (tr + 0.46) * @sin(a) },
+                    .a = .{ drip.x + (tr + 0.14) * maths.cos(a), base_y + 0.10, drip.z + (tr + 0.14) * maths.sin(a) },
+                    .b = .{ drip.x + (tr + 0.46) * maths.cos(a), base_y + 0.10, drip.z + (tr + 0.46) * maths.sin(a) },
                     .half_width = 1.6,
                     .body = 0.0,
                     .col = t_col,
@@ -195,8 +196,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
         const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 8.0);
         const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 8.0);
         out[n] = .{
-            .a = .{ drip.x + 0.55 * @cos(a0), 0.05, drip.z + 0.55 * @sin(a0) },
-            .b = .{ drip.x + 0.55 * @cos(a1), 0.05, drip.z + 0.55 * @sin(a1) },
+            .a = .{ drip.x + 0.55 * maths.cos(a0), 0.05, drip.z + 0.55 * maths.sin(a0) },
+            .b = .{ drip.x + 0.55 * maths.cos(a1), 0.05, drip.z + 0.55 * maths.sin(a1) },
             .half_width = 2.2,
             .body = drip_body,
             .col = col8(teal, 1.0),
@@ -220,8 +221,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
                 const a0 = way - 0.5 + @as(f32, @floatFromInt(k)) * (1.0 / 6.0);
                 const a1 = a0 + 1.0 / 6.0;
                 out[n] = .{
-                    .a = .{ w.hum_x + r * @cos(a0), 0.05, w.hum_z + r * @sin(a0) },
-                    .b = .{ w.hum_x + r * @cos(a1), 0.05, w.hum_z + r * @sin(a1) },
+                    .a = .{ w.hum_x + r * maths.cos(a0), 0.05, w.hum_z + r * maths.sin(a0) },
+                    .b = .{ w.hum_x + r * maths.cos(a1), 0.05, w.hum_z + r * maths.sin(a1) },
                     .half_width = 1.6,
                     .body = 0.0,
                     .col = r_tint,
@@ -254,8 +255,8 @@ pub fn dripLines(w: anytype, out: []Inst) usize {
             const t0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, fig_parts));
             const t1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, fig_parts));
             out[n] = .{
-                .a = .{ cx + r * @sin(3.0 * t0 + w.figure_turn), 0.06, cz + r * @sin(2.0 * t0) },
-                .b = .{ cx + r * @sin(3.0 * t1 + w.figure_turn), 0.06, cz + r * @sin(2.0 * t1) },
+                .a = .{ cx + r * maths.sin(3.0 * t0 + w.figure_turn), 0.06, cz + r * maths.sin(2.0 * t0) },
+                .b = .{ cx + r * maths.sin(3.0 * t1 + w.figure_turn), 0.06, cz + r * maths.sin(2.0 * t1) },
                 .half_width = heavy,
                 .body = 0.0,
                 .col = fig_tint,

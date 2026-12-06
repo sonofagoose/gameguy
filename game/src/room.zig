@@ -22,6 +22,7 @@
 //! The rumble line and the headset's microphone were here and are gone: Morgan, 2026-11-19, said
 //! this handheld has no motor, and that a microphone is never something to lean on.
 const std = @import("std");
+const maths = @import("maths.zig");
 const plat = @import("plat/plat.zig");
 const font = @import("plat/font.zig");
 const png = @import("plat/png.zig");
@@ -184,8 +185,8 @@ fn earSample(at: u32) f32 {
     var s: f64 = 0.0;
     for (1..6) |k| {
         const h: f64 = @floatFromInt(k);
-        s += @sin(seconds * root * h * 6.283185307) / h;
-        if (k < 5) s += @sin(seconds * fifth * h * 6.283185307) / h;
+        s += maths.sin(seconds * root * h * 6.283185307) / h;
+        if (k < 5) s += maths.sin(seconds * fifth * h * 6.283185307) / h;
     }
     // in and out over 40 ms, so nothing clicks
     const edge: f64 = 1920.0;
@@ -208,7 +209,7 @@ fn playCallback(userdata: ?*anyopaque, stream: [*c]u8, len: c_int) callconv(.c) 
         if (tone_left > 0) {
             tone_phase += 1000.0 / rate;
             if (tone_phase >= 1.0) tone_phase -= 1.0;
-            s += 0.25 * @sin(tone_phase * 6.2831853);
+            s += 0.25 * maths.sin(tone_phase * 6.2831853);
             tone_left -= 1;
         }
         if (ear_left > 0) {
@@ -218,10 +219,10 @@ fn playCallback(userdata: ?*anyopaque, stream: [*c]u8, len: c_int) callconv(.c) 
         if (swell_left > 0) {
             // two swells of a pure fifth, each rising and falling
             const t = 1.0 - @as(f32, @floatFromInt(swell_left)) / @as(f32, @floatFromInt(swell_total));
-            const a = @sin(t * 6.2831853);
+            const a = maths.sin(t * 6.2831853);
             const env = a * a;
             const n: f32 = @floatFromInt(swell_total - swell_left);
-            s += 0.22 * env * (@sin(n * (6.2831853 * 261.63 / rate)) + 0.8 * @sin(n * (6.2831853 * 392.445 / rate)));
+            s += 0.22 * env * (maths.sin(n * (6.2831853 * 261.63 / rate)) + 0.8 * maths.sin(n * (6.2831853 * 392.445 / rate)));
             @atomicStore(u32, &swell_level, @intFromFloat(env * 1000.0), .monotonic);
             swell_left -= 1;
             if (swell_left == 0) @atomicStore(u32, &swell_level, 0, .monotonic);
@@ -339,8 +340,8 @@ const Ear = struct {
         if (self.turn_count == 0) return self.cents;
         const from = if (self.turn_count > 6) self.turn_count - 6 else 0;
         var sum: f32 = 0.0;
-        for (self.turns[from..self.turn_count]) |c_| sum += @log(c_);
-        return @exp(sum / @as(f32, @floatFromInt(self.turn_count - from)));
+        for (self.turns[from..self.turn_count]) |c_| sum += maths.log(c_);
+        return maths.exp(sum / @as(f32, @floatFromInt(self.turn_count - from)));
     }
 };
 var ear = Ear{};

@@ -774,6 +774,12 @@ checked again when its stage reaches it.
 | 17 | Tables written by a script | `tools/score.py` | they are written numbers: the script writes Rust as well |
 | 18 | The world steps on one thread, but the sound's thread starts Hum's own sounds at the edges of buffers | `dark.zig:305` to `:382` | live sound was never a function of the take. This is for measuring and for ears, not for prints |
 
+Row 6 was met on 2026-12-06, on the first run of the tool that row 1 asks for. One exponential in
+`law/mix.zig` was a unit apart on the laptop and the black, in a number the old print never read:
+the compiler had worked it out itself for the laptop's build. The game's maths is now plain
+functions (`game/src/maths.zig`), and the whole world is the same on both machines after every step
+(`game/results/whole/`).
+
 An exact match can be had for the world; for the sound, sample for sample, on the replay path; and
 for everything handed to the graphics chip (buffers, tables, uniforms, the shaders' text). The
 pixels are the driver's: they are compared on the laptop's software path and by reading them back on

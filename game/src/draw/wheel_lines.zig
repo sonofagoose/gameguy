@@ -7,6 +7,7 @@
 //! glow warmly, the 18 night cells remain softly tinted and legible, the active cell carries a
 //! gold rim, and the hovered cell lights bright white.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const lines = @import("lines.zig");
 const colour = @import("colour.zig");
 const world_mod = @import("../world/world.zig");
@@ -136,8 +137,8 @@ pub fn keyLabels(k: i8) struct { major: []const u8, minor: []const u8 } {
 
 const Line = struct {
     fn way(fx: f32, fz: f32, rx: f32, rz: f32, a: f32) [2]f32 {
-        const ca = @cos(a);
-        const sa = @sin(a);
+        const ca = maths.cos(a);
+        const sa = maths.sin(a);
         return .{ fx * ca + rx * sa, fz * ca + rz * sa };
     }
 };
@@ -150,10 +151,10 @@ pub fn wheelLines(w: *const world_mod.World, out: []Inst) usize {
     var n: usize = 0;
     const cx = w.hum_x;
     const cz = w.hum_z;
-    const fx = @sin(w.look_yaw);
-    const fz = -@cos(w.look_yaw);
-    const rx = @cos(w.look_yaw);
-    const rz = @sin(w.look_yaw);
+    const fx = maths.sin(w.look_yaw);
+    const fz = -maths.cos(w.look_yaw);
+    const rx = maths.cos(w.look_yaw);
+    const rz = maths.sin(w.look_yaw);
     const y = w.hum_ground + w.hum_y + 0.25;
     const gold = [3]f32{ 1.0, 0.86, 0.42 };
     const white = [3]f32{ 1.0, 1.0, 1.0 };

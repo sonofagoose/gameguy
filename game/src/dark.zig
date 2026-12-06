@@ -11,6 +11,7 @@
 //! clock, a step of the world is 800 samples, and each frame runs the steps that are due. With no
 //! sound card (a run with no screen) the loop renders the sound itself, one step at a time.
 const std = @import("std");
+const maths = @import("maths.zig");
 const plat = @import("plat/plat.zig");
 const png = @import("plat/png.zig");
 const lines = @import("draw/lines.zig");
@@ -781,10 +782,10 @@ fn dynamicFeatureLines(w: *const World, eye: m.V3, out: []lines.Inst) usize {
             if (n + 4 > out.len) return n;
             const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, sides));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, sides));
-            const t0 = [3]f32{ p[0] + st.r * @cos(a0), p[1], p[2] + st.r * @sin(a0) };
-            const t1 = [3]f32{ p[0] + st.r * @cos(a1), p[1], p[2] + st.r * @sin(a1) };
-            const b0 = [3]f32{ p[0] + st.r * @cos(a0), 0.04, p[2] + st.r * @sin(a0) };
-            const b1 = [3]f32{ p[0] + st.r * @cos(a1), 0.04, p[2] + st.r * @sin(a1) };
+            const t0 = [3]f32{ p[0] + st.r * maths.cos(a0), p[1], p[2] + st.r * maths.sin(a0) };
+            const t1 = [3]f32{ p[0] + st.r * maths.cos(a1), p[1], p[2] + st.r * maths.sin(a1) };
+            const b0 = [3]f32{ p[0] + st.r * maths.cos(a0), 0.04, p[2] + st.r * maths.sin(a0) };
+            const b1 = [3]f32{ p[0] + st.r * maths.cos(a1), 0.04, p[2] + st.r * maths.sin(a1) };
             out[n] = .{ .a = t0, .b = t1, .half_width = 1.75, .body = 0.0, .col = col8(rgb, alpha) };
             out[n + 1] = .{ .a = b0, .b = b1, .half_width = 1.1, .body = 0.0, .col = col8(rgb, alpha * 0.55) };
             n += 2;
@@ -808,7 +809,7 @@ fn dynamicFeatureLines(w: *const World, eye: m.V3, out: []lines.Inst) usize {
 
     // ResonantPads (Zone 3 Great Aster foot drum): concentric home-hued target ring on the ground
     const in_home = world_mod.harmony.day(w).face(w.homeCell()) == .home;
-    const pulse = 0.5 + 0.5 * @sin(w.barPhase() * 2.0 * std.math.pi);
+    const pulse = 0.5 + 0.5 * maths.sin(w.barPhase() * 2.0 * std.math.pi);
     for (set.pads) |pad| {
         const dx = pad.x - eye[0];
         const dz = pad.z - eye[2];
@@ -820,8 +821,8 @@ fn dynamicFeatureLines(w: *const World, eye: m.V3, out: []lines.Inst) usize {
                 const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 20.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 20.0);
                 out[n] = .{
-                    .a = .{ pad.x + rr * @cos(a0), 0.06, pad.z + rr * @sin(a0) },
-                    .b = .{ pad.x + rr * @cos(a1), 0.06, pad.z + rr * @sin(a1) },
+                    .a = .{ pad.x + rr * maths.cos(a0), 0.06, pad.z + rr * maths.sin(a0) },
+                    .b = .{ pad.x + rr * maths.cos(a1), 0.06, pad.z + rr * maths.sin(a1) },
                     .half_width = if (in_home) 1.7 else 1.2,
                     .body = 0.0,
                     .col = col8(home_hue, alpha),
@@ -839,11 +840,11 @@ fn dynamicFeatureLines(w: *const World, eye: m.V3, out: []lines.Inst) usize {
         for (0..parts) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, parts));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, parts));
-            const r0 = 2.4 + 0.55 * @sin(3.0 * a0 + phase);
-            const r1 = 2.4 + 0.55 * @sin(3.0 * a1 + phase);
+            const r0 = 2.4 + 0.55 * maths.sin(3.0 * a0 + phase);
+            const r1 = 2.4 + 0.55 * maths.sin(3.0 * a1 + phase);
             out[n] = .{
-                .a = .{ w.hum_x + r0 * @cos(a0), 3.6, w.hum_z + r0 * @sin(a0) },
-                .b = .{ w.hum_x + r1 * @cos(a1), 3.6, w.hum_z + r1 * @sin(a1) },
+                .a = .{ w.hum_x + r0 * maths.cos(a0), 3.6, w.hum_z + r0 * maths.sin(a0) },
+                .b = .{ w.hum_x + r1 * maths.cos(a1), 3.6, w.hum_z + r1 * maths.sin(a1) },
                 .half_width = 1.4,
                 .body = 0.0,
                 .col = col8(c_hue, 0.55),
@@ -884,8 +885,8 @@ fn thingLines(w: *const World, out: []lines.Inst) usize {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
             out[n] = .{
-                .a = .{ thing.x + r * @cos(a0), top + r * @sin(a0), thing.z },
-                .b = .{ thing.x + r * @cos(a1), top + r * @sin(a1), thing.z },
+                .a = .{ thing.x + r * maths.cos(a0), top + r * maths.sin(a0), thing.z },
+                .b = .{ thing.x + r * maths.cos(a1), top + r * maths.sin(a1), thing.z },
                 .half_width = 1.4,
                 .body = body,
                 .col = tint,
@@ -894,7 +895,7 @@ fn thingLines(w: *const World, out: []lines.Inst) usize {
         }
         for (0..3) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 3.0) + 0.5;
-            out[n] = .{ .a = .{ thing.x, top, thing.z }, .b = .{ thing.x + r * @cos(a0), top + r * @sin(a0), thing.z }, .half_width = 1.1, .body = body, .col = tint };
+            out[n] = .{ .a = .{ thing.x, top, thing.z }, .b = .{ thing.x + r * maths.cos(a0), top + r * maths.sin(a0), thing.z }, .half_width = 1.1, .body = body, .col = tint };
             n += 1;
         }
     }
@@ -919,8 +920,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, parts));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / @as(f32, parts));
             out[n] = .{
-                .a = .{ ring.x + reach * @cos(a0), ring_y, ring.z + reach * @sin(a0) },
-                .b = .{ ring.x + reach * @cos(a1), ring_y, ring.z + reach * @sin(a1) },
+                .a = .{ ring.x + reach * maths.cos(a0), ring_y, ring.z + reach * maths.sin(a0) },
+                .b = .{ ring.x + reach * maths.cos(a1), ring_y, ring.z + reach * maths.sin(a1) },
                 .half_width = hw,
                 .body = 0.0,
                 .col = tint,
@@ -952,8 +953,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
                     const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
                     const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
                     out[n] = .{
-                        .a = .{ at[0] + 1.9 * @cos(a0), hb.h, at[2] + 1.9 * @sin(a0) },
-                        .b = .{ at[0] + 1.9 * @cos(a1), hb.h, at[2] + 1.9 * @sin(a1) },
+                        .a = .{ at[0] + 1.9 * maths.cos(a0), hb.h, at[2] + 1.9 * maths.sin(a0) },
+                        .b = .{ at[0] + 1.9 * maths.cos(a1), hb.h, at[2] + 1.9 * maths.sin(a1) },
                         .half_width = 1.6,
                         .body = 0.0,
                         .col = band,
@@ -974,7 +975,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         for (0..14) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 14.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 14.0);
-            out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), 0.05, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), 0.05, w.hum_z + r * @sin(a1) }, .half_width = 1.3, .body = 0.0, .col = col8(teal, 0.8 * w.hum_light) };
+            out[n] = .{ .a = .{ w.hum_x + r * maths.cos(a0), 0.05, w.hum_z + r * maths.sin(a0) }, .b = .{ w.hum_x + r * maths.cos(a1), 0.05, w.hum_z + r * maths.sin(a1) }, .half_width = 1.3, .body = 0.0, .col = col8(teal, 0.8 * w.hum_light) };
             n += 1;
         }
     }
@@ -984,8 +985,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 10.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 10.0);
             out[n] = .{
-                .a = .{ w.hum_x + 0.9 * @cos(a0), 0.05, w.hum_z + 0.9 * @sin(a0) },
-                .b = .{ w.hum_x + 0.9 * @cos(a1), 0.05, w.hum_z + 0.9 * @sin(a1) },
+                .a = .{ w.hum_x + 0.9 * maths.cos(a0), 0.05, w.hum_z + 0.9 * maths.sin(a0) },
+                .b = .{ w.hum_x + 0.9 * maths.cos(a1), 0.05, w.hum_z + 0.9 * maths.sin(a1) },
                 .half_width = 2.2,
                 .body = 0.0,
                 .col = hum_tint,
@@ -994,7 +995,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         }
         out[n] = .{
             .a = .{ w.hum_x, 0.05, w.hum_z },
-            .b = .{ w.hum_x + 1.6 * @sin(w.hum_face), 0.05, w.hum_z - 1.6 * @cos(w.hum_face) },
+            .b = .{ w.hum_x + 1.6 * maths.sin(w.hum_face), 0.05, w.hum_z - 1.6 * maths.cos(w.hum_face) },
             .half_width = 1.6,
             .body = 0.0,
             .col = hum_tint,
@@ -1007,8 +1008,8 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 10.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 10.0);
             out[n] = .{
-                .a = .{ w.hum_x + size * @cos(a0), 0.5 + size * @sin(a0), w.hum_z },
-                .b = .{ w.hum_x + size * @cos(a1), 0.5 + size * @sin(a1), w.hum_z },
+                .a = .{ w.hum_x + size * maths.cos(a0), 0.5 + size * maths.sin(a0), w.hum_z },
+                .b = .{ w.hum_x + size * maths.cos(a1), 0.5 + size * maths.sin(a1), w.hum_z },
                 .half_width = 1.8,
                 .body = 0.0,
                 .col = hum_tint,
@@ -1017,7 +1018,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         }
         out[n] = .{
             .a = .{ w.hum_x, 0.5, w.hum_z },
-            .b = .{ w.hum_x + 0.9 * @sin(w.hum_face), 0.5, w.hum_z - 0.9 * @cos(w.hum_face) },
+            .b = .{ w.hum_x + 0.9 * maths.sin(w.hum_face), 0.5, w.hum_z - 0.9 * maths.cos(w.hum_face) },
             .half_width = 1.2,
             .body = 0.0,
             .col = hum_tint,
@@ -1042,7 +1043,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             const phase = @as(f32, @floatFromInt(w.step)) * 0.42;
             const mid = oval.middle();
             for (&rim, 0..) |*pt, k| {
-                const wave = 1.0 + 0.022 * voice_amp * @sin(@as(f32, @floatFromInt(k)) * 2.5 + phase);
+                const wave = 1.0 + 0.022 * voice_amp * maths.sin(@as(f32, @floatFromInt(k)) * 2.5 + phase);
                 pt[0] = mid[0] + (pt[0] - mid[0]) * wave;
                 pt[1] = mid[1] + (pt[1] - mid[1]) * wave;
                 pt[2] = mid[2] + (pt[2] - mid[2]) * wave;
@@ -1056,14 +1057,14 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         // home, always shown: a living ring of light at Hum's feet in home's colour, breathing
         // with the bar, blooming on a call, and expanding smoothly while singing
         {
-            const bar_b = @sin(w.barPhase() * (2.0 * std.math.pi));
+            const bar_b = maths.sin(w.barPhase() * (2.0 * std.math.pi));
             const glow: f32 = std.math.clamp(0.24 + 0.06 * bar_b + 0.62 * voice_amp + 0.45 * w.hum_light + 0.35 * w.hum_chord_vis + 0.40 * w.hum_call_vis, 0.0, 1.0);
             const minor_pull: f32 = if (w.home_minor) -0.06 else 0.0;
             const r: f32 = 0.90 + minor_pull + 0.035 * bar_b + 0.30 * w.hum_call_vis + 0.22 * @max(0.0, w.hum_swell_vis - 1.0) + 0.12 * w.hum_chord_vis;
             for (0..20) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 20.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 20.0);
-                out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), 0.06, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), 0.06, w.hum_z + r * @sin(a1) }, .half_width = 1.5 + 0.4 * voice_amp, .body = 0.0, .col = col8(home_col, glow) };
+                out[n] = .{ .a = .{ w.hum_x + r * maths.cos(a0), 0.06, w.hum_z + r * maths.sin(a0) }, .b = .{ w.hum_x + r * maths.cos(a1), 0.06, w.hum_z + r * maths.sin(a1) }, .half_width = 1.5 + 0.4 * voice_amp, .body = 0.0, .col = col8(home_col, glow) };
                 n += 1;
             }
         }
@@ -1083,7 +1084,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
             for (0..12) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 12.0);
-                out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), ring_y, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), ring_y, w.hum_z + r * @sin(a1) }, .half_width = if (over_plat) 1.55 else 1.2, .body = 0.0, .col = ring_col };
+                out[n] = .{ .a = .{ w.hum_x + r * maths.cos(a0), ring_y, w.hum_z + r * maths.sin(a0) }, .b = .{ w.hum_x + r * maths.cos(a1), ring_y, w.hum_z + r * maths.sin(a1) }, .half_width = if (over_plat) 1.55 else 1.2, .body = 0.0, .col = ring_col };
                 n += 1;
             }
         }
@@ -1091,7 +1092,7 @@ fn movingLines(w: *const World, cam_stand: f32, eye: m.V3, out: []lines.Inst) us
         // Its breath is its lines: one for each home it holds, lit from the bottom as far as it has;
         // winded, they pant
         const most: usize = w.breath_most;
-        const pant: f32 = if (w.winded) 0.6 + 0.4 * @abs(@sin(@as(f32, @floatFromInt(w.step)) * (std.math.pi / 40.0))) else 1.0;
+        const pant: f32 = if (w.winded) 0.6 + 0.4 * @abs(maths.sin(@as(f32, @floatFromInt(w.step)) * (std.math.pi / 40.0))) else 1.0;
         const rib_mix = std.math.clamp(voice_amp * 0.40 + w.hum_chord_vis * 0.35 + w.hum_light * 0.25, 0.0, 0.55);
         const rib_rgb = [3]f32{
             bone[0] + (home_col[0] - bone[0]) * rib_mix,
@@ -1131,8 +1132,8 @@ pub fn strikeLines(w: *const World, out: []lines.Inst) usize {
         const a0 = w.hum_face - 1.1 + @as(f32, @floatFromInt(k)) * (2.2 / @as(f32, arc_parts));
         const a1 = w.hum_face - 1.1 + @as(f32, @floatFromInt(k + 1)) * (2.2 / @as(f32, arc_parts));
         out[n] = .{
-            .a = .{ w.hum_x + reach * @sin(a0), arc_y, w.hum_z - reach * @cos(a0) },
-            .b = .{ w.hum_x + reach * @sin(a1), arc_y, w.hum_z - reach * @cos(a1) },
+            .a = .{ w.hum_x + reach * maths.sin(a0), arc_y, w.hum_z - reach * maths.cos(a0) },
+            .b = .{ w.hum_x + reach * maths.sin(a1), arc_y, w.hum_z - reach * maths.cos(a1) },
             .half_width = -3.5 * w.strike_anim,
             .body = 0.0,
             .col = sweep_col,
@@ -2485,8 +2486,8 @@ pub fn run(window: plat.Window, options: Options) bool {
                 break :blk world_mod.harmony.wormholePreview(&world, hover);
             } else world.react.awake;
             renderer.setReact(awake_vis, world.react.rise, world.react.tilt, world_mod.harmony.home(&world));
-            const fx = @sin(world.look_yaw);
-            const fz = -@cos(world.look_yaw);
+            const fx = maths.sin(world.look_yaw);
+            const fz = -maths.cos(world.look_yaw);
             view = m.lookAt(cam.eye, cam.at, cam.up);
             proj = m.perspective(cam.fov, aspect, 0.4, 9000.0);
             renderer.ground_eye = .{ eye[0], eye[2] };
@@ -2499,9 +2500,9 @@ pub fn run(window: plat.Window, options: Options) bool {
             var turn: f32 = std.math.atan2(sun_at[0] - eye[0], -(sun_at[2] - eye[2])) - world.look_yaw;
             while (turn > std.math.pi) turn -= 2.0 * std.math.pi;
             while (turn < -std.math.pi) turn += 2.0 * std.math.pi;
-            const across: f32 = if (@abs(turn) < 1.3) 0.5 + @tan(turn) / (2.0 * @tan(half) * aspect) else 9.0;
-            const tan_pitch = if (pitch > -1.45) @tan(pitch) else -10.0;
-            renderer.dawn = .{ across, 0.5 - tan_pitch / (2.0 * @tan(half)) };
+            const across: f32 = if (@abs(turn) < 1.3) 0.5 + maths.tan(turn) / (2.0 * maths.tan(half) * aspect) else 9.0;
+            const tan_pitch = if (pitch > -1.45) maths.tan(pitch) else -10.0;
+            renderer.dawn = .{ across, 0.5 - tan_pitch / (2.0 * maths.tan(half)) };
             // Dawn sky glow: warm amber/rose horizon blended gently with borrowed flatward weather
             const bw = world_mod.harmony.borrowedWeather(world_mod.harmony.day(&world), world.homeCell());
             const glow = [3]f32{

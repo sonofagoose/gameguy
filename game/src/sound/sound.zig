@@ -9,6 +9,7 @@
 //! the sample they are due at, and `render` is a function of those cues alone, so the same cues
 //! make the same samples on every machine. Multiplies and adds are never fused.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 pub const rate: f32 = 48000.0;
 const V = @Vector(4, f32);
@@ -235,7 +236,7 @@ pub fn underFloor(hz: f32) f32 {
 }
 
 // the speaker's cut: a Butterworth high pass at speaker_cut_hz, worked out once
-const cut_k: f32 = @tan(std.math.pi * speaker_cut_hz / 48000.0);
+const cut_k: f32 = maths.tan(std.math.pi * speaker_cut_hz / 48000.0);
 const cut_norm: f32 = 1.0 / (1.0 + std.math.sqrt2 * cut_k + cut_k * cut_k);
 const cut_b0: f32 = cut_norm;
 const cut_b1: f32 = -2.0 * cut_norm;
@@ -399,8 +400,8 @@ pub const Sound = struct {
             var g: [4]f32 = @splat(0.0);
             for (0..4) |i| {
                 if (vowels[which][i][2] == 0.0) continue;
-                const r = @exp(-std.math.pi * vowels[which][i][1] / rate);
-                a1[i] = 2.0 * r * @cos(2.0 * std.math.pi * vowels[which][i][0] / rate);
+                const r = maths.exp(-std.math.pi * vowels[which][i][1] / rate);
+                a1[i] = 2.0 * r * maths.cos(2.0 * std.math.pi * vowels[which][i][0] / rate);
                 a2[i] = -(r * r);
                 g[i] = vowels[which][i][2] * (1.0 - r);
             }
@@ -453,11 +454,11 @@ pub const Sound = struct {
                     // higher overtones die sooner; while time is thick everything rings longer
                     const as = if (rec.rings_as[i] > 0.0) rec.rings_as[i] else rec.mult[i];
                     const ring = @max(0.05, cue.ring / @sqrt(@max(as, 0.5) * 2.0)) / self.pace;
-                    const r = @exp(-6.91 / (ring * rate));
-                    a1[i] = 2.0 * r * @cos(2.0 * std.math.pi * hz / rate);
+                    const r = maths.exp(-6.91 / (ring * rate));
+                    a1[i] = 2.0 * r * maths.cos(2.0 * std.math.pi * hz / rate);
                     a2[i] = -(r * r);
                     const duller = 1.0 / (1.0 + cue.dull * (@max(rec.mult[i], 1.0) - 1.0));
-                    g[i] = rec.gain[i] * @sin(2.0 * std.math.pi * hz / rate) * 0.5 * duller;
+                    g[i] = rec.gain[i] * maths.sin(2.0 * std.math.pi * hz / rate) * 0.5 * duller;
                 }
                 self.a1[slot * 2] = a1[0..4].*;
                 self.a1[slot * 2 + 1] = a1[4..8].*;
@@ -544,7 +545,7 @@ pub const Sound = struct {
     /// dies away within a few milliseconds, its notes unchanged.
     fn choke(self: *Sound, slot: usize) void {
         self.things[slot].left = 0;
-        const r_new: V = @splat(@exp(-6.91 / (0.012 * rate)));
+        const r_new: V = @splat(maths.exp(-6.91 / (0.012 * rate)));
         inline for (0..2) |half| {
             const g = slot * 2 + half;
             const r = @sqrt(@max(-self.a2[g], @as(V, @splat(0.0))));
@@ -570,7 +571,7 @@ pub const Sound = struct {
                 const r = @sqrt(@max(-self.a2[g], @as(V, @splat(0.0))));
                 const live = r > @as(V, @splat(1e-6));
                 const safe = @select(f32, live, r, @as(V, @splat(1.0)));
-                const r_new = @exp(@log(safe) * ratio);
+                const r_new = maths.exp(maths.log(safe) * ratio);
                 const c = self.a1[g] / (safe * @as(V, @splat(2.0)));
                 self.a1[g] = @select(f32, live, @as(V, @splat(2.0)) * r_new * c, self.a1[g]);
                 self.a2[g] = @select(f32, live, -(r_new * r_new), self.a2[g]);
@@ -788,8 +789,8 @@ test "two voices together make a third between them, and one alone makes none" {
             var im: f32 = 0.0;
             for (samples, 0..) |x, i| {
                 const a = 2.0 * std.math.pi * hz * @as(f32, @floatFromInt(i)) / rate;
-                re += x * @cos(a);
-                im += x * @sin(a);
+                re += x * maths.cos(a);
+                im += x * maths.sin(a);
             }
             return @sqrt(re * re + im * im) / @as(f32, @floatFromInt(samples.len));
         }
@@ -844,7 +845,7 @@ test "a held tone is a clean sine at its note, and eases in and out" {
     var k: u32 = 0;
     while (k < 1000) : (k += 1) {
         const p = @as(f32, @floatFromInt(k)) / 1000.0;
-        worst = @max(worst, @abs(sineOfTurn(p) - @sin(2.0 * std.math.pi * p)));
+        worst = @max(worst, @abs(sineOfTurn(p) - maths.sin(2.0 * std.math.pi * p)));
     }
     try std.testing.expect(worst < 0.0011);
     // and nought ends it
@@ -967,8 +968,8 @@ test "on the speaker a low held tone is rebuilt from its octave and twelfth, its
             var im: f32 = 0.0;
             for (samples, 0..) |x, i| {
                 const a = 2.0 * std.math.pi * hz * @as(f32, @floatFromInt(i)) / rate;
-                re += x * @cos(a);
-                im += x * @sin(a);
+                re += x * maths.cos(a);
+                im += x * maths.sin(a);
             }
             // a sine's size, from its share of the sum
             return 2.0 * @sqrt(re * re + im * im) / @as(f32, @floatFromInt(samples.len));
@@ -1000,8 +1001,8 @@ test "a pipe stopped at one end sounds only its odd overtones, an octave under t
             var im: f32 = 0.0;
             for (samples, 0..) |x, i| {
                 const a = 2.0 * std.math.pi * hz * @as(f32, @floatFromInt(i)) / rate;
-                re += x * @cos(a);
-                im += x * @sin(a);
+                re += x * maths.cos(a);
+                im += x * maths.sin(a);
             }
             return 2.0 * @sqrt(re * re + im * im) / @as(f32, @floatFromInt(samples.len));
         }

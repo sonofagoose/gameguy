@@ -8,6 +8,7 @@
 //!
 //! No platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("world.zig");
 const World = world_mod.World;
 const music = @import("../music/music.zig");
@@ -434,7 +435,7 @@ pub fn nextForkHz(
     var best_hz = cands[0];
     var best_dist: f32 = std.math.floatMax(f32);
     for (cands[0..n]) |f| {
-        const cents = @abs(1200.0 * @log2(f / last_hz));
+        const cents = @abs(1200.0 * maths.log2(f / last_hz));
         if (cents < 15.0) continue; // skip exact unison so every strike moves melodically
         if (cents < best_dist) {
             best_dist = cents;
@@ -569,7 +570,7 @@ test "Step 1.16 melodic fork voice-leads smoothly across chords, respects 5TH/TR
     for (prog, 0..) |target, idx| {
         const fk = nextForkHz(c_hz, target, .triad, cur_hz, prev_cell, cur_dir, 0.0, false);
         if (idx > 0) {
-            const leap_cents = @abs(1200.0 * @log2(fk.hz / cur_hz));
+            const leap_cents = @abs(1200.0 * maths.log2(fk.hz / cur_hz));
             try expect(leap_cents >= 15.0 and leap_cents <= 420.0);
         }
         cur_hz = fk.hz;

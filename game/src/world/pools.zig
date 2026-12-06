@@ -11,6 +11,7 @@
 //!
 //! No platforms: only sums that every machine agrees on.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 /// The shapes a round skin stands in, lowest first: `m` still spokes through the middle (as `m`
 /// diameters) and `n - 1` still rings, at the `n`th zero `j` of the Bessel function of order `m`.
@@ -217,8 +218,8 @@ pub const Pool = struct {
             const v = @as(f32, @floatFromInt(s >> 8)) * (1.0 / 16777216.0);
             const rr = r * 0.97 * @sqrt(u);
             const a = v * 6.2831853;
-            p.mote_x[i] = rr * @cos(a);
-            p.mote_z[i] = rr * @sin(a);
+            p.mote_x[i] = rr * maths.cos(a);
+            p.mote_z[i] = rr * maths.sin(a);
         }
         return p;
     }
@@ -297,7 +298,7 @@ pub const Pool = struct {
                     var at_hz: f32 = 0.0;
                     for (hum_overtones, 0..) |w, h| {
                         const over = note * @as(f32, @floatFromInt(h + 1));
-                        const c = 1200.0 * @log2(f / over);
+                        const c = 1200.0 * maths.log2(f / over);
                         const got = w / (1.0 + (c / width_cents) * (c / width_cents));
                         if (got > d) {
                             d = got;
@@ -359,7 +360,7 @@ pub const Pool = struct {
             const f = self.modeHz(k);
             var d: f32 = 0.0;
             for (overtones, 0..) |w, h| {
-                const c = 1200.0 * @log2(f / (note * @as(f32, @floatFromInt(h + 1))));
+                const c = 1200.0 * maths.log2(f / (note * @as(f32, @floatFromInt(h + 1))));
                 d = @max(d, w / (1.0 + (c / width_cents) * (c / width_cents)));
             }
             if (d > best_d) {

@@ -12,6 +12,7 @@
 //!
 //! The world also keeps witnesses (witness.zig): it notes when a promise's moment happens.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const sound = @import("../sound/sound.zig");
 pub const asters = @import("asters.zig");
 pub const cues_mod = @import("cue.zig");
@@ -215,7 +216,7 @@ pub const wind_on_c: f32 = 1.5;
 pub fn sailDrive(wedges_off: i32) f32 {
     const d: f32 = @floatFromInt(@abs(wedges_off));
     if (d <= 1.0) return d;
-    return @cos(std.math.pi * (d - 1.0) / 5.0);
+    return maths.cos(std.math.pi * (d - 1.0) / 5.0);
 }
 
 
@@ -383,7 +384,7 @@ pub fn wedgeOfHz(day_hz: f32, hz: f32) i8 {
     var best_off: f32 = 1e9;
     var k: i8 = lit_least;
     while (k <= lit_most) : (k += 1) {
-        const c = 1200.0 * @log2(hz / wedgeHz(day_hz, k));
+        const c = 1200.0 * maths.log2(hz / wedgeHz(day_hz, k));
         const off = @abs(c - 1200.0 * @round(c / 1200.0));
         if (off < best_off) {
             best_off = off;
@@ -422,7 +423,7 @@ pub const dawn_edge_m: f32 = 160.0;
 
 /// How high rung `n` hangs: the octaves of its overtone.
 pub fn rungHeight(n: u32) f32 {
-    return octave_m * @log2(@as(f32, @floatFromInt(n)));
+    return octave_m * maths.log2(@as(f32, @floatFromInt(n)));
 }
 
 /// How wide rung `n` is: the shore's radius over its number, so the stack is a horn.
@@ -891,11 +892,11 @@ pub const max_cues = 32;
 /// How much two notes share, by law 1: everything at a pure match, nothing at a half step.
 pub fn share(cents_apart: f32) f32 {
     const d = cents_apart / 15.0;
-    return @exp(-(d * d));
+    return maths.exp(-(d * d));
 }
 
 fn cents(a: f32, b: f32) f32 {
-    return 1200.0 * @log2(a / b);
+    return 1200.0 * maths.log2(a / b);
 }
 
 /// How much a thing answers a voice at `voice_hz`: the best match between any of the voice's
@@ -1387,8 +1388,8 @@ pub const World = struct {
             const ratio = ratios[i % ratios.len];
             const octave: f32 = if (i % 3 == 0) 0.5 else if (i % 3 == 1) 1.0 else 2.0;
             w.things[i] = .{
-                .x = r * @cos(a),
-                .z = r * @sin(a),
+                .x = r * maths.cos(a),
+                .z = r * maths.sin(a),
                 .tall = 3.0 + @as(f32, @floatFromInt(i % 7)) * 1.2,
                 .hz = garden_hz * ratio * octave,
                 .ring = 2.0 + @as(f32, @floatFromInt(i % 5)) * 0.7,
@@ -1883,8 +1884,8 @@ pub const World = struct {
             var wx = mx;
             var wz = mz;
             if (self.view == .place) {
-                const cy = @cos(self.stick_yaw);
-                const sy = @sin(self.stick_yaw);
+                const cy = maths.cos(self.stick_yaw);
+                const sy = maths.sin(self.stick_yaw);
                 wx = cy * mx - sy * mz;
                 wz = sy * mx + cy * mz;
             }
@@ -1966,8 +1967,8 @@ pub const World = struct {
             }
             const ux = self.hum_vx / leg_sp;
             const uz = self.hum_vz / leg_sp;
-            const c_ = @cos(leg_by);
-            const s_ = @sin(leg_by);
+            const c_ = maths.cos(leg_by);
+            const s_ = maths.sin(leg_by);
             self.hum_vx = (ux * c_ - uz * s_) * new_sp;
             self.hum_vz = (ux * s_ + uz * c_) * new_sp;
         } else {
@@ -2384,7 +2385,7 @@ pub const World = struct {
             if (thing.lit == 0.0 and thing.loud == 0.0) continue;
             thing.lit *= 0.975;
             if (thing.lit < 0.002) thing.lit = 0.0;
-            thing.loud *= @exp(-dt * 2.3 / thing.ring);
+            thing.loud *= maths.exp(-dt * 2.3 / thing.ring);
             if (thing.loud < 0.002) thing.loud = 0.0;
             thing.loud = @max(thing.loud, thing.held);
             if (thing.loud > 0.1 and thing.held == 0.0) ringing += 1;
@@ -2543,8 +2544,8 @@ pub const World = struct {
             const mode_mul: f32 = if (way == .full_close) 1.0 else if (tri_sub) 0.85 else 0.68;
             if (way == .full_close or tri_sub) self.long_way_chain = 0;
             const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
-            const dx = if (going > 1.0) self.hum_vx / going else @sin(self.hum_face);
-            const dz = if (going > 1.0) self.hum_vz / going else -@cos(self.hum_face);
+            const dx = if (going > 1.0) self.hum_vx / going else maths.sin(self.hum_face);
+            const dz = if (going > 1.0) self.hum_vz / going else -maths.cos(self.hum_face);
             const speed = feel.now.launch_far * mode_mul * wound * chain_more * (if (timed) @as(f32, 1.25) else 1.0) / (@as(f32, @floatFromInt(launch_steps)) * dt);
             self.burst_x = dx * speed;
             self.burst_z = dz * speed;
@@ -2612,8 +2613,8 @@ pub const World = struct {
             if (harmony.isTritoneSub(d, from_cell, to_cell) or harmony.isSecondaryDominant(d, from_cell, to_cell)) {
                 const mode_mul: f32 = if (harmony.isTritoneSub(d, from_cell, to_cell)) 0.85 else 0.60;
                 const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
-                const dx = if (going > 1.0) self.hum_vx / going else @sin(self.hum_face);
-                const dz = if (going > 1.0) self.hum_vz / going else -@cos(self.hum_face);
+                const dx = if (going > 1.0) self.hum_vx / going else maths.sin(self.hum_face);
+                const dz = if (going > 1.0) self.hum_vz / going else -maths.cos(self.hum_face);
                 const speed = feel.now.launch_far * mode_mul * 0.75 / (@as(f32, @floatFromInt(launch_steps)) * dt);
                 self.burst_x = dx * speed;
                 self.burst_z = dz * speed;
@@ -2943,7 +2944,7 @@ pub const World = struct {
 
             // Breathing envelope tied to the bar phase: rises and ebbs with the musical bar
             const bar_phase = @as(f32, @floatFromInt(self.clock % (4 * tick_every))) / @as(f32, @floatFromInt(4 * tick_every));
-            const breath = 0.88 + 0.12 * @cos(bar_phase * 2.0 * std.math.pi);
+            const breath = 0.88 + 0.12 * maths.cos(bar_phase * 2.0 * std.math.pi);
 
             const dist_factor = @max(0.0, 1.0 - near.d / hose_heard);
             const more = hose_more * dist_factor;
@@ -3218,7 +3219,7 @@ pub const World = struct {
             const d = @sqrt(d2);
             // only what is in front: an arc a little wider than the one drawn (GameguyPage standard: cos(69°) ~ 0.36)
             if (d > 1.5) {
-                const dot = (dx * @sin(self.hum_face) - dz * @cos(self.hum_face)) / d;
+                const dot = (dx * maths.sin(self.hum_face) - dz * maths.cos(self.hum_face)) / d;
                 if (dot < 0.36) continue;
             }
             const cycle = knots.cycleSteps(bar, self.home_hz, kn.root_hz);
@@ -3293,7 +3294,7 @@ pub const World = struct {
         self.ghost_strikes += 1;
         self.ghost_at = at_clock;
         const side = @as(f32, @floatFromInt(layer + 1)) * 1.3;
-        const at = Place{ .x = self.hum_x + @cos(self.look_yaw) * side, .y = 0.6, .z = self.hum_z + @sin(self.look_yaw) * side };
+        const at = Place{ .x = self.hum_x + maths.cos(self.look_yaw) * side, .y = 0.6, .z = self.hum_z + maths.sin(self.look_yaw) * side };
         const level = self.layer_level[layer];
         self.tell(.{ .at = at }, cues_mod.Cue.of(.{ .kind = .strike, .family = .fork, .hz = self.home_hz * 2.0, .strength = 0.3 * level, .ring = 0.4 }, .glow));
         const bar: f64 = @floatFromInt(4 * tick_every);
@@ -3353,8 +3354,8 @@ pub const World = struct {
     /// of air in its own light.
     fn dash(self: *World) void {
         const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
-        const dx = if (going > 1.0) self.hum_vx / going else @sin(self.hum_face);
-        const dz = if (going > 1.0) self.hum_vz / going else -@cos(self.hum_face);
+        const dx = if (going > 1.0) self.hum_vx / going else maths.sin(self.hum_face);
+        const dz = if (going > 1.0) self.hum_vz / going else -maths.cos(self.hum_face);
         const speed = dash_far / (@as(f32, @floatFromInt(dash_steps)) * dt);
         self.burst_x = dx * speed;
         self.burst_z = dz * speed;
@@ -3368,8 +3369,8 @@ pub const World = struct {
         // toward where Hum is going, or else to the side, by turns; 2.2 m in a tenth of a second
         const side: f32 = if (self.strikes % 2 == 0) 1.0 else -1.0;
         const going = @sqrt(self.hum_vx * self.hum_vx + self.hum_vz * self.hum_vz);
-        const dx = if (going > 1.0) self.hum_vx / going else @cos(self.look_yaw) * side;
-        const dz = if (going > 1.0) self.hum_vz / going else @sin(self.look_yaw) * side;
+        const dx = if (going > 1.0) self.hum_vx / going else maths.cos(self.look_yaw) * side;
+        const dz = if (going > 1.0) self.hum_vz / going else maths.sin(self.look_yaw) * side;
         const speed = 2.2 / (@as(f32, @floatFromInt(dodge_steps)) * dt);
         self.burst_x = dx * speed;
         self.burst_z = dz * speed;
@@ -3476,8 +3477,8 @@ pub const World = struct {
             if (self.singing and far < 20.0) continue;
             // to its place on a circle round Hum, as near as its root stands to home on the wheel
             const keep = home.keepsOff(home.fifthsApart(self, kn.root_hz));
-            const tx = self.hum_x + keep * @cos(kn.around);
-            const tz = self.hum_z + keep * @sin(kn.around);
+            const tx = self.hum_x + keep * maths.cos(kn.around);
+            const tz = self.hum_z + keep * maths.sin(kn.around);
             const gx = tx - kn.x;
             const gz = tz - kn.z;
             const gap = @sqrt(gx * gx + gz * gz);
@@ -3506,7 +3507,7 @@ pub const World = struct {
                     kn.lunge_from = knots.never_lunged;
                     kn.lunge_landed = false;
                 } else {
-                    const reach = knots.lunge_reach * @sin(std.math.pi * @as(f32, @floatFromInt(into)) / @as(f32, @floatFromInt(knots.lunge_steps)));
+                    const reach = knots.lunge_reach * maths.sin(std.math.pi * @as(f32, @floatFromInt(into)) / @as(f32, @floatFromInt(knots.lunge_steps)));
                     kn.x += (self.hum_x - kn.x) * reach * 0.25;
                     kn.z += (self.hum_z - kn.z) * reach * 0.25;
                     const halfway = knots.lunge_steps / 2;
@@ -3746,7 +3747,7 @@ pub const World = struct {
     pub fn sunHeight(self: *const World) f32 {
         const age = self.dawnAge();
         if (age < 0.0 or age > daylight_s) return 0.0;
-        return noon_m * @sin(std.math.pi * age / daylight_s);
+        return noon_m * maths.sin(std.math.pi * age / daylight_s);
     }
 
     /// The sun holds every rung at or below it. A rung it reaches lights at once where it stands
@@ -4191,8 +4192,8 @@ pub const World = struct {
         self.stride += moved;
         switch (self.cover) {
             .lawn => if (@floor(self.stride / dew_every) != @floor(before / dew_every)) {
-                const fx = @sin(self.hum_face);
-                const fz = -@cos(self.hum_face);
+                const fx = maths.sin(self.hum_face);
+                const fz = -maths.cos(self.hum_face);
                 const at = Place{ .x = self.hum_x - fx * 2.0, .y = 0.1, .z = self.hum_z - fz * 2.0 };
                 const which = ground.hash32(@intFromFloat(@floor(at.x)), @intFromFloat(@floor(at.z)), 11) % 5;
                 // Earthy, warm footstep sound on lawn without high-frequency string tinkle (Clip 34 fix)
@@ -4258,7 +4259,7 @@ pub const World = struct {
                 var ratio = exc_hz / th.hz;
                 while (ratio >= 1.41421356) ratio *= 0.5;
                 while (ratio < 0.70710678) ratio *= 2.0;
-                const off_c = @abs(1200.0 * @log2(ratio));
+                const off_c = @abs(1200.0 * maths.log2(ratio));
                 if (off_c <= 45.0 and self.step >= self.cavity_buzz_at + 10) {
                     self.cavity_buzz_at = self.step;
                     self.landmarks_found |= (1 << 4);
@@ -4310,8 +4311,8 @@ pub const World = struct {
             return;
         }
         if (self.drip_out != @intFromEnum(DripMode.on_head)) return;
-        const fx = @sin(self.look_yaw);
-        const fz = -@cos(self.look_yaw);
+        const fx = maths.sin(self.look_yaw);
+        const fz = -maths.cos(self.look_yaw);
         var best_score: f32 = std.math.floatMax(f32);
         var found_target = false;
         var tx: f32 = 0.0;
@@ -4929,8 +4930,8 @@ pub const World = struct {
         const fold_z = t_z * t_z * (3.0 - 2.0 * t_z);
         const zoom = std.math.clamp(feel.now.cam_zoom, 0.65, 1.80);
         const dist_scale = 1.0 + (zoom - 1.0) * (1.0 - fold_z);
-        var back = (d * @cos(phi) + run * run_back) * dist_scale;
-        var up = (d * @sin(phi) + run * run_up) * dist_scale;
+        var back = (d * maths.cos(phi) + run * run_back) * dist_scale;
+        var up = (d * maths.sin(phi) + run * run_up) * dist_scale;
         back += self.lean * (lean_back - back);
         up += self.lean * ((lean_up - hum_mid) - up);
         return .{ .back = back, .up = up, .pitch = orbitAt(u, 4) - phi, .fov = orbitAt(u, 3) + run * run_wider };
@@ -5046,8 +5047,8 @@ pub const World = struct {
     /// it must come (docs/engine.md, "The eye").
     fn clearance(self: *const World) EyeClear {
         const o = self.orbitView();
-        const fx = @sin(self.look_yaw);
-        const fz = -@cos(self.look_yaw);
+        const fx = maths.sin(self.look_yaw);
+        const fz = -maths.cos(self.look_yaw);
         const tx = self.hum_x;
         const ty = self.view_base + hum_mid;
         const tz = self.hum_z;
@@ -5097,8 +5098,8 @@ pub const World = struct {
     /// Between them, one hinge.
     pub fn camera(self: *const World) Camera {
         const u = self.orbitNow();
-        const fx = @sin(self.look_yaw);
-        const fz = -@cos(self.look_yaw);
+        const fx = maths.sin(self.look_yaw);
+        const fz = -maths.cos(self.look_yaw);
         const o = self.orbitView();
         // what stands between: the eye in, and up over the ground between; risen, the view looks
         // down as much more, so Hum stays where it was in the frame
@@ -5107,7 +5108,7 @@ pub const World = struct {
         const up = up_before + self.eye_lift;
         var eye = [3]f32{ self.hum_x - fx * back, hum_mid + up, self.hum_z - fz * back };
         const pitch = o.pitch - (std.math.atan2(up, back) - std.math.atan2(up_before, back));
-        const walking = [3]f32{ fx * @cos(pitch), @sin(pitch), fz * @cos(pitch) };
+        const walking = [3]f32{ fx * maths.cos(pitch), maths.sin(pitch), fz * maths.cos(pitch) };
         var dir = walking;
         var fov = o.fov;
         if (self.near_tower != no_tower and self.lean > 0.001) {
@@ -5212,8 +5213,8 @@ pub const World = struct {
         eye[1] += self.view_base * anchor_stand;
         at[1] += self.view_base * anchor_stand;
         // camera up vector: smoothly rotates from {0, 1, 0} at horizon to {fx, 0, fz} when looking straight down
-        const cp = @cos(pitch);
-        const sp = @sin(pitch);
+        const cp = maths.cos(pitch);
+        const sp = maths.sin(pitch);
         const up_vec = [3]f32{ -fx * sp, cp, -fz * sp };
         return .{ .eye = eye, .at = at, .up = up_vec, .fov = fov, .stand = s };
     }
@@ -5463,7 +5464,7 @@ test "what lights a thing by ringing is what sounds it" {
     const ratios = [6]f32{ 1.0, 1.5, 2.0, 1.0595, 1.8877, 0.5 };
     for (ratios, 0..) |ratio, i| {
         const a = @as(f32, @floatFromInt(i)) * 1.0472;
-        w.things[i] = .{ .x = 30.0 * @cos(a), .z = 30.0 * @sin(a), .hz = garden_hz * ratio };
+        w.things[i] = .{ .x = 30.0 * maths.cos(a), .z = 30.0 * maths.sin(a), .hz = garden_hz * ratio };
     }
     w.thing_count = 6;
     var cues: [max_cues]sound.Cue = undefined;
@@ -5600,7 +5601,7 @@ test "four breaths on the tick bring the drip's fifth true, and the figure stops
     w.hum_x = drip_x + 2.0;
     w.hum_z = drip_z;
     // its fifth starts four hundredths of a semitone flat, and the two beat almost twice a second
-    try std.testing.expect(@abs(1200.0 * @log2(w.dripHz() / (garden_hz * 1.5)) - drip_flat) < 0.01);
+    try std.testing.expect(@abs(1200.0 * maths.log2(w.dripHz() / (garden_hz * 1.5)) - drip_flat) < 0.01);
     try std.testing.expect(w.beat() > 1.5 and w.beat() < 2.2);
     var beats: [5]f32 = undefined;
     beats[0] = w.beat();
@@ -6573,7 +6574,7 @@ test "the strike pitch and chord triad are tied to the R1-selected circle of fif
     var d_fork3: f32 = 0.0;
     for (cues[0..n]) |c| if (c.kind == .strike) { d_fork3 = c.hz; };
     try std.testing.expect(d_fork3 > 390.0 and d_fork3 < 1080.0);
-    const leap_f_dm = @abs(1200.0 * @log2(d_fork3 / f_fork2));
+    const leap_f_dm = @abs(1200.0 * maths.log2(d_fork3 / f_fork2));
     try std.testing.expect(leap_f_dm >= 15.0 and leap_f_dm <= 420.0);
 
     // Strikes 4 & 5 on Dm continue stepping smoothly across distinct Dm chord tones (including minor 3rd!)
@@ -6872,12 +6873,12 @@ test "an aster's stalk is solid: Hum goes round it, and a brush at a run rings i
         var clear = true;
         var d: f32 = 12.0;
         while (d > stalk_foot + hum_body + 0.2) : (d -= 0.25) {
-            if (w.solidAt(tw.x + @sin(way) * d, tw.z - @cos(way) * d)) clear = false;
+            if (w.solidAt(tw.x + maths.sin(way) * d, tw.z - maths.cos(way) * d)) clear = false;
         }
         if (clear) break;
     }
-    w.hum_x = tw.x + @sin(way) * 12.0;
-    w.hum_z = tw.z - @cos(way) * 12.0;
+    w.hum_x = tw.x + maths.sin(way) * 12.0;
+    w.hum_z = tw.z - maths.cos(way) * 12.0;
     w.hum_ground = w.groundAt(w.hum_x, w.hum_z);
     // the view looking at the stalk, so the stick's up runs straight at it
     w.look_yaw = way + std.math.pi;
@@ -7236,7 +7237,7 @@ fn onScreenForTest(cam: Camera, p: [3]f32) [2]f32 {
     const z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
     const x = v[0] * r[0] + v[1] * r[1] + v[2] * r[2];
     const y = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
-    const t = @tan(cam.fov * 0.5 * std.math.pi / 180.0);
+    const t = maths.tan(cam.fov * 0.5 * std.math.pi / 180.0);
     return .{ x / z / (t * 4.0 / 3.0), y / z / t };
 }
 
@@ -7272,7 +7273,7 @@ test "the view's dial: walking is the old view; up it the eye rises over Hum and
     var was: f32 = -1e9;
     u = -1.0;
     while (u <= 1.0) : (u += 0.01) {
-        const rise = orbitAt(u, 2) * @sin(orbitAt(u, 1));
+        const rise = orbitAt(u, 2) * maths.sin(orbitAt(u, 1));
         try std.testing.expect(rise > was);
         was = rise;
     }
@@ -7346,8 +7347,8 @@ test "a straight run stays straight while the view swings in behind it" {
     var cues: [max_cues]sound.Cue = undefined;
     for (0..10) |_| _ = w.stepOnce(.{}, &cues);
     // the stick held ten degrees off straight ahead
-    const lx: i8 = @intFromFloat(127.0 * @sin(@as(f32, 0.1745)));
-    const ly: i8 = @intFromFloat(-127.0 * @cos(@as(f32, 0.1745)));
+    const lx: i8 = @intFromFloat(127.0 * maths.sin(@as(f32, 0.1745)));
+    const ly: i8 = @intFromFloat(-127.0 * maths.cos(@as(f32, 0.1745)));
     for (0..40) |_| _ = w.stepOnce(.{ .lx = lx, .ly = ly }, &cues);
     const heading = w.hum_face;
     for (0..600) |_| _ = w.stepOnce(.{ .lx = lx, .ly = ly }, &cues);
@@ -7457,8 +7458,8 @@ test "Hum's legs: the first six metres a second at once, a run in two thirds of 
     const sp1 = @sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz);
     const bx_ = -w.hum_vx / sp1;
     const bz_ = -w.hum_vz / sp1;
-    const cy_ = @cos(w.look_yaw);
-    const sy_ = @sin(w.look_yaw);
+    const cy_ = maths.cos(w.look_yaw);
+    const sy_ = maths.sin(w.look_yaw);
     const back = Hands{ .lx = @intFromFloat((cy_ * bx_ + sy_ * bz_) * 127.0), .ly = @intFromFloat((-sy_ * bx_ + cy_ * bz_) * 127.0) };
     const skids = w.skids;
     const was_vx = w.hum_vx;
@@ -8450,8 +8451,8 @@ test "a ghost keeps its recorded slot's sample and combat phase" {
     // At 212 both strands meet (0.34); at the recorded 213 both are outside (0.08).
     try std.testing.expectApproxEqAbs(@as(f32, 0.96), w.knots[0].colour, 0.0001);
 
-    const gx = w.hum_x + @cos(w.look_yaw) * 1.3;
-    const gz = w.hum_z + @sin(w.look_yaw) * 1.3;
+    const gx = w.hum_x + maths.cos(w.look_yaw) * 1.3;
+    const gz = w.hum_z + maths.sin(w.look_yaw) * 1.3;
     const up = 0.6 + w.groundAt(gx, gz) - w.hum_ground;
     const far = @sqrt(1.3 * 1.3 + up * up);
     const expected = step_at * samples_per_step + 533 + lead + meaning_mod.delaySamples(far);
@@ -8728,7 +8729,7 @@ fn projectTest4x3(cam: Camera, p: [3]f32) [2]f32 {
     const z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
     const x = v[0] * r[0] + v[1] * r[1] + v[2] * r[2];
     const y = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
-    const t = @tan(cam.fov * 0.5 * std.math.pi / 180.0);
+    const t = maths.tan(cam.fov * 0.5 * std.math.pi / 180.0);
     return .{ x / z / (t * 4.0 / 3.0), y / z / t };
 }
 
@@ -8794,7 +8795,7 @@ test "cam_zoom scales distance outward, shoulder blends smoothly, and 24-cell wh
     const cam_3d = w.camera();
     for (0..24) |i| {
         const a: f32 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / 24.0);
-        const pt = [3]f32{ w.hum_x + @sin(a) * 24.0, w.hum_ground + 0.25, w.hum_z - @cos(a) * 24.0 };
+        const pt = [3]f32{ w.hum_x + maths.sin(a) * 24.0, w.hum_ground + 0.25, w.hum_z - maths.cos(a) * 24.0 };
         const ndc = projectTest4x3(cam_3d, pt);
         try std.testing.expect(@abs(ndc[0]) < 0.92 and @abs(ndc[1]) < 0.92);
     }
@@ -8804,7 +8805,7 @@ test "cam_zoom scales distance outward, shoulder blends smoothly, and 24-cell wh
     const top_r: f32 = 24.0 * 0.76;
     for (0..24) |i| {
         const a: f32 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / 24.0);
-        const pt = [3]f32{ w.hum_x + @sin(a) * top_r, w.hum_ground + 0.25, w.hum_z - @cos(a) * top_r };
+        const pt = [3]f32{ w.hum_x + maths.sin(a) * top_r, w.hum_ground + 0.25, w.hum_z - maths.cos(a) * top_r };
         const ndc = projectTest4x3(cam_top, pt);
         try std.testing.expect(@abs(ndc[0]) < 0.92 and @abs(ndc[1]) < 0.92);
     }

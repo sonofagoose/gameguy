@@ -12,6 +12,7 @@
 //!
 //! Pure plain values (zero pointers, zero allocation) so it lives deterministically inside `World`.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 pub const Stream = enum(u8) {
     /// Hum's own voice, call, fork, clap, and direct chord step (context axis: never thinned).
@@ -45,7 +46,7 @@ pub fn pairRoughness(f1: f32, a1: f32, f2: f32, a2: f32) f32 {
     const lo = @min(f1, f2);
     const df = @abs(f2 - f1);
     const s = 0.24 / (0.0207 * lo + 18.96);
-    return a1 * a2 * (@exp(-3.5 * s * df) - @exp(-5.75 * s * df));
+    return a1 * a2 * (maths.exp(-3.5 * s * df) - maths.exp(-5.75 * s * df));
 }
 
 /// Roughness threshold: halfway between a whole tone (9/8) and half step (16/15) at 440 Hz.
@@ -182,7 +183,7 @@ pub const Mix = struct {
 
     fn record(self: *Mix, stream: Stream, hz: f32, amp: f32, ring: f32) void {
         const eff_ring = std.math.clamp(ring, 0.08, 4.0);
-        const decay = @exp(-(1.0 / 60.0) * 2.3 / eff_ring);
+        const decay = maths.exp(-(1.0 / 60.0) * 2.3 / eff_ring);
         // Merge into an existing close-pitch slot if present, else take free or quietest slot
         var pick: usize = 0;
         var quietest: f32 = std.math.floatMax(f32);

@@ -4,6 +4,7 @@
 //! the picture both read it, so what is seen and what is felt can't disagree. No platform.
 
 const std = @import("std");
+const maths = @import("../maths.zig");
 const land = @import("land.zig");
 const ground = @import("ground.zig");
 const hose = @import("hose.zig");
@@ -39,8 +40,8 @@ pub fn at(g: usize, k: usize) ?Reed {
     const s = ground.hash32(@intCast(g), @intCast(k), 97);
     const a = (@as(f32, @floatFromInt(g)) + ground.unit01(s)) * (2.0 * std.math.pi / @as(f32, groups));
     const r = r0 + band * ground.unit01(s *% 2654435761);
-    const x = px + r * @cos(a);
-    const z = pz + r * @sin(a);
+    const x = px + r * maths.cos(a);
+    const z = pz + r * maths.sin(a);
     const wx = x - land.wake[0];
     const wz = z - land.wake[1];
     const cx = x - land.clear[0];
@@ -62,8 +63,8 @@ pub fn at(g: usize, k: usize) ?Reed {
 /// A reed's line: its foot, its middle and its top, leaning the way it leans. The picture draws
 /// its stem along this, and its shapes follow it.
 pub fn spine(reed: Reed) [3]form.V3 {
-    const cx = @cos(reed.lean_a) * reed.lean;
-    const sz = @sin(reed.lean_a) * reed.lean;
+    const cx = maths.cos(reed.lean_a) * reed.lean;
+    const sz = maths.sin(reed.lean_a) * reed.lean;
     const foot = form.V3{ reed.x, 0.0, reed.z };
     const top = form.V3{ reed.x + cx, reed.tall, reed.z + sz };
     const mid = form.V3{ (foot[0] + top[0]) * 0.5 + cx * 0.15, reed.tall * 0.5, (foot[2] + top[2]) * 0.5 + sz * 0.15 };

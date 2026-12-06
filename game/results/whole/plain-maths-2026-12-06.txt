@@ -1,0 +1,32 @@
+The maths through plain functions (game/src/maths.zig), measured 2026-12-06.
+
+What changed: 595 uses of @sin, @cos, @tan, @exp, @log, @log2 and @log10 in 29 files now call
+the game's own copies of the pinned compiler's routines (game/src/maths/from_zig, carried by
+game/tools/carry_maths.py). The cause of the first run's finding was confirmed by arithmetic: for
+a ring of a quarter of a second, law/mix.zig asks for exp(-0.15333333611488342). Correctly rounded
+that is 0x3f5b9ba5, which the laptop's build held: the compiler had worked it out at build time.
+Zig's own routine, at run time, gives 0x3f5b9ba6, which the black's build held.
+
+The whole world after every step (same-take 10 --trace), sha256 of the traces:
+
+  381219c150360d982e3c12b78de3bb73998f6f521bece9c412a0dc483ed471ca  dark     laptop and black
+  193fe0f9f0d89d7471f1f42457eb314384e06206e1a1ca9a6c38786d58829b74  evening  laptop and black
+
+  - The dark is what it was before, on both.
+  - The evening is what the black gave before, on both. So nothing moved on the black, and on
+    the laptop only what the compiler had second-guessed moved.
+  - The 77 same-take lines are the same on both and unchanged.
+  - 86,400 steps, 120,774 numbers a step. This is game/results/whole/reference.txt.
+
+The laptop's full run passes (the scripted evening; ears 2.38% rough, longest 5.12 s; a take and a
+save played back the same).
+
+On the black's screen, 900 frames of the scripted evening, three runs of each build:
+
+                          work a frame          frames that ran two    a frame shown every
+  before (0b90094)        8.63  8.58  8.80 ms   107  103  114          18.23  18.19  18.31 ms
+  with the plain maths    8.94  8.80  8.69 ms   115  117  112          18.40  18.32  18.27 ms
+
+  The means are 8.67 and 8.81 ms of work, and 18.24 and 18.33 ms a frame. The ranges overlap. If
+  the difference is real it is about 0.14 ms a frame, and its likely cause is that a sine and a
+  cosine of the same angle are now two calls where the compiler had made them one.

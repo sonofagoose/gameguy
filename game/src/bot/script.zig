@@ -2,6 +2,7 @@
 //! and sings now and then. It is a sum from the step's number and a seed, so every machine gets
 //! the same hands.
 const world = @import("../world/world.zig");
+const maths = @import("../maths.zig");
 
 pub const Script = struct {
     seed: u32 = 0x1234_abcd,
@@ -22,8 +23,8 @@ pub const Script = struct {
         // walk in a slow wandering arc, with rests
         if (step % 600 < 420) {
             self.turn += (@as(f32, @floatFromInt(self.rand() % 201)) - 100.0) * 0.0004;
-            h.lx = @intFromFloat(110.0 * @sin(self.turn));
-            h.ly = @intFromFloat(-110.0 * @cos(self.turn));
+            h.lx = @intFromFloat(110.0 * maths.sin(self.turn));
+            h.ly = @intFromFloat(-110.0 * maths.cos(self.turn));
         }
         if (step == self.next_call) {
             h.buttons |= world.Hands.call;

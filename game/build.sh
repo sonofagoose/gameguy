@@ -77,8 +77,22 @@ start_tests() {
   EARS_TESTS=$!
 }
 
+# The game's maths is its own plain functions (src/maths.zig), carried from the pinned compiler's
+# library: check that the carried files are still that library's, and that nothing has gone back
+# to a builtin, which the compiler may work out its own way on one machine and not another.
+maths_checks() {
+  python3 tools/carry_maths.py --check > build/maths-check.out 2>&1 || { echo "the tests failed:"; cat build/maths-check.out; exit 1; }
+  sed 's/^/   /' build/maths-check.out
+  if grep -rn -E '@(sin|cos|tan|exp|log|log2|log10)\(' src tools/same_take.zig --include='*.zig' | grep -v -E '^src/maths(/|\.zig)' > build/maths-builtins.out; then
+    echo "the tests failed: a maths builtin is used where maths.sin and the rest belong (src/maths.zig):"
+    head -10 build/maths-builtins.out
+    exit 1
+  fi
+}
+
 finish_tests() {
   local failed=0
+  maths_checks
   wait "$TESTS" || failed=1
   wait "$EARS_TESTS" || failed=1
   tail -1 build/tests.out
@@ -210,7 +224,7 @@ quiet_run dark build/gameguy-x86_64 --scene dark --headless --frames 1200 --dump
 grep "^the dark:" build/dark.out | sed 's/^/   /'
 
 # the same take needs nothing the evening makes: it runs beside it
-( build/same-take-x86_64 10 build/walk.take build/middle.save 2> build/same-take-x86_64.txt; echo $? > build/same-take.status ) &
+( build/same-take-x86_64 10 build/walk.take build/middle.save --trace build/whole- 2> build/same-take-x86_64.txt; echo $? > build/same-take.status ) &
 SAME_TAKE=$!
 
 phase "no screen: the first evening and the asters, played by the scripted player, a frame at each standpoint a promise names"
@@ -269,6 +283,17 @@ if [ -f results/same-take-aarch64.txt ]; then
   fi
 fi
 echo "fact same_take.identical $identical" > build/facts.txt
+# every number in the world after every step (src/keep/whole.zig), against the reference: until the
+# move to Rust is done this must not change, and a build in which it has is not the game
+if [ -f results/whole/reference.txt ]; then
+  if (cd build && sha256sum whole-dark.trace whole-evening.trace) | diff -q - results/whole/reference.txt > /dev/null; then
+    echo "   the whole world after every step: the reference's (results/whole/reference.txt)"
+  else
+    echo "   THE WHOLE WORLD IS NOT THE REFERENCE'S (results/whole/reference.txt). Find the step and the"
+    echo "   number with: build/same-take-x86_64 10 --fields RUN:STEP FILE, on this build and on that one."
+    exit 1
+  fi
+fi
 
 phase "the ears on the evening's sound (tools/ears.zig; spec/laws.md, For the ears)"
 build/ears build/evening.wav build/evening.out > build/ears.out

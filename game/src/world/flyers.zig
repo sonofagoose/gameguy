@@ -6,6 +6,7 @@
 //! fifth between, heard as it passes (law 6). It works the clover low over the ground and now
 //! and then a crown, and the bells it lands among answer its note (law 1).
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("world.zig");
 const cues = @import("cue.zig");
 const asters = @import("asters.zig");
@@ -42,8 +43,8 @@ pub const Bee = struct {
             var k: u32 = 0;
             while (k < 12 and found < 4) : (k += 1) {
                 const a = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0) + ring * 0.05;
-                const x = near[0] + ring * @cos(a);
-                const z = near[1] + ring * @sin(a);
+                const x = near[0] + ring * maths.cos(a);
+                const z = near[1] + ring * maths.sin(a);
                 if (ground.coverAt(x, z) != .clover or ground.wet(x, z)) continue;
                 // not two stops close together
                 var apart = true;
@@ -80,9 +81,9 @@ pub const Bee = struct {
             // hovering: a small figure of eight over the flower
             self.hover_left -= 1;
             const t = @as(f32, @floatFromInt(hover_steps - self.hover_left)) * world_mod.dt;
-            me.x = target[0] + 2.4 * @sin(t * 2.6);
-            me.y = target[1] + 0.8 * @sin(t * 5.2);
-            me.z = target[2] + 1.2 * @sin(t * 5.2);
+            me.x = target[0] + 2.4 * maths.sin(t * 2.6);
+            me.y = target[1] + 0.8 * maths.sin(t * 5.2);
+            me.z = target[2] + 1.2 * maths.sin(t * 5.2);
             if (self.hover_left == 0) self.stop += 1;
         } else {
             const dx = target[0] - me.x;

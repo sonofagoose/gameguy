@@ -57,17 +57,18 @@ pub const seven_cells = [7]u8{ 0, 2, 4, 11, 1, 3, 5 };
 test "the five and seven notes' colours are their places on the wheel" {
     for (five, five_cells) |ratio, cell| {
         // how many of the treaty's half steps up, and a fifth is seven of them
-        const half_steps: u32 = @intFromFloat(@round(12.0 * @log2(ratio)));
+        const half_steps: u32 = @intFromFloat(@round(12.0 * maths.log2(ratio)));
         try std.testing.expectEqual(@as(u32, cell), (half_steps * 7) % 12);
     }
     for (seven, seven_cells) |ratio, cell| {
-        const half_steps: u32 = @intFromFloat(@round(12.0 * @log2(ratio)));
+        const half_steps: u32 = @intFromFloat(@round(12.0 * maths.log2(ratio)));
         try std.testing.expectEqual(@as(u32, cell), (half_steps * 7) % 12);
     }
 }
 
 
 const pools = @import("pools.zig");
+const maths = @import("../maths.zig");
 const world = @import("world.zig");
 const std = @import("std");
 
@@ -181,7 +182,7 @@ test "the Garden is a bowl: the pool lowest, rising to the rim, the spigot's ris
     for (pads) |pad| {
         var a: f32 = 0.0;
         while (a < 6.28) : (a += 0.5) {
-            const h = heightAt(pad[0] + @cos(a) * pad[2] * 0.95, pad[1] + @sin(a) * pad[2] * 0.95);
+            const h = heightAt(pad[0] + maths.cos(a) * pad[2] * 0.95, pad[1] + maths.sin(a) * pad[2] * 0.95);
             try std.testing.expect(@abs(h - pad[3]) < 0.25);
         }
     }

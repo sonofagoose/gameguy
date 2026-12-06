@@ -7,6 +7,7 @@
 //!
 //! No world in it and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 /// The cents in an octave, and in one of the treaty's twelve equal steps.
 pub const octave_cents: f64 = 1200.0;
@@ -76,7 +77,7 @@ pub const Note = struct {
 
     /// How far above the Garden's C, in cents.
     pub fn cents(self: Note) f64 {
-        return octave_cents * @log2(self.value());
+        return octave_cents * maths.log2(self.value());
     }
 
     /// What the speaker is asked for, given the Garden's C in hertz.

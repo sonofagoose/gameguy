@@ -8,6 +8,7 @@
 //! The way games that teach without words do it (Tunic's manual pages, Outer Wilds' log): a thing
 //! of the world that remembers what you have learned and shows what the moment asks.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const colour = @import("colour.zig");
 const plat = @import("../plat/plat.zig");
 const world_mod = @import("../world/world.zig");
@@ -120,7 +121,7 @@ pub const Sketch = struct {
         for (0..upto) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, parts));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / @as(f32, parts));
-            self.seg(cx + r * @cos(a0), cy + r * @sin(a0), cx + r * @cos(a1), cy + r * @sin(a1), wide, rgb, alpha);
+            self.seg(cx + r * maths.cos(a0), cy + r * maths.sin(a0), cx + r * maths.cos(a1), cy + r * maths.sin(a1), wide, rgb, alpha);
         }
     }
 
@@ -349,7 +350,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
                 for (0..parts) |k| {
                     const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, parts));
                     const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / @as(f32, parts));
-                    sk.seg(cx + 34.0 * @sin(3.0 * a0 + t), cy + 26.0 * @sin(2.0 * a0), cx + 34.0 * @sin(3.0 * a1 + t), cy + 26.0 * @sin(2.0 * a1), 1.6, teal, 0.7 * drawn);
+                    sk.seg(cx + 34.0 * maths.sin(3.0 * a0 + t), cy + 26.0 * maths.sin(2.0 * a0), cx + 34.0 * maths.sin(3.0 * a1 + t), cy + 26.0 * maths.sin(2.0 * a1), 1.6, teal, 0.7 * drawn);
                 }
             }
             ticks(sk, sx + 40.0, sy + 270.0, 220.0, r, t, drawn);
@@ -361,7 +362,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             hum(sk, sx + 60.0 + along * 180.0, sy + 200.0, 10.0, 0.0, drawn);
             sk.seg(sx + 60.0, sy + 200.0, sx + 60.0 + along * 180.0, sy + 200.0, 1.4, bone, 0.4 * drawn);
             sk.ring(sx + 150.0, sy + 90.0, 40.0, 1.6, green, 0.5 * drawn, 0.3 + 0.4 * along);
-            handheld(sk, hx, hy, hs, &.{ .left_stick, .right_stick }, 0.6 + 0.4 * @sin(t * 3.0), drawn);
+            handheld(sk, hx, hy, hs, &.{ .left_stick, .right_stick }, 0.6 + 0.4 * maths.sin(t * 3.0), drawn);
         },
         .jump => {
             // the bottom face: up and over the hose; again at the top, the sail
@@ -370,7 +371,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             const phrase = r.beats * r.beat_s;
             const u = @mod(t, phrase) / phrase;
             const bx = sx + 40.0 + u * 230.0;
-            const by = sy + 220.0 - 110.0 * @sin(std.math.pi * std.math.clamp(u * 1.6, 0.0, 1.0)) * @as(f32, if (u > 0.3) 0.9 else 1.0);
+            const by = sy + 220.0 - 110.0 * maths.sin(std.math.pi * std.math.clamp(u * 1.6, 0.0, 1.0)) * @as(f32, if (u > 0.3) 0.9 else 1.0);
             // the hose, end on: a round tube on the ground
             sk.ring(sx + 150.0, sy + 220.0, 22.0, 2.4, green, 0.8 * drawn, drawn);
             sk.seg(sx + 10.0, sy + 243.0, sx + 290.0, sy + 243.0, 1.4, bone, 0.3 * drawn);
@@ -425,7 +426,7 @@ pub fn draw(sk: *Sketch, p: Page, t: f32, whole: f32) void {
             for (0..12) |k| {
                 const a = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0) - std.math.pi * 0.5;
                 const pointed = k == 11 and u > 0.45;
-                sk.seg(cx + 40.0 * @cos(a), cy + 40.0 * @sin(a), cx + 110.0 * @cos(a), cy + 110.0 * @sin(a), if (pointed) 3.5 else 1.2, if (pointed) lit_col else green, @as(f32, if (pointed) 0.95 else 0.35) * drawn);
+                sk.seg(cx + 40.0 * maths.cos(a), cy + 40.0 * maths.sin(a), cx + 110.0 * maths.cos(a), cy + 110.0 * maths.sin(a), if (pointed) 3.5 else 1.2, if (pointed) lit_col else green, @as(f32, if (pointed) 0.95 else 0.35) * drawn);
             }
             hum(sk, cx, cy, 10.0, 0.5, drawn);
             const holding = u < 0.8;

@@ -8,6 +8,7 @@
 //!
 //! No world in it, no picture and no platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 pub const V3 = [3]f32;
 
@@ -27,7 +28,7 @@ pub const Stalk = struct {
         const uv = across(sub(self.b, self.a));
         const at = between(self.a, self.b, along);
         const reach = (self.ra + (self.rb - self.ra) * along) * part;
-        return add(at, add(scale(uv[0], reach * @cos(turn)), scale(uv[1], reach * @sin(turn))));
+        return add(at, add(scale(uv[0], reach * maths.cos(turn)), scale(uv[1], reach * maths.sin(turn))));
     }
 
     /// One of its edges, of as many as it has flat sides: a line along its skin from end to end.
@@ -116,7 +117,7 @@ pub const Sink = struct {
         var corners: [Plate.most]V3 = undefined;
         for (&corners, 0..) |*c, k| {
             const a = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, Plate.most));
-            c.* = .{ at[0] + r * @cos(a), at[1], at[2] + r * @sin(a) };
+            c.* = .{ at[0] + r * maths.cos(a), at[1], at[2] + r * maths.sin(a) };
         }
         self.plate(&corners, thick);
     }

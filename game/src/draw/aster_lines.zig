@@ -4,6 +4,7 @@
 //! the stalk and each bell is its own body, so a call can be seen to climb, and each bell lights
 //! in its own note's colour when it rings.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const lines = @import("lines.zig");
 const black = @import("black.zig");
 const colour = @import("colour.zig");
@@ -167,16 +168,16 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
     for (0..8) |k| {
         const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
         const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
-        const a = V{ foot[0] + 1.7 * @cos(a0), 0.06, foot[2] + 1.7 * @sin(a0) };
-        const b = V{ foot[0] + 1.7 * @cos(a1), 0.06, foot[2] + 1.7 * @sin(a1) };
+        const a = V{ foot[0] + 1.7 * maths.cos(a0), 0.06, foot[2] + 1.7 * maths.sin(a0) };
+        const b = V{ foot[0] + 1.7 * maths.cos(a1), 0.06, foot[2] + 1.7 * maths.sin(a1) };
         near.line(a, b, 1.2, thing_body + first, stalk_col);
     }
 
     // the leaves: a spiral stair of blades, each lit with the part of the stalk it leaves
     for (p.leaves[0..p.leaf_n]) |leaf| {
         const body = thing_body + first + @min(@as(u32, @intFromFloat(leaf.h / part)), asters.segments - 1);
-        const out = V{ @cos(leaf.angle), 0.0, @sin(leaf.angle) };
-        const side = V{ -@sin(leaf.angle), 0.0, @cos(leaf.angle) };
+        const out = V{ maths.cos(leaf.angle), 0.0, maths.sin(leaf.angle) };
+        const side = V{ -maths.sin(leaf.angle), 0.0, maths.cos(leaf.angle) };
         const p0 = add(p.mast(leaf.h), mul(out, girth(p, leaf.h)));
         const rise = leaf.len * 0.30;
         const fall = leaf.len * leaf.droop * 1.5;
@@ -212,8 +213,8 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
     const top_body = thing_body + first + asters.segments - 1;
     for (p.branches[0..p.branch_n]) |b| {
         const base = p.mast(b.h);
-        const cr = @cos(b.rise);
-        const dir = V{ @cos(b.angle) * cr, @sin(b.rise), @sin(b.angle) * cr };
+        const cr = maths.cos(b.rise);
+        const dir = V{ maths.cos(b.angle) * cr, maths.sin(b.rise), maths.sin(b.angle) * cr };
         const tip = add(base, mul(dir, b.len));
         near.line(base, tip, 1.5, top_body, stalk_col);
         mid.line(base, tip, 1.1, top_body, stalk_col);
@@ -232,22 +233,22 @@ fn buildOne(p: *const asters.Plan, first: u32, model: *Model) void {
         const bright = col8(tint, 1.0);
         const soft = col8(tint, 0.6);
         // the flower faces up and out
-        const n = unit(.{ @cos(bell.angle) * 0.55, 0.83, @sin(bell.angle) * 0.55 });
+        const n = unit(.{ maths.cos(bell.angle) * 0.55, 0.83, maths.sin(bell.angle) * 0.55 });
         const u = unit(cross(n, .{ 0.0, 1.0, 0.0 }));
         const v = cross(n, u);
         const c = bell.pos;
         const disc = bell.r * 0.36;
         for (0..12) |k| {
             const a = @as(f32, @floatFromInt(k)) * (6.2831853 / 12.0);
-            const ray = add(mul(u, @cos(a)), mul(v, @sin(a)));
+            const ray = add(mul(u, maths.cos(a)), mul(v, maths.sin(a)));
             near.line(add(c, mul(ray, disc)), add(c, mul(ray, bell.r)), 1.2, body, bright);
         }
         const under = add(c, mul(n, -bell.r * 0.7));
         for (0..6) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 6.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 6.0);
-            const q0 = add(c, mul(add(mul(u, @cos(a0)), mul(v, @sin(a0))), disc));
-            const q1 = add(c, mul(add(mul(u, @cos(a1)), mul(v, @sin(a1))), disc));
+            const q0 = add(c, mul(add(mul(u, maths.cos(a0)), mul(v, maths.sin(a0))), disc));
+            const q1 = add(c, mul(add(mul(u, maths.cos(a1)), mul(v, maths.sin(a1))), disc));
             near.line(q0, q1, 1.3, body, bright);
             if (k % 2 == 0) near.line(q0, under, 1.0, body, soft);
         }
@@ -334,7 +335,7 @@ pub fn halos(w: *const world_mod.World, eye: V, out: []Inst) usize {
             const thing = w.things[first + j];
             if (thing.loud < 0.12) continue;
             if (n + 8 > out.len) return n;
-            const beat = 0.5 + 0.5 * @cos(seconds * bell.hz * (6.2831853 / 256.0));
+            const beat = 0.5 + 0.5 * maths.cos(seconds * bell.hz * (6.2831853 / 256.0));
             const tint = col8(colour.ofNote(world_mod.garden_hz, bell.hz), thing.loud * (0.35 + 0.65 * beat));
             const r = bell.r * (1.7 + 0.9 * beat);
             // facing the eye, near enough: a ring in the plane across the line of sight
@@ -346,8 +347,8 @@ pub fn halos(w: *const world_mod.World, eye: V, out: []Inst) usize {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
                 out[n] = .{
-                    .a = add(add(bell.pos, mul(side, r * @cos(a0))), V{ 0.0, r * @sin(a0), 0.0 }),
-                    .b = add(add(bell.pos, mul(side, r * @cos(a1))), V{ 0.0, r * @sin(a1), 0.0 }),
+                    .a = add(add(bell.pos, mul(side, r * maths.cos(a0))), V{ 0.0, r * maths.sin(a0), 0.0 }),
+                    .b = add(add(bell.pos, mul(side, r * maths.cos(a1))), V{ 0.0, r * maths.sin(a1), 0.0 }),
                     .half_width = 1.3,
                     .body = 0.0,
                     .col = tint,
@@ -377,10 +378,10 @@ fn blade(b: covers.Body, out: Out) void {
     const way = unit01(s *% 40503) * 6.2831853;
     const bend = tall * (0.12 + 0.30 * unit01(s *% 69069));
     const half = 0.18 + 0.12 * unit01(s *% 22695477);
-    const across = V{ -@sin(way) * half, 0.0, @cos(way) * half };
+    const across = V{ -maths.sin(way) * half, 0.0, maths.cos(way) * half };
     const base = V{ x, 0.0, z };
-    const knee = V{ x + @cos(way) * bend * 0.3, tall * 0.58, z + @sin(way) * bend * 0.3 };
-    const tip = V{ x + @cos(way) * bend, tall * 0.95, z + @sin(way) * bend };
+    const knee = V{ x + maths.cos(way) * bend * 0.3, tall * 0.58, z + maths.sin(way) * bend * 0.3 };
+    const tip = V{ x + maths.cos(way) * bend, tall * 0.95, z + maths.sin(way) * bend };
     const b0 = add(base, across);
     const b1 = add(base, mul(across, -1.0));
     const k0 = add(knee, across);
@@ -460,9 +461,9 @@ fn clover(x: f32, z: f32, s: u32, out: Out) void {
     roof_out.of(out.cell, (react.Reacts{ .rise = 2, .tilt = 4 }).byte());
     for (0..3) |k| {
         const a = turn + @as(f32, @floatFromInt(k)) * 2.0943951;
-        const far = V{ top[0] + @cos(a) * r * 1.9, tall - r * 0.18, top[2] + @sin(a) * r * 1.9 };
-        const left = V{ top[0] + @cos(a - 0.62) * r * 1.25, tall + r * 0.10, top[2] + @sin(a - 0.62) * r * 1.25 };
-        const right = V{ top[0] + @cos(a + 0.62) * r * 1.25, tall + r * 0.10, top[2] + @sin(a + 0.62) * r * 1.25 };
+        const far = V{ top[0] + maths.cos(a) * r * 1.9, tall - r * 0.18, top[2] + maths.sin(a) * r * 1.9 };
+        const left = V{ top[0] + maths.cos(a - 0.62) * r * 1.25, tall + r * 0.10, top[2] + maths.sin(a - 0.62) * r * 1.25 };
+        const right = V{ top[0] + maths.cos(a + 0.62) * r * 1.25, tall + r * 0.10, top[2] + maths.sin(a + 0.62) * r * 1.25 };
         roof_out.line(top, left, 1.2, tint);
         roof_out.line(left, far, 1.2, tint);
         roof_out.line(far, right, 1.2, tint);
@@ -487,16 +488,16 @@ fn moss(x: f32, z: f32, s: u32, near: bool, out: Out) void {
     for (0..sides) |k| {
         const a0 = turn + @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, @floatFromInt(sides)));
         const a1 = turn + @as(f32, @floatFromInt(k + 1)) * (6.2831853 / @as(f32, @floatFromInt(sides)));
-        const q0 = V{ x + r * @cos(a0), 0.03, z + r * @sin(a0) };
-        const q1 = V{ x + r * @cos(a1), 0.03, z + r * @sin(a1) };
-        const shoulder = V{ x + r * 0.55 * @cos(a0), high * 0.8, z + r * 0.55 * @sin(a0) };
+        const q0 = V{ x + r * maths.cos(a0), 0.03, z + r * maths.sin(a0) };
+        const q1 = V{ x + r * maths.cos(a1), 0.03, z + r * maths.sin(a1) };
+        const shoulder = V{ x + r * 0.55 * maths.cos(a0), high * 0.8, z + r * 0.55 * maths.sin(a0) };
         out.line(q0, q1, 1.1, tint);
         out.line(q0, shoulder, 1.0, tint);
         out.line(shoulder, top, 1.0, tint);
         out.tri(q0, q1, top);
         if (near and k % 2 == 0) {
             // a stalk with its capsule, as thin as a hair and taller than Hum
-            const foot = V{ x + r * 0.4 * @cos(a0 + 0.4), high * 0.85, z + r * 0.4 * @sin(a0 + 0.4) };
+            const foot = V{ x + r * 0.4 * maths.cos(a0 + 0.4), high * 0.85, z + r * 0.4 * maths.sin(a0 + 0.4) };
             const head = V{ foot[0] + 0.15, high + 1.2 + 0.8 * unit01(s *% @as(u32, @intCast(k + 3))), foot[2] };
             out.line(foot, head, 0.8, fine);
             out.line(head, .{ head[0] + 0.22, head[1] + 0.28, head[2] }, 1.3, fine);
@@ -521,8 +522,8 @@ fn crumb(x: f32, z: f32, s: u32, out: Out) void {
         const a = turn + @as(f32, @floatFromInt(k)) * (6.2831853 / @as(f32, @floatFromInt(sides)));
         const out_by = r * (0.65 + 0.55 * unit01(hash(@intCast(k), @bitCast(s), 7)));
         const in_by = out_by * (0.30 + 0.25 * unit01(hash(@intCast(k), @bitCast(s), 11)));
-        base[k] = .{ x + out_by * @cos(a), 0.03, z + out_by * @sin(a) };
-        top[k] = .{ x + lean[0] + in_by * @cos(a + 0.3), high * (0.8 + 0.3 * unit01(hash(@intCast(k), @bitCast(s), 13))), z + lean[2] + in_by * @sin(a + 0.3) };
+        base[k] = .{ x + out_by * maths.cos(a), 0.03, z + out_by * maths.sin(a) };
+        top[k] = .{ x + lean[0] + in_by * maths.cos(a + 0.3), high * (0.8 + 0.3 * unit01(hash(@intCast(k), @bitCast(s), 13))), z + lean[2] + in_by * maths.sin(a + 0.3) };
     }
     for (0..sides) |k| {
         const n = (k + 1) % sides;
@@ -544,7 +545,7 @@ fn pebble(x: f32, z: f32, s: u32, out: Out) void {
     for (0..3) |k| {
         const a0 = turn + @as(f32, @floatFromInt(k)) * 2.0943951;
         const a1 = a0 + 2.0943951;
-        out.line(.{ x + r * @cos(a0), 0.03, z + r * @sin(a0) }, .{ x + r * @cos(a1), 0.03, z + r * @sin(a1) }, 1.0, stone);
+        out.line(.{ x + r * maths.cos(a0), 0.03, z + r * maths.sin(a0) }, .{ x + r * maths.cos(a1), 0.03, z + r * maths.sin(a1) }, 1.0, stone);
     }
 }
 
@@ -650,7 +651,7 @@ pub fn fallen(w: *const world_mod.World, out: []Inst) usize {
     for (0..16) |k| {
         if (made >= out.len) return made;
         const a = @as(f32, @floatFromInt(k)) * (6.2831853 / 16.0);
-        const ray = add(mul(u, @cos(a)), mul(v, @sin(a)));
+        const ray = add(mul(u, maths.cos(a)), mul(v, maths.sin(a)));
         out[made] = .{ .a = add(c, mul(ray, disc)), .b = add(c, mul(ray, r)), .half_width = 1.6, .body = body, .col = bright };
         made += 1;
     }
@@ -659,8 +660,8 @@ pub fn fallen(w: *const world_mod.World, out: []Inst) usize {
         if (made + 2 > out.len) return made;
         const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
         const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
-        const q0 = add(c, mul(add(mul(u, @cos(a0)), mul(v, @sin(a0))), disc));
-        const q1 = add(c, mul(add(mul(u, @cos(a1)), mul(v, @sin(a1))), disc));
+        const q0 = add(c, mul(add(mul(u, maths.cos(a0)), mul(v, maths.sin(a0))), disc));
+        const q1 = add(c, mul(add(mul(u, maths.cos(a1)), mul(v, maths.sin(a1))), disc));
         out[made] = .{ .a = q0, .b = q1, .half_width = 1.7, .body = body, .col = bright };
         out[made + 1] = .{ .a = q0, .b = under, .half_width = 1.3, .body = body, .col = soft };
         made += 2;
@@ -688,8 +689,8 @@ pub fn sun(w: *const world_mod.World, eye: V, out: []Inst) usize {
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 32.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 32.0);
             out[n] = .{
-                .a = add(add(V{ p[0], p[1] + r, p[2] }, mul(side, r * @cos(a0))), V{ 0.0, r * @sin(a0), 0.0 }),
-                .b = add(add(V{ p[0], p[1] + r, p[2] }, mul(side, r * @cos(a1))), V{ 0.0, r * @sin(a1), 0.0 }),
+                .a = add(add(V{ p[0], p[1] + r, p[2] }, mul(side, r * maths.cos(a0))), V{ 0.0, r * maths.sin(a0), 0.0 }),
+                .b = add(add(V{ p[0], p[1] + r, p[2] }, mul(side, r * maths.cos(a1))), V{ 0.0, r * maths.sin(a1), 0.0 }),
                 .half_width = -1.8,
                 .body = day_body,
                 .col = tint,
@@ -713,7 +714,7 @@ pub fn horn(w: *const world_mod.World, out: []Inst) usize {
         const h = world_mod.rungHeight(k);
         const hz = world_mod.sun_hz * @as(f32, @floatFromInt(k));
         // a note more than a fifth of a half step from the wheel's has no hue
-        const steps = 12.0 * @log2(hz / world_mod.garden_hz);
+        const steps = 12.0 * maths.log2(hz / world_mod.garden_hz);
         const on_wheel = @abs(steps - @round(steps)) <= 0.2;
         const tint = if (on_wheel) colour.ofNote(world_mod.garden_hz, hz) else chrome;
         // red is only ever a thin line (design/look.md)
@@ -726,8 +727,8 @@ pub fn horn(w: *const world_mod.World, out: []Inst) usize {
             const a0 = @as(f32, @floatFromInt(j)) * (6.2831853 / @as(f32, @floatFromInt(parts)));
             const a1 = @as(f32, @floatFromInt(j + 1)) * (6.2831853 / @as(f32, @floatFromInt(parts)));
             out[n] = .{
-                .a = .{ world_mod.lake_x + r * @cos(a0), h, world_mod.lake_z + r * @sin(a0) },
-                .b = .{ world_mod.lake_x + r * @cos(a1), h, world_mod.lake_z + r * @sin(a1) },
+                .a = .{ world_mod.lake_x + r * maths.cos(a0), h, world_mod.lake_z + r * maths.sin(a0) },
+                .b = .{ world_mod.lake_x + r * maths.cos(a1), h, world_mod.lake_z + r * maths.sin(a1) },
                 // a width below nought: the sky is not hazed by distance
                 .half_width = -width,
                 .body = body,
@@ -761,11 +762,11 @@ pub fn stars(w: *const world_mod.World, eye: V, out: []Inst) usize {
         const from_top = 1.5707963 * @sqrt(1.0 - kf / 665.0);
         const up = 1.5707963 - from_top;
         const far: f32 = 6000.0;
-        const p = V{ eye[0] + far * @cos(up) * @cos(az), eye[1] + far * @sin(up), eye[2] + far * @cos(up) * @sin(az) };
+        const p = V{ eye[0] + far * maths.cos(up) * maths.cos(az), eye[1] + far * maths.sin(up), eye[2] + far * maths.cos(up) * maths.sin(az) };
         // its land's note, folded into the garden's octave
         const ratio = std.math.pow(f32, 1.5, @floatFromInt(k % 12));
-        const folded = world_mod.garden_hz * ratio / std.math.pow(f32, 2.0, @floor(@log2(ratio)));
-        const beat = 0.55 + 0.45 * @cos(seconds * folded * (6.2831853 / 256.0) + kf);
+        const folded = world_mod.garden_hz * ratio / std.math.pow(f32, 2.0, @floor(maths.log2(ratio)));
+        const beat = 0.55 + 0.45 * maths.cos(seconds * folded * (6.2831853 / 256.0) + kf);
         out[n] = .{ .a = p, .b = .{ p[0], p[1] + 14.0, p[2] }, .half_width = -1.2, .body = 0.0, .col = col8(colour.ofNote(world_mod.garden_hz, folded), night * beat * 0.8) };
         n += 1;
     }
@@ -788,8 +789,8 @@ pub fn dawnEdge(w: *const world_mod.World, out: []Inst) usize {
         const a0 = @as(f32, @floatFromInt(j)) * (6.2831853 / @as(f32, parts));
         const a1 = @as(f32, @floatFromInt(j + 1)) * (6.2831853 / @as(f32, parts));
         out[n] = .{
-            .a = .{ w.sun_x + reach * @cos(a0), 0.06, w.sun_z + reach * @sin(a0) },
-            .b = .{ w.sun_x + reach * @cos(a1), 0.06, w.sun_z + reach * @sin(a1) },
+            .a = .{ w.sun_x + reach * maths.cos(a0), 0.06, w.sun_z + reach * maths.sin(a0) },
+            .b = .{ w.sun_x + reach * maths.cos(a1), 0.06, w.sun_z + reach * maths.sin(a1) },
             .half_width = 2.2,
             .body = 0.0,
             .col = tint,
@@ -806,7 +807,7 @@ pub fn sparks(w: *const world_mod.World, out: []Inst) usize {
     for (w.sparks) |spark| {
         if (!spark.live) continue;
         const age = @as(f32, @floatFromInt(w.step - spark.born)) * world_mod.dt;
-        const level = spark.bright * @exp(-age * 2.3 / spark.fades);
+        const level = spark.bright * maths.exp(-age * 2.3 / spark.fades);
         if (level < 0.02) continue;
         const tint = col8(colour.ofNote(world_mod.garden_hz, spark.hz), level);
         const r = 0.25 + 0.5 * level;
@@ -814,7 +815,7 @@ pub fn sparks(w: *const world_mod.World, out: []Inst) usize {
         for (0..6) |k| {
             if (n >= out.len) return n;
             const ang = @as(f32, @floatFromInt(k)) * (6.2831853 / 6.0);
-            const ray = V{ @cos(ang) * r, @sin(ang) * r * 0.6, @sin(ang) * r * 0.4 };
+            const ray = V{ maths.cos(ang) * r, maths.sin(ang) * r * 0.6, maths.sin(ang) * r * 0.4 };
             out[n] = .{ .a = add(c, mul(ray, 0.3)), .b = add(c, ray), .half_width = 1.3, .body = 0.0, .col = tint };
             n += 1;
         }
@@ -842,8 +843,8 @@ pub fn beeLines(w: *const world_mod.World, out: []Inst) usize {
         const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 10.0);
         const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 10.0);
         out[n] = .{
-            .a = add(add(c, mul(along, 0.65 * @cos(a0))), V{ 0.0, 0.3 * @sin(a0), 0.0 }),
-            .b = add(add(c, mul(along, 0.65 * @cos(a1))), V{ 0.0, 0.3 * @sin(a1), 0.0 }),
+            .a = add(add(c, mul(along, 0.65 * maths.cos(a0))), V{ 0.0, 0.3 * maths.sin(a0), 0.0 }),
+            .b = add(add(c, mul(along, 0.65 * maths.cos(a1))), V{ 0.0, 0.3 * maths.sin(a1), 0.0 }),
             .half_width = 1.6,
             .body = body,
             .col = col8(tint, 1.0),
@@ -858,8 +859,8 @@ pub fn beeLines(w: *const world_mod.World, out: []Inst) usize {
                 if (n >= out.len) return n;
                 const t0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 16.0);
                 const t1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 16.0);
-                const p0 = add(add(root, mul(side, sgn * 0.9 * (0.5 + 0.5 * @cos(t0)))), add(mul(along, 0.5 * @sin(2.0 * t0) * 0.5), V{ 0.0, 0.2 * @sin(t0), 0.0 }));
-                const p1 = add(add(root, mul(side, sgn * 0.9 * (0.5 + 0.5 * @cos(t1)))), add(mul(along, 0.5 * @sin(2.0 * t1) * 0.5), V{ 0.0, 0.2 * @sin(t1), 0.0 }));
+                const p0 = add(add(root, mul(side, sgn * 0.9 * (0.5 + 0.5 * maths.cos(t0)))), add(mul(along, 0.5 * maths.sin(2.0 * t0) * 0.5), V{ 0.0, 0.2 * maths.sin(t0), 0.0 }));
+                const p1 = add(add(root, mul(side, sgn * 0.9 * (0.5 + 0.5 * maths.cos(t1)))), add(mul(along, 0.5 * maths.sin(2.0 * t1) * 0.5), V{ 0.0, 0.2 * maths.sin(t1), 0.0 }));
                 out[n] = .{ .a = p0, .b = p1, .half_width = 1.0, .body = body, .col = col8(tint, 0.6) };
                 n += 1;
             }
@@ -896,13 +897,13 @@ pub fn beeLines(w: *const world_mod.World, out: []Inst) usize {
 const round_cos: [96]f32 = blk: {
     @setEvalBranchQuota(100_000);
     var out: [96]f32 = undefined;
-    for (0..96) |i| out[i] = @cos(@as(f32, @floatFromInt(i)) * (6.2831853 / 96.0));
+    for (0..96) |i| out[i] = maths.cos(@as(f32, @floatFromInt(i)) * (6.2831853 / 96.0));
     break :blk out;
 };
 const round_sin: [96]f32 = blk: {
     @setEvalBranchQuota(100_000);
     var out: [96]f32 = undefined;
-    for (0..96) |i| out[i] = @sin(@as(f32, @floatFromInt(i)) * (6.2831853 / 96.0));
+    for (0..96) |i| out[i] = maths.sin(@as(f32, @floatFromInt(i)) * (6.2831853 / 96.0));
     break :blk out;
 };
 
@@ -915,8 +916,8 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
     const seconds: f64 = (@as(f64, @floatFromInt(w.clock)) + @as(f64, w.clock_part)) * (1.0 / 60.0);
     // walking, with the view level, a puddle wholly behind the eye is not seen: nothing is made for it
     const looking_level = w.stand >= 1.0 and w.wheel_view < 0.01 and w.pool_view < 0.01;
-    const fx = @sin(w.look_yaw);
-    const fz = -@cos(w.look_yaw);
+    const fx = maths.sin(w.look_yaw);
+    const fz = -maths.cos(w.look_yaw);
     for (w.pools[0..w.pool_count]) |*p| {
         const body: f32 = @floatFromInt(thing_body + p.thing);
         const ex = eye[0] - p.x;
@@ -945,7 +946,7 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
         for (p.figs, 0..) |f, k| {
             if (f.loud <= 0.0) continue;
             const turns = @mod(seconds * @as(f64, f.hz) / @as(f64, pools.heave_octaves), 1.0);
-            swing[k] = @sin(@as(f32, @floatCast(turns)) * 6.2831853);
+            swing[k] = maths.sin(@as(f32, @floatCast(turns)) * 6.2831853);
         }
         // the still lines of each standing shape
         for (p.figs) |f| {
@@ -956,8 +957,8 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
             while (k < md.m) : (k += 1) {
                 // a still diameter halfway between two bellies
                 const a = (@as(f32, @floatFromInt(k)) + 0.5) * std.math.pi / @as(f32, @floatFromInt(md.m));
-                const ca = @cos(a);
-                const sa = @sin(a);
+                const ca = maths.cos(a);
+                const sa = maths.sin(a);
                 const dx = f.turn_c * ca - f.turn_s * sa;
                 const dz = f.turn_s * ca + f.turn_c * sa;
                 for (0..24) |s| {
@@ -1087,7 +1088,7 @@ pub fn poolLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
                 const turn = @as(f32, @floatFromInt((i *% 2654435761) % 628)) * 0.01;
                 const half = 0.22;
                 const y = 0.2 + h * pools.heave_m;
-                out[n] = .{ .a = .{ p.x + mx - @cos(turn) * half, y, p.z + mz - @sin(turn) * half }, .b = .{ p.x + mx + @cos(turn) * half, y, p.z + mz + @sin(turn) * half }, .half_width = 2.4, .body = 0.0, .col = col8(pollen, 0.8) };
+                out[n] = .{ .a = .{ p.x + mx - maths.cos(turn) * half, y, p.z + mz - maths.sin(turn) * half }, .b = .{ p.x + mx + maths.cos(turn) * half, y, p.z + mz + maths.sin(turn) * half }, .half_width = 2.4, .body = 0.0, .col = col8(pollen, 0.8) };
                 n += 1;
             }
         }
@@ -1113,8 +1114,8 @@ pub const wheelLines = wheel_lines.wheelLines;
 pub fn swellLines(w: *const world_mod.World, out: []Inst) usize {
     if (!w.singing or w.locked_at == world_mod.never or w.step < w.hold_until or w.stand < 0.9) return 0;
     var n: usize = 0;
-    const rx = @cos(w.look_yaw);
-    const rz = @sin(w.look_yaw);
+    const rx = maths.cos(w.look_yaw);
+    const rz = maths.sin(w.look_yaw);
     const swell = w.humSwell();
     const chord = [_]f32{ 1.0, 1.5, 1.25, 1.875, 1.125, 1.5, 1.25, 1.0 };
     // through the bar's last beat, the one coming
@@ -1135,7 +1136,7 @@ pub fn swellLines(w: *const world_mod.World, out: []Inst) usize {
             if (n >= out.len) return n;
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 18.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 18.0);
-            out[n] = .{ .a = .{ w.hum_x + rx * wide * @cos(a0), w.hum_ground + world_mod.hum_middle + w.hum_y + high * @sin(a0), w.hum_z + rz * wide * @cos(a0) }, .b = .{ w.hum_x + rx * wide * @cos(a1), w.hum_ground + world_mod.hum_middle + w.hum_y + high * @sin(a1), w.hum_z + rz * wide * @cos(a1) }, .half_width = 1.3, .body = 0.0, .col = col8(tint, alpha) };
+            out[n] = .{ .a = .{ w.hum_x + rx * wide * maths.cos(a0), w.hum_ground + world_mod.hum_middle + w.hum_y + high * maths.sin(a0), w.hum_z + rz * wide * maths.cos(a0) }, .b = .{ w.hum_x + rx * wide * maths.cos(a1), w.hum_ground + world_mod.hum_middle + w.hum_y + high * maths.sin(a1), w.hum_z + rz * wide * maths.cos(a1) }, .half_width = 1.3, .body = 0.0, .col = col8(tint, alpha) };
             n += 1;
         }
     }
@@ -1152,7 +1153,7 @@ pub fn swellLines(w: *const world_mod.World, out: []Inst) usize {
             if (n >= out.len) return n;
             const a0 = centre + (@as(f32, @floatFromInt(s)) - 2.5) * 0.18;
             const a1 = a0 + 0.18;
-            out[n] = .{ .a = .{ w.hum_x + ring_r * @cos(a0), w.hum_ground + w.hum_y + 0.06, w.hum_z + ring_r * @sin(a0) }, .b = .{ w.hum_x + ring_r * @cos(a1), w.hum_ground + w.hum_y + 0.06, w.hum_z + ring_r * @sin(a1) }, .half_width = 2.2, .body = 0.0, .col = col8(tint, bright) };
+            out[n] = .{ .a = .{ w.hum_x + ring_r * maths.cos(a0), w.hum_ground + w.hum_y + 0.06, w.hum_z + ring_r * maths.sin(a0) }, .b = .{ w.hum_x + ring_r * maths.cos(a1), w.hum_ground + w.hum_y + 0.06, w.hum_z + ring_r * maths.sin(a1) }, .half_width = 2.2, .body = 0.0, .col = col8(tint, bright) };
             n += 1;
         }
     }
@@ -1176,7 +1177,7 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
             const k: i8 = @as(i8, @intCast(kn.gift)) + world_mod.lit_least;
             const mood = colour.ofNote(world_mod.garden_hz, world_mod.wedgeHz(w.day_hz, k));
             const asleep = kn.fate == .amen;
-            const breath = 1.0 + 0.1 * @sin(@as(f32, @floatFromInt(w.clock % 400)) * (6.2831853 / 400.0));
+            const breath = 1.0 + 0.1 * maths.sin(@as(f32, @floatFromInt(w.clock % 400)) * (6.2831853 / 400.0));
             const rings = [2]f32{ if (asleep) 0.75 * breath else 1.1, if (asleep) 0.42 * breath else 0.0 };
             const bright: f32 = if (asleep) 0.45 else if (kn.fate == .slide) 0.55 else 0.8;
             for (rings) |r| {
@@ -1186,7 +1187,7 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
                     const a0 = @as(f32, @floatFromInt(i)) * (6.2831853 / 32.0);
                     const a1 = @as(f32, @floatFromInt(i + 1)) * (6.2831853 / 32.0);
                     const y: f32 = if (asleep) 0.1 else 0.15;
-                    out[n] = .{ .a = .{ kn.x + r * @cos(a0), y, kn.z + r * @sin(a0) }, .b = .{ kn.x + r * @cos(a1), y, kn.z + r * @sin(a1) }, .half_width = 1.6, .body = 0.0, .col = col8(mood, bright) };
+                    out[n] = .{ .a = .{ kn.x + r * maths.cos(a0), y, kn.z + r * maths.sin(a0) }, .b = .{ kn.x + r * maths.cos(a1), y, kn.z + r * maths.sin(a1) }, .half_width = 1.6, .body = 0.0, .col = col8(mood, bright) };
                     n += 1;
                 }
             }
@@ -1198,24 +1199,24 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
         const home_note = colour.ofNote(world_mod.garden_hz, w.home_hz);
         const lean_k = world_mod.wedgeOfHz(w.day_hz, kn.root_hz) + w.doorSide();
         const la = @as(f32, @floatFromInt(lean_k)) * (std.math.pi / 6.0);
-        const vfx = @sin(w.look_yaw);
-        const vfz = -@cos(w.look_yaw);
+        const vfx = maths.sin(w.look_yaw);
+        const vfz = -maths.cos(w.look_yaw);
         const lean: f32 = if (kn.colour <= 0.0 and !kin) 0.45 else 0.0;
-        const lx = (vfx * @cos(la) - vfz * @sin(la)) * lean;
-        const lz = (vfz * @cos(la) + vfx * @sin(la)) * lean;
+        const lx = (vfx * maths.cos(la) - vfz * maths.sin(la)) * lean;
+        const lz = (vfz * maths.cos(la) + vfx * maths.sin(la)) * lean;
         // grey: a thread to Hum, bright when letting go of the swell on the next one would bring it
         // home through its door, soft while home is elsewhere (the page toy's thread)
         if (kn.colour <= 0.0 and !kin and n + 8 < out.len) {
             const door_k = world_mod.wedgeOfHz(w.day_hz, kn.root_hz) + w.doorSide();
             const ready = w.home_k == door_k and w.swelling();
-            const pulse = 0.5 + 0.5 * @sin(@as(f32, @floatFromInt(w.clock % 50)) * (6.2831853 / 50.0));
+            const pulse = 0.5 + 0.5 * maths.sin(@as(f32, @floatFromInt(w.clock % 50)) * (6.2831853 / 50.0));
             const bright: f32 = if (ready) 0.55 + 0.4 * pulse else 0.12;
             const thread = colour.ofNote(world_mod.garden_hz, world_mod.wedgeHz(w.day_hz, door_k));
             for (0..8) |i| {
                 const f0 = @as(f32, @floatFromInt(i)) / 8.0;
                 const f1 = @as(f32, @floatFromInt(i + 1)) / 8.0;
-                const sag0 = 0.6 * @sin(f0 * std.math.pi);
-                const sag1 = 0.6 * @sin(f1 * std.math.pi);
+                const sag0 = 0.6 * maths.sin(f0 * std.math.pi);
+                const sag1 = 0.6 * maths.sin(f1 * std.math.pi);
                 out[n] = .{ .a = .{ kn.x + (w.hum_x - kn.x) * f0, cy + (0.6 - cy) * f0 - sag0, kn.z + (w.hum_z - kn.z) * f0 }, .b = .{ kn.x + (w.hum_x - kn.x) * f1, cy + (0.6 - cy) * f1 - sag1, kn.z + (w.hum_z - kn.z) * f1 }, .half_width = 1.1, .body = 0.0, .col = col8(thread, bright) };
                 n += 1;
             }
@@ -1227,8 +1228,8 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
             const c: f32 = if (kin) 1.0 else kn.colour;
             const tint = col8(.{ note[0] * c + grey[0] * (1.0 - c), note[1] * c + grey[1] * (1.0 - c), note[2] * c + grey[2] * (1.0 - c) }, 0.28 + 0.72 * c);
             const plane = kn.spin + @as(f32, @floatFromInt(s)) * (std.math.pi / 2.0);
-            const ux = @cos(plane);
-            const uz = @sin(plane);
+            const ux = maths.cos(plane);
+            const uz = maths.sin(plane);
             // its body is its interval to home (world/home.zig): the figure its pulse and Hum's
             // draw against each other, as the figure between Hum and Drip is; kin a hoop
             const p = world_mod.home.pair(world_mod.home.fifthsApart(w, st.hz));
@@ -1239,10 +1240,10 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
                 if (n >= out.len) return n;
                 const a0 = @as(f32, @floatFromInt(i)) * (6.2831853 / @as(f32, parts));
                 const a1 = @as(f32, @floatFromInt(i + 1)) * (6.2831853 / @as(f32, parts));
-                const sx0 = jerk * @sin(fa * a0);
-                const sx1 = jerk * @sin(fa * a1);
-                const h0 = cy + jerk * @sin(fb * a0 + 1.5707963 + @as(f32, @floatFromInt(s)) * 0.7);
-                const h1 = cy + jerk * @sin(fb * a1 + 1.5707963 + @as(f32, @floatFromInt(s)) * 0.7);
+                const sx0 = jerk * maths.sin(fa * a0);
+                const sx1 = jerk * maths.sin(fa * a1);
+                const h0 = cy + jerk * maths.sin(fb * a0 + 1.5707963 + @as(f32, @floatFromInt(s)) * 0.7);
+                const h1 = cy + jerk * maths.sin(fb * a1 + 1.5707963 + @as(f32, @floatFromInt(s)) * 0.7);
                 out[n] = .{
                     .a = .{ kn.x + ux * sx0 + lx * h0, h0, kn.z + uz * sx0 + lz * h0 },
                     .b = .{ kn.x + ux * sx1 + lx * h1, h1, kn.z + uz * sx1 + lz * h1 },
@@ -1262,8 +1263,8 @@ pub fn knotLines(w: *const world_mod.World, eye: V, out: []Inst) usize {
 pub fn ghostLines(w: *const world_mod.World, out: []Inst) usize {
     if (w.layer_n == 0 or w.stand < 0.9) return 0;
     var n: usize = 0;
-    const rx = @cos(w.look_yaw);
-    const rz = @sin(w.look_yaw);
+    const rx = maths.cos(w.look_yaw);
+    const rz = maths.sin(w.look_yaw);
     const flare: f32 = if (w.ghost_at != world_mod.never and w.clock >= w.ghost_at and w.clock - w.ghost_at < 10) 1.0 - @as(f32, @floatFromInt(w.clock - w.ghost_at)) / 10.0 else 0.0;
     const tint = colour.ofNote(world_mod.garden_hz, w.home_hz);
     var l: u8 = 0;
@@ -1276,7 +1277,7 @@ pub fn ghostLines(w: *const world_mod.World, out: []Inst) usize {
             if (n >= out.len) return n;
             const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 14.0);
             const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 14.0);
-            out[n] = .{ .a = .{ cx + rx * 0.36 * @cos(a0), 0.52 + 0.5 * @sin(a0), cz + rz * 0.36 * @cos(a0) }, .b = .{ cx + rx * 0.36 * @cos(a1), 0.52 + 0.5 * @sin(a1), cz + rz * 0.36 * @cos(a1) }, .half_width = 1.4, .body = 0.0, .col = col };
+            out[n] = .{ .a = .{ cx + rx * 0.36 * maths.cos(a0), 0.52 + 0.5 * maths.sin(a0), cz + rz * 0.36 * maths.cos(a0) }, .b = .{ cx + rx * 0.36 * maths.cos(a1), 0.52 + 0.5 * maths.sin(a1), cz + rz * 0.36 * maths.cos(a1) }, .half_width = 1.4, .body = 0.0, .col = col };
             n += 1;
         }
     }
@@ -1300,7 +1301,7 @@ pub fn clapLines(w: *const world_mod.World, out: []Inst) usize {
         if (n >= out.len) return n;
         const a0 = @as(f32, @floatFromInt(i)) * (6.2831853 / @as(f32, parts));
         const a1 = @as(f32, @floatFromInt(i + 1)) * (6.2831853 / @as(f32, parts));
-        out[n] = .{ .a = .{ w.hum_x + r * @cos(a0), 0.12, w.hum_z + r * @sin(a0) }, .b = .{ w.hum_x + r * @cos(a1), 0.12, w.hum_z + r * @sin(a1) }, .half_width = 1.7, .body = 0.0, .col = col };
+        out[n] = .{ .a = .{ w.hum_x + r * maths.cos(a0), 0.12, w.hum_z + r * maths.sin(a0) }, .b = .{ w.hum_x + r * maths.cos(a1), 0.12, w.hum_z + r * maths.sin(a1) }, .half_width = 1.7, .body = 0.0, .col = col };
         n += 1;
     }
     return n;

@@ -7,6 +7,7 @@
 //! `C`/`Am` centered at 12 o'clock) with today's 6 sunlit cells bracketed in warm amber and the
 //! active cell glowing in its exact pitch colour.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const songbook = @import("songbook.zig");
 const room = @import("../room.zig");
 const colour = @import("colour.zig");
@@ -35,10 +36,10 @@ fn drawArcBand(sk: *songbook.Sketch, cx: f32, cy: f32, r_in: f32, r_out: f32, a0
     for (0..subs) |s| {
         const t0 = a0 + da * @as(f32, @floatFromInt(s));
         const t1 = t0 + da;
-        const dx0 = @sin(t0);
-        const dy0 = -@cos(t0);
-        const dx1 = @sin(t1);
-        const dy1 = -@cos(t1);
+        const dx0 = maths.sin(t0);
+        const dy0 = -maths.cos(t0);
+        const dx1 = maths.sin(t1);
+        const dy1 = -maths.cos(t1);
         sk.quad(
             cx + dx0 * r_in,
             cy + dy0 * r_in,
@@ -61,10 +62,10 @@ fn drawArcLine(sk: *songbook.Sketch, cx: f32, cy: f32, r: f32, a0: f32, a1: f32,
         const t0 = a0 + da * @as(f32, @floatFromInt(s));
         const t1 = t0 + da;
         sk.seg(
-            cx + @sin(t0) * r,
-            cy - @cos(t0) * r,
-            cx + @sin(t1) * r,
-            cy - @cos(t1) * r,
+            cx + maths.sin(t0) * r,
+            cy - maths.cos(t0) * r,
+            cx + maths.sin(t1) * r,
+            cy - maths.cos(t1) * r,
             wide,
             rgb,
             alpha,
@@ -113,8 +114,8 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         drawArcBand(sk, cx, cy, r_in + 0.8, r_mid - 0.8, a0, a1, col_in, in_a * alpha);
 
         // Subtle spokes and concentric ring borders
-        const dx0 = @sin(a0);
-        const dy0 = -@cos(a0);
+        const dx0 = maths.sin(a0);
+        const dy0 = -maths.cos(a0);
         sk.seg(cx + dx0 * r_in, cy + dy0 * r_in, cx + dx0 * r_out, cy + dy0 * r_out, 1.0, bone, (if (sunlit) @as(f32, 0.26) else @as(f32, 0.12)) * alpha);
         drawArcLine(sk, cx, cy, r_out, a0, a1, if (sunlit) 1.6 else 1.0, if (sunlit) amber else bone, (if (sunlit) @as(f32, 0.72) else @as(f32, 0.20)) * alpha);
         drawArcLine(sk, cx, cy, r_mid, a0, a1, 1.0, bone, (if (sunlit) @as(f32, 0.40) else @as(f32, 0.16)) * alpha);
@@ -128,7 +129,7 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         (@as(f32, @floatFromInt(land_i)) + 1.5) * (std.math.pi / 6.0),
     };
     for (wall_angles) |wa| {
-        sk.seg(cx + @sin(wa) * r_in, cy - @cos(wa) * r_in, cx + @sin(wa) * r_out, cy - @cos(wa) * r_out, 1.6, amber, 0.75 * alpha);
+        sk.seg(cx + maths.sin(wa) * r_in, cy - maths.cos(wa) * r_in, cx + maths.sin(wa) * r_out, cy - maths.cos(wa) * r_out, 1.6, amber, 0.75 * alpha);
     }
 
     // Crisp white highlight outline around the active cell wedge
@@ -140,8 +141,8 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         const r_hi = if (cur.ring == .inner) r_mid else r_out;
         drawArcLine(sk, cx, cy, r_lo, a0, a1, 1.8, white, 0.96 * alpha);
         drawArcLine(sk, cx, cy, r_hi, a0, a1, 2.0, white, 0.96 * alpha);
-        sk.seg(cx + @sin(a0) * r_lo, cy - @cos(a0) * r_lo, cx + @sin(a0) * r_hi, cy - @cos(a0) * r_hi, 1.8, white, 0.96 * alpha);
-        sk.seg(cx + @sin(a1) * r_lo, cy - @cos(a1) * r_lo, cx + @sin(a1) * r_hi, cy - @cos(a1) * r_hi, 1.8, white, 0.96 * alpha);
+        sk.seg(cx + maths.sin(a0) * r_lo, cy - maths.cos(a0) * r_lo, cx + maths.sin(a0) * r_hi, cy - maths.cos(a0) * r_hi, 1.8, white, 0.96 * alpha);
+        sk.seg(cx + maths.sin(a1) * r_lo, cy - maths.cos(a1) * r_lo, cx + maths.sin(a1) * r_hi, cy - maths.cos(a1) * r_hi, 1.8, white, 0.96 * alpha);
     }
 
     // Labels: all 12 outer letters + sunlit & active inner letters so 640x480 stays super crisp
@@ -158,8 +159,8 @@ pub fn drawCircle(sk: *songbook.Sketch, words: *room.Type, w: *const World, cx: 
         const cur_inner = cur.ring == .inner and cur.at == at;
 
         const a_mid = @as(f32, @floatFromInt(i)) * (std.math.pi / 6.0);
-        const dx = @sin(a_mid);
-        const dy = -@cos(a_mid);
+        const dx = maths.sin(a_mid);
+        const dy = -maths.cos(a_mid);
 
         // Outer Major label
         const o_col: [4]f32 = if (cur_outer)

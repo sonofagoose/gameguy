@@ -1,6 +1,7 @@
 //! The little arithmetic the picture needs: points and 4x4 matrices, column-major as OpenGL
 //! wants them. None of this is used by the world's rules.
 const std = @import("std");
+const maths = @import("maths.zig");
 
 pub const V3 = [3]f32;
 pub const M4 = [16]f32;
@@ -38,7 +39,7 @@ pub fn lookAt(eye: V3, at: V3, up: V3) M4 {
 
 /// A perspective view: `fovy` is the vertical field of view in degrees.
 pub fn perspective(fovy: f32, aspect: f32, near: f32, far: f32) M4 {
-    const t = 1.0 / @tan(fovy * std.math.pi / 360.0);
+    const t = 1.0 / maths.tan(fovy * std.math.pi / 360.0);
     return .{
         t / aspect, 0.0, 0.0,                               0.0,
         0.0,        t,   0.0,                               0.0,

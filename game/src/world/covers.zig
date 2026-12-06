@@ -4,6 +4,7 @@
 //! can't disagree. Fallen leaves lie on their own six-metre grid (`leafAt`). No platform.
 
 const ground = @import("ground.zig");
+const maths = @import("../maths.zig");
 const form = @import("../form/shape.zig");
 
 pub const Kind = enum { blade, clover, moss, crumb, pebble };
@@ -89,7 +90,7 @@ pub const clover_stalk: f32 = 0.08;
 pub fn cloverTop(x: f32, z: f32, s: u32) form.V3 {
     const tall = cloverTall(s);
     const turn = ground.unit01(s *% 69069) * 6.2831853;
-    return .{ x + @cos(turn) * tall * 0.12, tall, z + @sin(turn) * tall * 0.12 };
+    return .{ x + maths.cos(turn) * tall * 0.12, tall, z + maths.sin(turn) * tall * 0.12 };
 }
 /// A cushion of moss: a few metres across and a metre or so high.
 pub const Moss = struct { r: f32, high: f32 };
@@ -196,8 +197,8 @@ pub fn leafCell(cx: i32, cz: i32) u8 {
 /// same outline laid flat.
 pub const leaf_lies: f32 = 0.05;
 pub fn leafOutline(leaf: Leaf) [8]form.V3 {
-    const ax = @cos(leaf.turn);
-    const az = @sin(leaf.turn);
+    const ax = maths.cos(leaf.turn);
+    const az = maths.sin(leaf.turn);
     const along = form.V3{ ax, 0.0, az };
     const across = form.V3{ -az, 0.0, ax };
     const c = form.V3{ leaf.x, leaf_lies, leaf.z };
@@ -233,8 +234,8 @@ pub fn cellOf(b: Body) u8 {
 pub fn onLeaf(leaf: Leaf, x: f32, z: f32) bool {
     const dx = x - leaf.x;
     const dz = z - leaf.z;
-    const u = dx * @cos(leaf.turn) + dz * @sin(leaf.turn);
-    const v = -dx * @sin(leaf.turn) + dz * @cos(leaf.turn);
+    const u = dx * maths.cos(leaf.turn) + dz * maths.sin(leaf.turn);
+    const v = -dx * maths.sin(leaf.turn) + dz * maths.cos(leaf.turn);
     return (u / leaf.len) * (u / leaf.len) + (v / leaf.wide) * (v / leaf.wide) <= 1.0;
 }
 

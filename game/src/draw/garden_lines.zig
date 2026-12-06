@@ -8,6 +8,7 @@
 //! call's ring that crosses the ground shows it too: in the dark, the first call shows reeds and a
 //! coiled hose. Farther off, it shines with the day.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const lines = @import("lines.zig");
 const aster_lines = @import("aster_lines.zig");
 const world_mod = @import("../world/world.zig");
@@ -142,7 +143,7 @@ fn buildHose() void {
                 while (k < 5) : (k += 1) {
                     const a0 = @as(f32, @floatFromInt(k)) * (std.math.pi / 5.0);
                     const a1 = @as(f32, @floatFromInt(k + 1)) * (std.math.pi / 5.0);
-                    m.nearLine(.{ p[0] + nx * @cos(a0), rb + rb * @sin(a0), p[1] + nz * @cos(a0) }, .{ p[0] + nx * @cos(a1), rb + rb * @sin(a1), p[1] + nz * @cos(a1) }, 1.0, col8(green, 0.45));
+                    m.nearLine(.{ p[0] + nx * maths.cos(a0), rb + rb * maths.sin(a0), p[1] + nz * maths.cos(a0) }, .{ p[0] + nx * maths.cos(a1), rb + rb * maths.sin(a1), p[1] + nz * maths.cos(a1) }, 1.0, col8(green, 0.45));
                 }
             }
             m.midLine(top_a, top_b, 1.2, col8(green, 0.5));
@@ -172,17 +173,17 @@ fn buildSpigot() void {
     for (0..sides) |k| {
         const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, sides));
         const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, sides));
-        const p = V{ x + rr * @cos(a0), 0.0, z + rr * @sin(a0) };
+        const p = V{ x + rr * maths.cos(a0), 0.0, z + rr * maths.sin(a0) };
         m.nearLine(p, .{ p[0], tall * spigot.riser_to, p[2] }, 1.2, col8(brass, 0.7));
-        for ([_]f32{ 0.0, tall * spigot.riser_to * 0.5, tall * spigot.riser_to }) |y| m.nearLine(.{ x + rr * @cos(a0), y, z + rr * @sin(a0) }, .{ x + rr * @cos(a1), y, z + rr * @sin(a1) }, 1.0, col8(brass, 0.55));
+        for ([_]f32{ 0.0, tall * spigot.riser_to * 0.5, tall * spigot.riser_to }) |y| m.nearLine(.{ x + rr * maths.cos(a0), y, z + rr * maths.sin(a0) }, .{ x + rr * maths.cos(a1), y, z + rr * maths.sin(a1) }, 1.0, col8(brass, 0.55));
     }
     // the body, wider
     const rb2: f32 = spigot.body;
     for (0..sides) |k| {
         const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, sides));
         const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, sides));
-        for ([_]f32{ tall * spigot.riser_to, tall * spigot.body_to }) |y| m.nearLine(.{ x + rb2 * @cos(a0), y, z + rb2 * @sin(a0) }, .{ x + rb2 * @cos(a1), y, z + rb2 * @sin(a1) }, 1.3, col8(brass, 0.85));
-        m.nearLine(.{ x + rb2 * @cos(a0), tall * spigot.riser_to, z + rb2 * @sin(a0) }, .{ x + rb2 * @cos(a0), tall * spigot.body_to, z + rb2 * @sin(a0) }, 1.1, col8(brass, 0.7));
+        for ([_]f32{ tall * spigot.riser_to, tall * spigot.body_to }) |y| m.nearLine(.{ x + rb2 * maths.cos(a0), y, z + rb2 * maths.sin(a0) }, .{ x + rb2 * maths.cos(a1), y, z + rb2 * maths.sin(a1) }, 1.3, col8(brass, 0.85));
+        m.nearLine(.{ x + rb2 * maths.cos(a0), tall * spigot.riser_to, z + rb2 * maths.sin(a0) }, .{ x + rb2 * maths.cos(a0), tall * spigot.body_to, z + rb2 * maths.sin(a0) }, 1.1, col8(brass, 0.7));
     }
     // the handle: a wheel with four spokes, on a stem
     m.nearLine(.{ x, tall * spigot.body_to, z }, .{ x, tall * spigot.stem_to, z }, 1.3, col8(brass, 0.9));
@@ -190,8 +191,8 @@ fn buildSpigot() void {
     for (0..12) |k| {
         const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 12.0);
         const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 12.0);
-        m.nearLine(.{ x + rh * @cos(a0), tall, z + rh * @sin(a0) }, .{ x + rh * @cos(a1), tall, z + rh * @sin(a1) }, 1.4, col8(brass, 0.95));
-        if (k % 3 == 0) m.nearLine(.{ x, tall * spigot.stem_to, z }, .{ x + rh * @cos(a0), tall, z + rh * @sin(a0) }, 1.1, col8(brass, 0.75));
+        m.nearLine(.{ x + rh * maths.cos(a0), tall, z + rh * maths.sin(a0) }, .{ x + rh * maths.cos(a1), tall, z + rh * maths.sin(a1) }, 1.4, col8(brass, 0.95));
+        if (k % 3 == 0) m.nearLine(.{ x, tall * spigot.stem_to, z }, .{ x + rh * maths.cos(a0), tall, z + rh * maths.sin(a0) }, 1.1, col8(brass, 0.75));
     }
     // the spout: out toward the hose's first stretch, then down to where the hose begins
     const spout_end = spigot.spoutEnd();
@@ -225,7 +226,7 @@ fn buildReeds() void {
     const reed_reacts = (react.Reacts{ .tilt = feel.reed_tilts }).byte();
     for (0..groups) |g| {
         const ga = (@as(f32, @floatFromInt(g)) + 0.5) * (2.0 * std.math.pi / @as(f32, groups));
-        const m = newModel(px + (r0 + band * 0.5) * @cos(ga), pz + (r0 + band * 0.5) * @sin(ga));
+        const m = newModel(px + (r0 + band * 0.5) * maths.cos(ga), pz + (r0 + band * 0.5) * maths.sin(ga));
         for (0..each) |k| {
             // where it stands and how it is made is the world's (world/reeds.zig): the stem the
             // world feels is the stem drawn
@@ -257,19 +258,19 @@ fn buildReeds() void {
             for (0..5) |f| {
                 const fa = lean_a + (@as(f32, @floatFromInt(f)) - 2.0) * 0.45;
                 const fl = 4.0 + 5.0 * unit(s *% @as(u32, @intCast(f + 7)));
-                m.nearLine(top, .{ top[0] + @cos(fa) * fl * 0.6, top[1] - fl, top[2] + @sin(fa) * fl * 0.6 }, 1.0, col8(plume, 0.5));
+                m.nearLine(top, .{ top[0] + maths.cos(fa) * fl * 0.6, top[1] - fl, top[2] + maths.sin(fa) * fl * 0.6 }, 1.0, col8(plume, 0.5));
             }
             // two long leaves from its foot
             for (0..2) |f| {
                 const la = lean_a + 1.6 + @as(f32, @floatFromInt(f)) * 3.0;
                 const ll = tall * (0.18 + 0.1 * unit(s *% @as(u32, @intCast(f + 11))));
-                const bend = V{ x + @cos(la) * ll * 0.35, ll * 0.7, z + @sin(la) * ll * 0.35 };
-                const tip = V{ x + @cos(la) * ll * 0.8, ll * 0.45, z + @sin(la) * ll * 0.8 };
+                const bend = V{ x + maths.cos(la) * ll * 0.35, ll * 0.7, z + maths.sin(la) * ll * 0.35 };
+                const tip = V{ x + maths.cos(la) * ll * 0.8, ll * 0.45, z + maths.sin(la) * ll * 0.8 };
                 m.nearLine(.{ x, ll * 0.05, z }, bend, 1.0, col8(straw, 0.5));
                 m.nearLine(bend, tip, 0.9, col8(straw, 0.45));
             }
             m.midLine(foot, top, 1.1, col8(straw, 0.5));
-            m.midLine(top, .{ top[0] + @cos(lean_a) * 3.0, top[1] - 6.0, top[2] + @sin(lean_a) * 3.0 }, 1.0, col8(plume, 0.45));
+            m.midLine(top, .{ top[0] + maths.cos(lean_a) * 3.0, top[1] - 6.0, top[2] + maths.sin(lean_a) * 3.0 }, 1.0, col8(plume, 0.45));
             if (k % 2 == 0) m.farLine(foot, top, 1.3, col8(straw, 0.45));
         }
         // the pool's still edge under this group's reeds: a faint line on the water's rim
@@ -278,8 +279,8 @@ fn buildReeds() void {
         for (0..arc) |k| {
             const a0 = (@as(f32, @floatFromInt(g)) + @as(f32, @floatFromInt(k)) / @as(f32, arc)) * (2.0 * std.math.pi / @as(f32, groups));
             const a1 = (@as(f32, @floatFromInt(g)) + @as(f32, @floatFromInt(k + 1)) / @as(f32, arc)) * (2.0 * std.math.pi / @as(f32, groups));
-            const a = V{ px + r0 * @cos(a0), 0.05, pz + r0 * @sin(a0) };
-            const b = V{ px + r0 * @cos(a1), 0.05, pz + r0 * @sin(a1) };
+            const a = V{ px + r0 * maths.cos(a0), 0.05, pz + r0 * maths.sin(a0) };
+            const b = V{ px + r0 * maths.cos(a1), 0.05, pz + r0 * maths.sin(a1) };
             m.nearLine(a, b, 1.2, col8(still, 0.4));
             m.midLine(a, b, 1.1, col8(still, 0.3));
         }
@@ -327,7 +328,7 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
             for (0..16) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / 16.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / 16.0);
-                m.nearLine(.{ lf.x + rr * @cos(a0), 0.04, lf.z + rr * @sin(a0) }, .{ lf.x + rr * @cos(a1), 0.04, lf.z + rr * @sin(a1) }, 1.1, col8(still, 0.45));
+                m.nearLine(.{ lf.x + rr * maths.cos(a0), 0.04, lf.z + rr * maths.sin(a0) }, .{ lf.x + rr * maths.cos(a1), 0.04, lf.z + rr * maths.sin(a1) }, 1.1, col8(still, 0.45));
             }
         }
     }
@@ -353,13 +354,13 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
             const way = dir_a + b.lean;
             const bend = b.tall * 0.24;
             const half: f32 = 0.24;
-            const ax = -@sin(way) * half;
-            const az = @cos(way) * half;
+            const ax = -maths.sin(way) * half;
+            const az = maths.cos(way) * half;
             const b0 = V{ b.x + ax, 0.0, b.z + az };
             const b1 = V{ b.x - ax, 0.0, b.z - az };
-            const k0 = V{ b.x + @cos(way) * bend * 0.35 + ax * 0.7, b.tall * 0.56, b.z + @sin(way) * bend * 0.35 + az * 0.7 };
-            const k1 = V{ b.x + @cos(way) * bend * 0.35 - ax * 0.7, b.tall * 0.56, b.z + @sin(way) * bend * 0.35 - az * 0.7 };
-            const tip = V{ b.x + @cos(way) * bend, b.tall * 0.96, b.z + @sin(way) * bend };
+            const k0 = V{ b.x + maths.cos(way) * bend * 0.35 + ax * 0.7, b.tall * 0.56, b.z + maths.sin(way) * bend * 0.35 + az * 0.7 };
+            const k1 = V{ b.x + maths.cos(way) * bend * 0.35 - ax * 0.7, b.tall * 0.56, b.z + maths.sin(way) * bend * 0.35 - az * 0.7 };
+            const tip = V{ b.x + maths.cos(way) * bend, b.tall * 0.96, b.z + maths.sin(way) * bend };
             m.nearLine(b0, k0, 1.35, col8(tint, 0.72));
             m.nearLine(k0, tip, 1.2, col8(tint, 0.72));
             m.nearLine(b1, k1, 1.35, col8(tint, 0.72));
@@ -401,19 +402,19 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         for (0..sides) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (2.0 * std.math.pi / @as(f32, sides));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (2.0 * std.math.pi / @as(f32, sides));
-            const t0 = V{ st.x + st.r * @cos(a0), st.h, st.z + st.r * @sin(a0) };
-            const t1 = V{ st.x + st.r * @cos(a1), st.h, st.z + st.r * @sin(a1) };
-            const b0 = V{ st.x + st.r * @cos(a0), 0.04, st.z + st.r * @sin(a0) };
-            const b1 = V{ st.x + st.r * @cos(a1), 0.04, st.z + st.r * @sin(a1) };
-            const in0 = V{ st.x + st.r * 0.62 * @cos(a0), st.h, st.z + st.r * 0.62 * @sin(a0) };
-            const in1 = V{ st.x + st.r * 0.62 * @cos(a1), st.h, st.z + st.r * 0.62 * @sin(a1) };
+            const t0 = V{ st.x + st.r * maths.cos(a0), st.h, st.z + st.r * maths.sin(a0) };
+            const t1 = V{ st.x + st.r * maths.cos(a1), st.h, st.z + st.r * maths.sin(a1) };
+            const b0 = V{ st.x + st.r * maths.cos(a0), 0.04, st.z + st.r * maths.sin(a0) };
+            const b1 = V{ st.x + st.r * maths.cos(a1), 0.04, st.z + st.r * maths.sin(a1) };
+            const in0 = V{ st.x + st.r * 0.62 * maths.cos(a0), st.h, st.z + st.r * 0.62 * maths.sin(a0) };
+            const in1 = V{ st.x + st.r * 0.62 * maths.cos(a1), st.h, st.z + st.r * 0.62 * maths.sin(a1) };
             m.nearLine(t0, t1, 1.6, col8(tint, 0.90));
             m.nearLine(b0, b1, 1.1, col8(tint, 0.55));
             m.nearLine(in0, in1, 1.0, col8(tint, 0.45));
             if (k % 2 == 0) m.nearLine(b0, t0, 1.2, col8(tint, 0.70));
             if (k % 2 == 0) {
                 const a2 = @as(f32, @floatFromInt(k + 2)) * (2.0 * std.math.pi / @as(f32, sides));
-                m.midLine(t0, .{ st.x + st.r * @cos(a2), st.h, st.z + st.r * @sin(a2) }, 1.4, col8(tint, 0.72));
+                m.midLine(t0, .{ st.x + st.r * maths.cos(a2), st.h, st.z + st.r * maths.sin(a2) }, 1.4, col8(tint, 0.72));
                 m.midLine(b0, t0, 1.1, col8(tint, 0.55));
             }
         }
@@ -446,8 +447,8 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
             for (0..arc_segs) |k| {
                 const a0 = @as(f32, @floatFromInt(k)) * (std.math.pi / @as(f32, @floatFromInt(arc_segs)));
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (std.math.pi / @as(f32, @floatFromInt(arc_segs)));
-                const p0 = V{ cv.x + cv.dir_x * along + nx * (rad * @cos(a0)), rad * @sin(a0) + 0.25, cv.z + cv.dir_z * along + nz * (rad * @cos(a0)) };
-                const p1 = V{ cv.x + cv.dir_x * along + nx * (rad * @cos(a1)), rad * @sin(a1) + 0.25, cv.z + cv.dir_z * along + nz * (rad * @cos(a1)) };
+                const p0 = V{ cv.x + cv.dir_x * along + nx * (rad * maths.cos(a0)), rad * maths.sin(a0) + 0.25, cv.z + cv.dir_z * along + nz * (rad * maths.cos(a0)) };
+                const p1 = V{ cv.x + cv.dir_x * along + nx * (rad * maths.cos(a1)), rad * maths.sin(a1) + 0.25, cv.z + cv.dir_z * along + nz * (rad * maths.cos(a1)) };
                 m.nearLine(p0, p1, hw, col8(terracotta, alpha));
                 if (ri == 0 or ri == ribs / 2 or ri == ribs - 1) m.midLine(p0, p1, hw * 0.9, col8(terracotta, alpha * 0.85));
                 if (ri == ribs - 1 and k % 2 == 0) m.farLine(p0, p1, 1.8, col8(terracotta, 0.82));
@@ -458,8 +459,8 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         for (0..arc_segs) |k| {
             const a0 = @as(f32, @floatFromInt(k)) * (std.math.pi / @as(f32, @floatFromInt(arc_segs)));
             const a1 = @as(f32, @floatFromInt(k + 1)) * (std.math.pi / @as(f32, @floatFromInt(arc_segs)));
-            const p0 = V{ cv.x + cv.dir_x * cv.len + nx * (lip_r * @cos(a0)), lip_r * @sin(a0) + 0.25, cv.z + cv.dir_z * cv.len + nz * (lip_r * @cos(a0)) };
-            const p1 = V{ cv.x + cv.dir_x * cv.len + nx * (lip_r * @cos(a1)), lip_r * @sin(a1) + 0.25, cv.z + cv.dir_z * cv.len + nz * (lip_r * @cos(a1)) };
+            const p0 = V{ cv.x + cv.dir_x * cv.len + nx * (lip_r * maths.cos(a0)), lip_r * maths.sin(a0) + 0.25, cv.z + cv.dir_z * cv.len + nz * (lip_r * maths.cos(a0)) };
+            const p1 = V{ cv.x + cv.dir_x * cv.len + nx * (lip_r * maths.cos(a1)), lip_r * maths.sin(a1) + 0.25, cv.z + cv.dir_z * cv.len + nz * (lip_r * maths.cos(a1)) };
             m.nearLine(p0, p1, 1.8, col8(terracotta, 0.92));
         }
         // Longitudinal staves from back wall to mouth
@@ -467,8 +468,8 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
             const a = @as(f32, @floatFromInt(si)) * (std.math.pi / 6.0);
             const r0 = cv.r * 0.82;
             const r1 = cv.r * 1.12;
-            const p0 = V{ cv.x + nx * (r0 * @cos(a)), r0 * @sin(a) + 0.25, cv.z + nz * (r0 * @cos(a)) };
-            const p1 = V{ cv.x + cv.dir_x * cv.len + nx * (r1 * @cos(a)), r1 * @sin(a) + 0.25, cv.z + cv.dir_z * cv.len + nz * (r1 * @cos(a)) };
+            const p0 = V{ cv.x + nx * (r0 * maths.cos(a)), r0 * maths.sin(a) + 0.25, cv.z + nz * (r0 * maths.cos(a)) };
+            const p1 = V{ cv.x + cv.dir_x * cv.len + nx * (r1 * maths.cos(a)), r1 * maths.sin(a) + 0.25, cv.z + cv.dir_z * cv.len + nz * (r1 * maths.cos(a)) };
             m.nearLine(p0, p1, 1.25, col8(terracotta, 0.72));
             if (si % 2 == 0) m.midLine(p0, p1, 1.2, col8(terracotta, 0.65));
         }
@@ -477,7 +478,7 @@ fn buildFeatures(set: features.Set, cavity_first: u32) void {
         for (0..6) |k| {
             const a = @as(f32, @floatFromInt(k)) * (std.math.pi / 5.0);
             const r0 = cv.r * 0.82;
-            m.nearLine(back_c, .{ cv.x + nx * (r0 * @cos(a)), r0 * @sin(a) + 0.25, cv.z + nz * (r0 * @cos(a)) }, 1.1, col8(terracotta, 0.58));
+            m.nearLine(back_c, .{ cv.x + nx * (r0 * maths.cos(a)), r0 * maths.sin(a) + 0.25, cv.z + nz * (r0 * maths.cos(a)) }, 1.1, col8(terracotta, 0.58));
         }
         var room: [12]form.Shape = undefined;
         var sink = form.Sink{ .out = &room };
@@ -556,7 +557,7 @@ pub fn humLines(w: *const world_mod.World, out: []Inst) usize {
     if (near.d > reach) return 0;
     const hz: f32 = if (w.hose_open) world_mod.hose_open_hz else world_mod.hose_stopped_hz;
     const t = @as(f32, @floatFromInt(w.step)) * world_mod.dt;
-    const beat = 0.5 + 0.5 * @sin(2.0 * std.math.pi * t * hz / 256.0);
+    const beat = 0.5 + 0.5 * maths.sin(2.0 * std.math.pi * t * hz / 256.0);
     const glow = (0.18 + 0.30 * beat) * (1.0 - near.d / reach) * (if (w.hose_open) @as(f32, 1.4) else 1.0);
     var n: usize = 0;
     var d = @max(0.0, near.along - 80.0);
@@ -631,8 +632,8 @@ pub fn waterLines(w: *const world_mod.World, out: []Inst) usize {
                 if (n >= out.len) return n;
                 const a0 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / @as(f32, parts));
                 const a1 = @as(f32, @floatFromInt(i + 1)) * (2.0 * std.math.pi / @as(f32, parts));
-                const p0 = [2]f32{ inflow[0] + r * @cos(a0), inflow[1] + r * @sin(a0) };
-                const p1 = [2]f32{ inflow[0] + r * @cos(a1), inflow[1] + r * @sin(a1) };
+                const p0 = [2]f32{ inflow[0] + r * maths.cos(a0), inflow[1] + r * maths.sin(a0) };
+                const p1 = [2]f32{ inflow[0] + r * maths.cos(a1), inflow[1] + r * maths.sin(a1) };
                 // only on the water
                 const d0x = p0[0] - px;
                 const d0z = p0[1] - pz;
@@ -697,8 +698,8 @@ pub fn figureLines(w: *const world_mod.World, out: []Inst) usize {
             if (n >= out.len) return n;
             const a0 = @as(f32, @floatFromInt(i)) * (2.0 * std.math.pi / 18.0);
             const a1 = @as(f32, @floatFromInt(i + 1)) * (2.0 * std.math.pi / 18.0);
-            const p0 = if (ring == 0) P.place(at, u, r, head[0], hr * @cos(a0), head[2] + hr * @sin(a0)) else P.place(at, u, r, head[0] + hr * @cos(a0), 0.0, head[2] + hr * @sin(a0));
-            const p1 = if (ring == 0) P.place(at, u, r, head[0], hr * @cos(a1), head[2] + hr * @sin(a1)) else P.place(at, u, r, head[0] + hr * @cos(a1), 0.0, head[2] + hr * @sin(a1));
+            const p0 = if (ring == 0) P.place(at, u, r, head[0], hr * maths.cos(a0), head[2] + hr * maths.sin(a0)) else P.place(at, u, r, head[0] + hr * maths.cos(a0), 0.0, head[2] + hr * maths.sin(a0));
+            const p1 = if (ring == 0) P.place(at, u, r, head[0], hr * maths.cos(a1), head[2] + hr * maths.sin(a1)) else P.place(at, u, r, head[0] + hr * maths.cos(a1), 0.0, head[2] + hr * maths.sin(a1));
             out[n] = .{ .a = p0, .b = p1, .half_width = 2.6, .body = 0.0, .col = col };
             n += 1;
         }

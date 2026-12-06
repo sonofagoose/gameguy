@@ -13,6 +13,7 @@
 //! (`garden_lines.zig`, `dark.zig`), and Pause ARENA warps so visuals and footing can never drift.
 //! No platform and no allocation.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const form = @import("../form/shape.zig");
 const react = @import("../law/react.zig");
 const ground = @import("../world/ground.zig");
@@ -165,8 +166,8 @@ pub fn leafElevation(lf: LeafPlate, rs: *const react.State) f32 {
 
 /// Eight-point oval outline of a `LeafPlate` at `y_local` above ground (shared by solids & drawing).
 pub fn leafOutline(lf: LeafPlate, y_local: f32) [8]form.V3 {
-    const ax = @cos(lf.turn);
-    const az = @sin(lf.turn);
+    const ax = maths.cos(lf.turn);
+    const az = maths.sin(lf.turn);
     const along = form.V3{ ax, 0.0, az };
     const across = form.V3{ -az, 0.0, ax };
     const c = form.V3{ lf.x, y_local, lf.z };
@@ -205,8 +206,8 @@ pub fn cavityShapes(cv: Cavity, sink: *form.Sink) void {
     // 5 staves arcing around sides and roof (angles 18..162 deg) so the ground floor stays open to walk in!
     const angles = [5]f32{ 0.30, 0.92, 1.5707963, 2.22, 2.84 };
     for (angles) |a| {
-        const off = @cos(a) * ring_r;
-        const h = @sin(a) * ring_r + 0.55;
+        const off = maths.cos(a) * ring_r;
+        const h = maths.sin(a) * ring_r + 0.55;
         const ax = cv.x + nx * off;
         const az = cv.z + nz * off;
         const bx = ax + cv.dir_x * cv.len;

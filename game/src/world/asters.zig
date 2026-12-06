@@ -9,6 +9,7 @@
 //!
 //! The Garden's own asters will come from its score (stage 2). This field is a proof piece.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const pools = @import("pools.zig");
 const form = @import("../form/shape.zig");
 
@@ -114,8 +115,8 @@ pub fn plan(index: u32, x: f32, z: f32, tall: f32, home_hz: f32) Plan {
     _ = rnd.next();
     const bow = tall * (0.015 + 0.035 * rnd.unit());
     const bow_angle = rnd.unit() * 6.2831853;
-    p.bow_x = bow * @cos(bow_angle);
-    p.bow_z = bow * @sin(bow_angle);
+    p.bow_x = bow * maths.cos(bow_angle);
+    p.bow_z = bow * maths.sin(bow_angle);
     p.degree = if (index == 0) 0 else @intCast(index % 7);
 
     // leaves: bare for the first nine metres, then one every two and a half, in a spiral
@@ -152,8 +153,8 @@ pub fn plan(index: u32, x: f32, z: f32, tall: f32, home_hz: f32) Plan {
         const b = p.branches[k];
         const on_this: u32 = 2 + rnd.next() % 4;
         const base = p.mast(b.h);
-        const cr = @cos(b.rise);
-        const dir = [3]f32{ @cos(b.angle) * cr, @sin(b.rise), @sin(b.angle) * cr };
+        const cr = maths.cos(b.rise);
+        const dir = [3]f32{ maths.cos(b.angle) * cr, maths.sin(b.rise), maths.sin(b.angle) * cr };
         for (0..on_this) |j| {
             if (p.bell_n >= max_bells - 1) break;
             const along = b.len * (0.45 + 0.55 * @as(f32, @floatFromInt(j + 1)) / @as(f32, @floatFromInt(on_this)));

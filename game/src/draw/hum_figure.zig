@@ -2,6 +2,7 @@
 //! its black shape are both made from this one outline, so the figure hides exactly what it
 //! covers. No platform.
 const std = @import("std");
+const maths = @import("../maths.zig");
 const world_mod = @import("../world/world.zig");
 const World = world_mod.World;
 const V3 = [3]f32;
@@ -29,8 +30,8 @@ pub const Oval = struct {
 
     pub fn of(w: *const World, eye: V3) Oval {
         const swell = w.humSwell();
-        const rx = @cos(w.look_yaw);
-        const rz = @sin(w.look_yaw);
+        const rx = maths.cos(w.look_yaw);
+        const rz = maths.sin(w.look_yaw);
         // landing, it squashes a little and springs back
         var squash: f32 = 1.0;
         if (w.landed_at > 0 and w.step >= w.landed_at) {
@@ -46,7 +47,7 @@ pub const Oval = struct {
         // its stride: a small lift each step, as fast as it goes
         const going = std.math.clamp(@sqrt(w.hum_vx * w.hum_vx + w.hum_vz * w.hum_vz) / world_mod.run_speed, 0.0, 1.0);
         // visual-sonic unity: subtle living bar-breath, call/chord bloom, and harmonic posture
-        const bar_breath = @sin(w.barPhase() * (2.0 * std.math.pi));
+        const bar_breath = maths.sin(w.barPhase() * (2.0 * std.math.pi));
         const breath_w: f32 = 1.0 + 0.032 * bar_breath;
         const breath_h: f32 = 1.0 + 0.024 * bar_breath;
         const call_w: f32 = 1.0 + 0.12 * w.hum_call_vis + 0.045 * w.hum_chord_vis;
@@ -58,7 +59,7 @@ pub const Oval = struct {
             .rz = rz,
             .wide = world_mod.hum_body * swell * (2.0 - squash) * breath_w * call_w * posture_w,
             .high = world_mod.hum_half_high * swell * squash * breath_h * call_h * posture_h,
-            .lift = w.hum_y + (if (w.airborne) 0.0 else 0.06 * going * @abs(@sin(w.stride * (std.math.pi / 0.9)))),
+            .lift = w.hum_y + (if (w.airborne) 0.0 else 0.06 * going * @abs(maths.sin(w.stride * (std.math.pi / 0.9)))),
             .tip = w.lean_x * rx + w.lean_z * rz,
             .back_x = ex / flat * down,
             .back_z = ez / flat * down,
@@ -71,8 +72,8 @@ pub const Oval = struct {
     /// The point of its outline this far round, in radians: nought at its side, a quarter turn at
     /// its top. Its height is above the ground under Hum.
     pub fn rim(self: Oval, turn: f32) V3 {
-        const side = self.wide * @cos(turn) + self.tip * (1.0 + @sin(turn));
-        const up = self.high * @sin(turn);
+        const side = self.wide * maths.cos(turn) + self.tip * (1.0 + maths.sin(turn));
+        const up = self.high * maths.sin(turn);
         return .{
             self.x + self.rx * side + self.back_x * up,
             world_mod.hum_middle + self.lift + up * self.upright,

@@ -2,13 +2,14 @@
 //! note, sharps warming and flats cooling, purple straight across (design/look.md; SPEC.md 15).
 //! No platform in it, so it can be tested with the rules.
 const std = @import("std");
+const maths = @import("../maths.zig");
 
 /// The hue, in degrees, of each step round the circle of fifths from the garden's note.
 pub const hues = [12]f32{ 120.0, 90.0, 60.0, 30.0, 0.0, 330.0, 285.0, 265.0, 235.0, 205.0, 180.0, 150.0 };
 
 /// How many fifths up from `home_hz` the note is, 0 to 11.
 pub fn fifthsFrom(home_hz: f32, hz: f32) usize {
-    const steps = 12.0 * @log2(hz / home_hz);
+    const steps = 12.0 * maths.log2(hz / home_hz);
     const pc: i32 = @mod(@as(i32, @intFromFloat(@round(steps))), 12);
     return @intCast(@mod(pc * 7, 12));
 }

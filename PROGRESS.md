@@ -42,12 +42,28 @@ Where the build stands, so a new session can pick it up. Newest first.
   one number differs by one unit in its last place: `mix.tones[0].decay`, which is an `@exp` in
   `game/src/law/mix.zig`. The old print never read the mix, so same-take could not see it, and "the
   same on every machine" was not quite true. What was measured is in
-  `game/results/whole/first-run-2026-12-06.txt`. The cause is not pinned down yet. The suspect is
-  row 6 of the table in `docs/engine.md`, "The language": the compiler working a maths builtin its
-  own way on one machine. Putting all maths through plain functions, which is the next part of
-  0.13, is the cure either way, and the evening's trace matching on both machines is its test.
-- **Still to do in 0.13:** the maths through plain functions; min, max and clamp defined once; the
-  sound's raw samples and the graphics chip's inputs as tools; then the tag.
+  `game/results/whole/first-run-2026-12-06.txt`.
+- **The cause, and the cure (2026-12-06).** The compiler had worked that exponential out for itself
+  when it built the laptop's game, by its own routine, which rounds correctly (0x3f5b9ba5). The
+  black's build worked it at run time by Zig's routine, which is a unit off there (0x3f5b9ba6). It
+  is row 6 of the table in `docs/engine.md`, "The language". So the game's maths is now its own
+  plain functions: `game/src/maths.zig`, over copies of the pinned compiler's own routines in
+  `game/src/maths/from_zig` (carried, and checked on every build, by `game/tools/carry_maths.py`).
+  595 uses of the builtins in 29 files go through it, and the build refuses a builtin that comes
+  back.
+- **What that measured** (`game/results/whole/plain-maths-2026-12-06.txt`). The whole world is now
+  the same on the laptop and the black after every one of 86,400 steps. The dark did not move. The
+  evening on both is what the black gave before, so nothing moved on the black, and on the laptop
+  only what the compiler had second-guessed. The 77 lines did not move. 243 tests pass and the
+  laptop's full run passes. That trace is the reference now (`game/results/whole/reference.txt`),
+  and `game/build.sh laptop` fails if a build departs from it. On the black's screen, three runs of
+  900 frames each: 8.67 ms of work a frame before and 8.81 after, with the ranges overlapping; if
+  the difference is real it is about 0.14 ms.
+- **Still to do in 0.13:** min, max and clamp defined once; `pow`, `atan2` and `asin` carried into
+  the tree beside the rest (they are plain functions already, in the compiler's library); the
+  sound's raw samples and the graphics chip's inputs as tools; then the tag. Running as this is
+  written: every f32 there is through each of the seven functions, both ways
+  (`game/tools/maths_check.zig`).
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

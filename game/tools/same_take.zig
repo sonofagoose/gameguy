@@ -18,6 +18,7 @@
 //!                               evening), one to a line with its name: to find where two builds part
 const std = @import("std");
 const rules = @import("rules");
+const maths = rules.maths;
 const world_mod = rules.world;
 const sound_mod = rules.sound;
 
@@ -44,10 +45,10 @@ fn tone(samples: []const f32, hz: f64) struct { size: f64, phase: f64 } {
     for (samples, 0..) |sample, i| {
         // a raised-cosine window, so that neighbouring pitches don't leak in
         const t: f64 = @floatFromInt(i);
-        const window = 0.5 - 0.5 * @cos(2.0 * std.math.pi * t / n);
+        const window = 0.5 - 0.5 * maths.cos(2.0 * std.math.pi * t / n);
         const a = 2.0 * std.math.pi * hz * t / 48000.0;
-        re += sample * window * @cos(a);
-        im -= sample * window * @sin(a);
+        re += sample * window * maths.cos(a);
+        im -= sample * window * maths.sin(a);
     }
     return .{ .size = @sqrt(re * re + im * im) / n, .phase = std.math.atan2(im, re) };
 }
@@ -359,12 +360,12 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     for (0..4) |b| {
         var key: [40]u8 = undefined;
         const heard = pitchNear(breaths_heard[b].samples[0..breaths_heard[b].n], true_fifth);
-        const flat = if (heard > 0.0) 1200.0 * @log2(heard / true_fifth) else 99.0;
+        const flat = if (heard > 0.0) 1200.0 * maths.log2(heard / true_fifth) else 99.0;
         fact(std.fmt.bufPrint(&key, "ears.breath{d}_cents", .{b + 1}) catch "ears.breath", flat);
         fact(std.fmt.bufPrint(&key, "ears.breath{d}_beats", .{b + 1}) catch "ears.beats", if (heard > 0.0) @abs(3.0 * @as(f64, world_mod.garden_hz) - 2.0 * heard) else 99.0);
     }
     const held = pitchNear(hold_heard.samples[0..hold_heard.n], true_fifth);
-    fact("ears.hold_cents", if (held > 0.0) 1200.0 * @log2(held / true_fifth) else 99.0);
+    fact("ears.hold_cents", if (held > 0.0) 1200.0 * maths.log2(held / true_fifth) else 99.0);
     fact("ears.hold_beats", if (held > 0.0) @abs(3.0 * @as(f64, world_mod.garden_hz) - 2.0 * held) else 99.0);
     // the third note: the octave under Hum, which neither voice sings, while both hold; and in
     // a quiet stretch before they met
@@ -372,15 +373,15 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     const third = tone(hold_heard.samples[0..@min(hold_heard.n, 48000)], third_hz).size;
     const before = tone(quiet_heard.samples[0..@min(quiet_heard.n, 48000)], third_hz).size;
     const hum_itself = tone(hold_heard.samples[0..@min(hold_heard.n, 48000)], world_mod.garden_hz).size;
-    fact("ears.third_note_db_under_hum", if (third > 0.0 and hum_itself > 0.0) 20.0 * @log10(third / hum_itself) else -200.0);
-    fact("ears.third_note_db_over_quiet", if (third > 0.0) 20.0 * @log10(third / @max(before, 1e-9)) else -200.0);
+    fact("ears.third_note_db_under_hum", if (third > 0.0 and hum_itself > 0.0) 20.0 * maths.log10(third / hum_itself) else -200.0);
+    fact("ears.third_note_db_over_quiet", if (third > 0.0) 20.0 * maths.log10(third / @max(before, 1e-9)) else -200.0);
     // the bridge puddle sings Hum's note back: how much louder the note is once the water
     // stands, and how fast the two beat (nought, if the water sings the very note it is sung)
     const c4: f64 = world_mod.garden_hz;
     if (pool_alone.n > 4800 and pool_standing.n > 48000) {
         const alone = tone(pool_alone.samples[0..pool_alone.n], c4).size;
         const both = tone(pool_standing.samples[0..48000], c4).size;
-        fact("ears.pool_adds_db", 20.0 * @log10(both / @max(alone, 1e-12)));
+        fact("ears.pool_adds_db", 20.0 * maths.log10(both / @max(alone, 1e-12)));
         fact("ears.pool_beats_hz", @abs(pitchNear(pool_standing.samples[0..pool_standing.n], c4) - c4));
         // and anything a little off the note, which would be heard as roughness: the strongest
         // pitch within a semitone either side, below the note itself
@@ -390,7 +391,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
             if (@abs(cents) < 15.0) continue;
             rough = @max(rough, tone(pool_standing.samples[0..48000], c4 * std.math.pow(f64, 2.0, cents / 1200.0)).size);
         }
-        fact("ears.pool_near_note_db", 20.0 * @log10(@max(rough, 1e-12) / @max(both, 1e-12)));
+        fact("ears.pool_near_note_db", 20.0 * maths.log10(@max(rough, 1e-12) / @max(both, 1e-12)));
     } else {
         fact("ears.pool_adds_db", -200.0);
         fact("ears.pool_beats_hz", 99.0);

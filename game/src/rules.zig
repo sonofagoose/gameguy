@@ -4,6 +4,7 @@ pub const music = @import("music/music.zig");
 pub const world = @import("world/world.zig");
 pub const sound = @import("sound/sound.zig");
 pub const m = @import("m.zig");
+pub const maths = @import("maths.zig");
 pub const script = @import("bot/script.zig");
 pub const walker = @import("bot/walker.zig");
 pub const newcomer = @import("bot/newcomer.zig");
@@ -45,6 +46,7 @@ test {
     _ = @import("plat/keys.zig");
     _ = sound;
     _ = m;
+    _ = maths;
     _ = walker;
     _ = newcomer;
     _ = pages;

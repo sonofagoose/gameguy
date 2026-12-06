@@ -4,6 +4,7 @@
 //! the benchmark that says how many lines of light a frame holds (`--lines`). Either can run with
 //! no screen and dump its frames.
 const std = @import("std");
+const maths = @import("maths.zig");
 const plat = @import("plat/plat.zig");
 const png = @import("plat/png.zig");
 const lines = @import("draw/lines.zig");
@@ -159,7 +160,7 @@ const Rand = struct {
 };
 
 fn ground(x: f32, z: f32) f32 {
-    return 6.0 * @sin(x * 0.021) * @cos(z * 0.017) + 3.0 * @sin(x * 0.05 + z * 0.043);
+    return 6.0 * maths.sin(x * 0.021) * maths.cos(z * 0.017) + 3.0 * maths.sin(x * 0.05 + z * 0.043);
 }
 
 const half_field: f32 = 200.0;
@@ -202,9 +203,9 @@ const Land = struct {
             const r = 0.6 + rand.unit() * 1.4;
             const hue = rand.unit();
             const col = [4]u8{
-                @intFromFloat(120.0 + 135.0 * @abs(@sin(hue * 6.283))),
-                @intFromFloat(120.0 + 135.0 * @abs(@sin(hue * 6.283 + 2.094))),
-                @intFromFloat(120.0 + 135.0 * @abs(@sin(hue * 6.283 + 4.189))),
+                @intFromFloat(120.0 + 135.0 * @abs(maths.sin(hue * 6.283))),
+                @intFromFloat(120.0 + 135.0 * @abs(maths.sin(hue * 6.283 + 2.094))),
+                @intFromFloat(120.0 + 135.0 * @abs(maths.sin(hue * 6.283 + 4.189))),
                 255,
             };
             const b: f32 = @floatFromInt(body % lines.max_bodies);
@@ -215,12 +216,12 @@ const Land = struct {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 8.0);
                 const a1 = @as(f32, @floatFromInt(k + 1)) * (6.2831853 / 8.0);
                 self.sounding[self.sounding_n] = .{
-                    .a = .{ x + r * @cos(a0), y0 + tall + r * @sin(a0), z },
-                    .b = .{ x + r * @cos(a1), y0 + tall + r * @sin(a1), z },
+                    .a = .{ x + r * maths.cos(a0), y0 + tall + r * maths.sin(a0), z },
+                    .b = .{ x + r * maths.cos(a1), y0 + tall + r * maths.sin(a1), z },
                     .half_width = 1.4,
                     .body = b,
                     .col = col,
-                    .up = .{ lines.tenths(tall + r * @sin(a0)), lines.tenths(tall + r * @sin(a1)) },
+                    .up = .{ lines.tenths(tall + r * maths.sin(a0)), lines.tenths(tall + r * maths.sin(a1)) },
                     .cell = cell,
                     .reacts = stalk_reacts,
                 };
@@ -230,11 +231,11 @@ const Land = struct {
                 const a0 = @as(f32, @floatFromInt(k)) * (6.2831853 / 3.0);
                 self.sounding[self.sounding_n] = .{
                     .a = .{ x, y0 + tall, z },
-                    .b = .{ x + r * @cos(a0), y0 + tall + r * @sin(a0), z },
+                    .b = .{ x + r * maths.cos(a0), y0 + tall + r * maths.sin(a0), z },
                     .half_width = 1.2,
                     .body = b,
                     .col = col,
-                    .up = .{ lines.tenths(tall), lines.tenths(tall + r * @sin(a0)) },
+                    .up = .{ lines.tenths(tall), lines.tenths(tall + r * maths.sin(a0)) },
                     .cell = cell,
                     .reacts = stalk_reacts,
                 };
@@ -343,14 +344,14 @@ fn benchLines(window: plat.Window, args: Args) bool {
             }
             const t: f32 = @as(f32, @floatFromInt(frame)) / 60.0;
             const angle = t * 0.35 + @as(f32, @floatFromInt(run_index));
-            const ex = 150.0 * @cos(angle);
-            const ez = 150.0 * @sin(angle);
+            const ex = 150.0 * maths.cos(angle);
+            const ez = 150.0 * maths.sin(angle);
             const eye = m.V3{ ex, ground(ex, ez) + 9.0, ez };
             const view = m.lookAt(eye, .{ 0.0, 4.0, 0.0 }, .{ 0.0, 1.0, 0.0 });
             const vp = m.mul(proj, view);
             for (&loud, 0..) |*v, i| {
                 const phase = @as(f32, @floatFromInt(i % 97)) * 0.13 + t * (1.0 + @as(f32, @floatFromInt(i % 7)) * 0.4);
-                v.* = .{ .sounding = @intFromFloat(140.0 + 115.0 * @sin(phase)), .lit = 0 };
+                v.* = .{ .sounding = @intFromFloat(140.0 + 115.0 * maths.sin(phase)), .lit = 0 };
             }
             loud[0] = .{ .lit = 255 };
             // a chord cycling round the wheel, lifting and leaning, so every line and black shape
@@ -360,9 +361,9 @@ fn benchLines(window: plat.Window, args: Args) bool {
             awake[root] = 1.0;
             awake[(root + 1) % 12] = 1.0;
             awake[(root + 4) % 12] = 0.8;
-            renderer.setReact(awake, 0.5 + 0.5 * @sin(t * 1.1), feel.tilt_full * @sin(t * 0.9), .{ 0.0, 0.0 });
-            const hx = 138.0 * @cos(angle);
-            const hz = 138.0 * @sin(angle);
+            renderer.setReact(awake, 0.5 + 0.5 * maths.sin(t * 1.1), feel.tilt_full * maths.sin(t * 0.9), .{ 0.0, 0.0 });
+            const hx = 138.0 * maths.cos(angle);
+            const hz = 138.0 * maths.sin(angle);
             renderer.setParting(eye, .{ hx, ground(hx, hz) + 0.5, hz }, 1.0);
 
             const began = plat.now();
