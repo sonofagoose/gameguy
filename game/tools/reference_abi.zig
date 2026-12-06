@@ -68,3 +68,7 @@ export fn ggz_trunc_f32(x: f32) f32 {
 export fn ggz_trunc_f64(x: f64) f64 {
     return @trunc(x);
 }
+
+export fn ggz_pow_f32(x: f32, y: f32) f32 {
+    return maths.pow(f32, x, y);
+}

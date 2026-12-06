@@ -18,6 +18,8 @@
 #![forbid(unsafe_code)]
 // The written numbers are the Zig's, digit for digit, so that the two can be read side by side.
 #![allow(clippy::excessive_precision)]
+// Comparisons are written the way the Zig writes them, for the same reason.
+#![allow(clippy::manual_range_contains)]
 
 mod cast;
 pub mod exp;
@@ -25,6 +27,7 @@ pub mod floor;
 pub mod ldexp;
 pub mod log;
 mod nan;
+pub mod pow;
 mod rem_pio2;
 mod rem_pio2_table;
 pub mod trig;
@@ -34,6 +37,7 @@ pub use exp::exp_f32;
 pub use floor::floor_f64;
 pub use ldexp::{ldexp_f32, ldexp_f64};
 pub use log::{log2_f32, log10_f32, log_f32};
+pub use pow::pow_f32;
 pub use gg_sqrt::{sqrt_f32, sqrt_f64};
 pub use trig::{cos_f32, sin_f32, tan_f32};
 pub use trunc::{trunc_f32, trunc_f64};

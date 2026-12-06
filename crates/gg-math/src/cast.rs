@@ -89,3 +89,10 @@ pub(crate) fn shift_u64(v: i32) -> u32 {
     assert!(s < 64, "a shift of a u64 by 64 or more");
     s
 }
+
+/// A double made a whole number, toward nought (Zig's `@intFromFloat` to an `i64`).
+#[inline]
+pub(crate) fn i64_from_f64(x: f64) -> i64 {
+    assert!((-9_223_372_036_854_775_808.0_f64..9_223_372_036_854_775_808.0_f64).contains(&x), "a double that is no i64");
+    x as i64
+}

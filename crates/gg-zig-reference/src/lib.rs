@@ -23,6 +23,7 @@ unsafe extern "C" {
     safe fn ggz_sqrt_f64(x: f64) -> f64;
     safe fn ggz_trunc_f32(x: f32) -> f32;
     safe fn ggz_trunc_f64(x: f64) -> f64;
+    safe fn ggz_pow_f32(x: f32, y: f32) -> f32;
 }
 
 /// The Zig game's exponential (game/src/maths.zig, `exp`).
@@ -93,4 +94,9 @@ pub fn trunc_f32(x: f32) -> f32 {
 /// Zig's `@trunc` of a double.
 pub fn trunc_f64(x: f64) -> f64 {
     ggz_trunc_f64(x)
+}
+
+/// The Zig game's power (game/src/maths.zig, `pow`).
+pub fn pow_f32(x: f32, y: f32) -> f32 {
+    ggz_pow_f32(x, y)
 }

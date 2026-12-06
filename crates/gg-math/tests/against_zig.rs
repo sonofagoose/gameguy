@@ -310,3 +310,66 @@ fn trunc_f64_a_spread() {
     }
     assert_eq!(wrong, 0);
 }
+
+/// Pairs of f32 for a function of two numbers: every special one against every special one, then
+/// `count` pairs of each of three kinds: any two patterns at all; a base and a power of a sensible
+/// size, as the game asks; and a base below nought with a whole power.
+fn pairs(count: u64) -> impl Iterator<Item = (u32, u32)> {
+    const POWERS: [f32; 16] =
+        [0.0, -0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 1.5, 2.2, 1.0e9, -1.0e9, 4.0e9, 0.25];
+    let special = SPECIAL.into_iter().chain(POWERS.into_iter().map(f32::to_bits));
+    let grid = special.clone().flat_map(move |a| special.clone().map(move |b| (a, b)));
+    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = move || {
+        seed ^= seed >> 12;
+        seed ^= seed << 25;
+        seed ^= seed >> 27;
+        seed.wrapping_mul(0x2545_f491_4f6c_dd1d)
+    };
+    let random = (0..count * 3).map(move |n| {
+        let r = next();
+        let (a, b) = (u32::try_from(r >> 32).unwrap(), u32::try_from(r & 0xffff_ffff).unwrap());
+        // a fraction in [0, 1) from each half
+        let (fa, fb) = (f64::from(a) / 4_294_967_296.0, f64::from(b) / 4_294_967_296.0);
+        match n % 3 {
+            0 => (a, b),
+            1 => (narrow(fa * 16.0).to_bits(), narrow(fb * 32.0 - 16.0).to_bits()),
+            _ => (narrow(-fa * 16.0).to_bits(), narrow((fb * 64.0 - 32.0).trunc()).to_bits()),
+        }
+    });
+    grid.chain(random)
+}
+
+/// A double to the nearest f32, for making test numbers.
+fn narrow(x: f64) -> f32 {
+    #[allow(clippy::as_conversions)]
+    let y = x as f32;
+    y
+}
+
+fn pow_f32_differing(count: u64) -> u64 {
+    let mut wrong = 0u64;
+    for (a, b) in pairs(count) {
+        let (x, y) = (f32::from_bits(a), f32::from_bits(b));
+        let (rust, zig) = (gg_math::pow_f32(x, y).to_bits(), zig::pow_f32(x, y).to_bits());
+        if rust != zig {
+            if wrong < 8 {
+                eprintln!("   pow_f32({a:#010x}, {b:#010x}): rust {rust:#010x}, zig {zig:#010x}");
+            }
+            wrong += 1;
+        }
+    }
+    wrong
+}
+
+#[test]
+fn pow_f32_a_spread() {
+    // 1,600 special pairs and six million others
+    assert_eq!(pow_f32_differing(2_000_000), 0);
+}
+
+#[test]
+#[ignore = "ten thousand million pairs: a long while"]
+fn pow_f32_ten_thousand_million() {
+    assert_eq!(pow_f32_differing(3_333_333_334), 0);
+}
