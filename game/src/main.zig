@@ -30,6 +30,8 @@ const Args = struct {
     dump_every: u32 = 30,
     log_path: ?[*:0]const u8 = null,
     wav: ?[*:0]const u8 = null,
+    /// Where the mark of everything handed to the graphics chip goes, a frame at a time.
+    handed: ?[*:0]const u8 = null,
     bot: bool = false,
     scene: dark.Scene = .evening,
     replay: ?[*:0]const u8 = null,
@@ -137,6 +139,9 @@ fn parseArgs(argc: c_int, argv: [*][*:0]u8) Args {
         } else if (std.mem.eql(u8, a, "--wav") and i + 1 < n) {
             i += 1;
             args.wav = argv[i];
+        } else if (std.mem.eql(u8, a, "--handed") and i + 1 < n) {
+            i += 1;
+            args.handed = argv[i];
         } else if (std.mem.eql(u8, a, "--help")) {
             log("gameguy [--controls] [--lines] [--room DIR] [--chords] [--walk NAME] [--load SAVE] [--replay TAKE] [--bot] [--headless] [--windowed] [--frames N] [--dump DIR] [--dump-every N] [--wav FILE] [--log FILE]", .{});
         }
@@ -461,7 +466,7 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     } else if (args.bench_lines) {
         ok = benchLines(window, args);
     } else {
-        ok = dark.run(window, .{ .scene = args.scene, .replay = args.replay, .load = args.load, .keep = args.keep, .resume_only = args.resume_only, .picture = args.picture, .without_trail = args.without_trail, .without_ground = args.without_ground, .half_land = args.half_land, .songbook_dump = args.songbook, .pause_dump = args.pause_dump, .hud = args.hud, .check_take = args.check_take, .headless = args.headless, .frames = args.frames, .dump = args.dump, .dump_every = args.dump_every, .wav = args.wav, .bot = args.bot, .walk_starts = args.walk_starts, .chords = args.chords, .walk = if (args.walk) |w| std.mem.span(w) else null });
+        ok = dark.run(window, .{ .scene = args.scene, .replay = args.replay, .load = args.load, .keep = args.keep, .resume_only = args.resume_only, .picture = args.picture, .without_trail = args.without_trail, .without_ground = args.without_ground, .half_land = args.half_land, .songbook_dump = args.songbook, .pause_dump = args.pause_dump, .hud = args.hud, .check_take = args.check_take, .headless = args.headless, .frames = args.frames, .dump = args.dump, .dump_every = args.dump_every, .wav = args.wav, .handed = args.handed, .bot = args.bot, .walk_starts = args.walk_starts, .chords = args.chords, .walk = if (args.walk) |w| std.mem.span(w) else null });
     }
     if (plat.log_file) |file| _ = c.fclose(file);
     return if (ok) 0 else 1;

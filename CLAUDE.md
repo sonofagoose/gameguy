@@ -130,9 +130,9 @@ python3 spec/tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 - **The same on every machine.** Never fuse a multiply and an add; maths only through
   `game/src/maths.zig` (`maths.sin`, never `@sin`; `maths.max`, never `@max`: the compiler answers a
   builtin its own way on one machine and not another, and the build refuses one); a float remainder
-  only by a power of two; the
-  world never reads a clock. Run the same-take test. `game/build.sh laptop` also checks every number
-  in the world after every step against `game/results/whole/reference.txt`.
+  only by a power of two; the world never reads a clock. Run the same-take test. `game/build.sh
+  laptop` also checks every number in the world after every step against
+  `game/results/whole/reference.txt`.
 - **It must sound good.** Consonant by default; roughness brief and going somewhere. Claude can't
   hear: measure with `game/build/ears`, and ask Morgan.
 - **Every cue has a sound and a light.**

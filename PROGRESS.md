@@ -78,8 +78,25 @@ Where the build stands, so a new session can pick it up. Newest first.
 - **The plain maths is the compiler's own, proved**
   (`game/results/whole/maths-check-2026-12-06.txt`): every f32 there is, through each of the seven
   functions both ways, with no difference; and 2,147,483,648 f64 through each, with none.
-- **Still to do in 0.13:** the sound's raw samples and the graphics chip's inputs as tools; then the
-  tag.
+- **0.13 is done, and its build is tagged `zig-reference` (2026-12-06).** The last two tools are in.
+  `same-take --samples RUN:FROM:TO FILE` writes the sound itself for chosen steps. `gameguy --handed
+  FILE` writes a mark, for each frame, of everything the game hands to the graphics chip: every call
+  in order, every number in it, and every byte behind every pointer (`game/src/plat/handed.zig`). It
+  is off unless asked for. With no screen the same hands give the same file twice (1,200 frames; the
+  laptop's full run now checks that), and it runs on the black's own driver. Its sums belong to one
+  machine's driver, so it sets two builds side by side on a machine and is not kept as a reference.
+- **What the reference is.** The build at the tag. Its 77 same-take lines
+  (`game/results/same-take-aarch64.txt`). The mark of the whole world after every one of 86,400
+  steps (`game/results/whole/reference.txt`), the same on the laptop and the black. From here to the
+  cut-over nothing may change what that build does, and `game/build.sh laptop` fails if the world's
+  trace moves.
+- **Morgan's, when he has ten minutes with the black:** play the game as it is. That take, of his
+  own hands on the reference build, joins the scripted ones as something the Rust build must play
+  back to the same world.
+- **Owed next: 0.14,** the maths and the music in Rust. The maths is the fifteen files in
+  `game/src/maths/from_zig` and the rule for min and max, carried across and proved equal over every
+  f32. Known for it already: the arc tangent and arc sine fuse a multiply and an add on purpose, and
+  the power routine asks for the game's own exponential and logarithm.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of
@@ -147,6 +164,8 @@ the scripted player reaches it.
 | 0.8, 0.9 | in (2026-11-26 and 27) |
 | 0.10 | built by another model (2026-11-27); read today in part, not line by line |
 | 0.11, 0.12 | not done |
+| 0.13 | done (2026-12-06), on the laptop and the black: the whole-world mark and its trace, the maths as plain functions, min and max by one rule, the sound's samples and the graphics chip's inputs as tools; tagged `zig-reference` |
+| 0.14 to 0.20 | not begun |
 | 1.1 | done (2026-11-27): his try-out takes were pulled and read |
 | 1.2 | in: the bench has 23 numbers and switches |
 | 1.3 | partly: chord stepping is on in every run, and the switch is still a variable in the code |

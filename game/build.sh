@@ -222,6 +222,14 @@ quiet_run lines build/gameguy-x86_64 --lines --headless --frames 6 --dump build/
 phase "no screen: the dark and the call, twenty seconds of the scripted hands, frames and sound kept"
 quiet_run dark build/gameguy-x86_64 --scene dark --headless --frames 1200 --dump build/frames --dump-every 150 --wav build/dark.wav
 grep "^the dark:" build/dark.out | sed 's/^/   /'
+# the same twenty seconds again, with a mark of everything handed to the graphics chip in each
+# frame (src/plat/handed.zig), twice: the two files must agree. Their sum belongs to this machine's
+# driver, so it is shown and not compared with anything kept: it is for setting two builds side by
+# side on one machine (ROADMAP.md, 0.17).
+quiet_run handed build/gameguy-x86_64 --scene dark --headless --frames 1200 --handed build/dark.handed
+quiet_run handed2 build/gameguy-x86_64 --scene dark --headless --frames 1200 --handed build/dark2.handed
+cmp -s build/dark.handed build/dark2.handed || { echo "what is handed to the graphics chip differs between two runs of the same hands"; exit 1; }
+echo "   handed to the graphics chip: $(( $(stat -c %s build/dark.handed) / 8 )) frames, the same twice ($(sha256sum build/dark.handed | cut -c1-16))"
 
 # the same take needs nothing the evening makes: it runs beside it
 ( build/same-take-x86_64 10 build/walk.take build/middle.save --trace build/whole- 2> build/same-take-x86_64.txt; echo $? > build/same-take.status ) &

@@ -13,6 +13,7 @@
 const std = @import("std");
 const maths = @import("maths.zig");
 const plat = @import("plat/plat.zig");
+const handed = @import("plat/handed.zig");
 const png = @import("plat/png.zig");
 const lines = @import("draw/lines.zig");
 const aster_lines = @import("draw/aster_lines.zig");
@@ -1327,6 +1328,8 @@ pub const Options = struct {
     dump: ?[*:0]const u8 = null,
     dump_every: u32 = 30,
     wav: ?[*:0]const u8 = null,
+    /// Where the mark of everything handed to the graphics chip goes (plat/handed.zig).
+    handed: ?[*:0]const u8 = null,
     /// Real sound and the real clock, but the scripted hands: for measuring on the handheld.
     bot: bool = false,
     /// The promise a person was sent here to feel, from the room's walk.
@@ -1667,6 +1670,8 @@ fn dumpNamed(dir: [*:0]const u8, comptime fmt: []const u8, args: anytype) void {
 }
 
 pub fn run(window: plat.Window, options: Options) bool {
+    if (options.handed) |path| handed.open(path);
+    defer if (options.handed != null) handed.close();
     if (!renderer_ready) {
         if (!renderer.init(window.width, window.height)) return false;
         if (!words.init(window.width, window.height)) return false;
@@ -2717,6 +2722,7 @@ pub fn run(window: plat.Window, options: Options) bool {
                 }
             }
         }
+        handed.frame();
         const swap_from = plat.now();
         sdl.GL_SwapWindow(window.handle);
         const swapped = plat.now();

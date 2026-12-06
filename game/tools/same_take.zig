@@ -16,6 +16,8 @@
 //!                               and PREFIXevening.trace: what a build in another language must match
 //!       --fields RUN:STEP FILE  every number in the world after that step of that run (dark or
 //!                               evening), one to a line with its name: to find where two builds part
+//!       --samples RUN:FROM:TO FILE  the sound itself for those steps of that run (TO is not
+//!                               included): 800 samples a step, each four bytes, as they are in memory
 const std = @import("std");
 const rules = @import("rules");
 const maths = rules.maths;
@@ -130,6 +132,10 @@ const Take = struct {
     /// The step after which every number is listed, and where to.
     list_at: u64 = world_mod.never,
     list_to: ?[*:0]const u8 = null,
+    /// Where the sound's own samples go, for the steps asked for.
+    samples: ?*anyopaque = null,
+    samples_from: u64 = 0,
+    samples_to: u64 = 0,
 
     fn step(self: *Take, hands: world_mod.Hands) void {
         var cues: [world_mod.max_cues]sound_mod.Cue = undefined;
@@ -151,6 +157,12 @@ const Take = struct {
             std.mem.writeInt(u64, record[8..16], self.sound_print, .little);
             _ = fwrite(&record, 1, record.len, file);
         }
+        if (self.samples) |file| {
+            if (self.made >= self.samples_from and self.made < self.samples_to) {
+                const bytes = std.mem.sliceAsBytes(buf[0..]);
+                _ = fwrite(bytes.ptr, 1, bytes.len, file);
+            }
+        }
         if (self.made == self.list_at) {
             if (self.list_to) |path| {
                 if (fopen(path, "wb")) |file| {
@@ -166,6 +178,8 @@ const Take = struct {
     fn close(self: *Take) void {
         if (self.trace) |file| _ = fclose(file);
         self.trace = null;
+        if (self.samples) |file| _ = fclose(file);
+        self.samples = null;
     }
 
     fn line(self: *const Take, label: []const u8, number: u64) void {
@@ -203,6 +217,10 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     var list_run: []const u8 = "";
     var list_step: u64 = world_mod.never;
     var list_to: ?[*:0]const u8 = null;
+    var samples_run: []const u8 = "";
+    var samples_from: u64 = 0;
+    var samples_to: u64 = 0;
+    var samples_path: ?[*:0]const u8 = null;
     const args: usize = @intCast(argc);
     var arg: usize = 1;
     while (arg < args) : (arg += 1) {
@@ -217,6 +235,13 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
                 list_step = std.fmt.parseInt(u64, which[colon + 1 ..], 10) catch world_mod.never;
                 list_to = argv[arg + 2];
             }
+            arg += 2;
+        } else if (std.mem.eql(u8, word, "--samples") and arg + 2 < args) {
+            var parts = std.mem.splitScalar(u8, std.mem.span(argv[arg + 1]), ':');
+            samples_run = parts.next() orelse "";
+            samples_from = std.fmt.parseInt(u64, parts.next() orelse "", 10) catch 0;
+            samples_to = std.fmt.parseInt(u64, parts.next() orelse "", 10) catch 0;
+            samples_path = argv[arg + 2];
             arg += 2;
         } else if (plain_n < plain.len) {
             plain[plain_n] = argv[arg];
@@ -242,6 +267,11 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
         dark.list_at = list_step;
         dark.list_to = list_to;
     }
+    if (std.mem.eql(u8, samples_run, "dark")) {
+        if (samples_path) |path| dark.samples = fopen(path, "wb");
+        dark.samples_from = samples_from;
+        dark.samples_to = samples_to;
+    }
     const steps: u64 = @as(u64, minutes) * per_minute;
     var step: u64 = 0;
     while (step < steps) : (step += 1) {
@@ -263,6 +293,11 @@ pub export fn main(argc: c_int, argv: [*][*:0]u8) c_int {
     if (std.mem.eql(u8, list_run, "evening")) {
         walk.list_at = list_step;
         walk.list_to = list_to;
+    }
+    if (std.mem.eql(u8, samples_run, "evening")) {
+        if (samples_path) |path| walk.samples = fopen(path, "wb");
+        walk.samples_from = samples_from;
+        walk.samples_to = samples_to;
     }
     var recorder = rules.take.Recorder{ .changes = &walk_changes };
     for (&breaths_heard) |*stretch| stretch.n = 0;
